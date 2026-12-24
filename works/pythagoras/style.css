@@ -150,7 +150,7 @@ canvas.on {
 
 #big .speed {
   grid-column: 1 / -1;
-  font-size: max(0.32em, 17px);
+  font-size: max(0.32em, min(17px, 3.8vw));
   font-weight: 600;
   letter-spacing: 0;
 }
