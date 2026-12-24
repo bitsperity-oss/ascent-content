@@ -250,3 +250,22 @@ button {
     animation: none;
   }
 }
+
+/* A phone held sideways: the picture keeps the middle. */
+@media (max-height: 500px) {
+  #say {
+    bottom: 5vh;
+    font-size: 23px;
+  }
+
+  #big,
+  #big.formula,
+  #big.angles {
+    top: 10px;
+    font-size: 46px;
+  }
+
+  #big.two {
+    font-size: 38px;
+  }
+}
