@@ -18,7 +18,7 @@ you place well makes it clearer for everybody. A path goes from wide to narrow: 
 2. **Each step lies inside the one before.** Say it aloud: "Rain is a part of weather, weather is a part of nature."
    If a step is only related to the one before, it is a tag.
 3. **What exists comes first.** A place fits when the subject lies inside it, also when it is wide. Take the deepest one
-   that fits, as it is written there. When one thing has places at several spots, take the one more people use. Numbers
+   that fits, as it is written there: with Science > Biology there and only Nature beside it, an octopus goes to Biology. When one thing has places at several spots, take the one more people use. Numbers
    never beat meaning: a full place that does not fit is wrong.
 4. **At most one new step** below the place that fits, and only for a word people look for by itself, such as Bees or
    Bread. Not sure? Stay at the place that exists. Use the plain word, in English, in the plural for what can be counted.
