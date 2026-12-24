@@ -10,7 +10,11 @@ import { chromium } from "playwright";
 const SIZES = {
   desktop: { viewport: { width: 1280, height: 800 } },
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  "phone-side": { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  // The desktop in double pixels, to cut a preview from.
+  sharp: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 },
 };
+const USUAL = ["desktop", "phone"];
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -18,7 +22,7 @@ const { values, positionals } = parseArgs({
 });
 const [folder] = positionals;
 if (!folder || (values.on && !(values.on in SIZES))) {
-  console.log("npm run look works/<name> -- [--on phone|desktop] [--language de] [--calm]\n--calm  as for somebody who asked for less motion");
+  console.log(`npm run look works/<name> -- [--on ${Object.keys(SIZES).join("|")}] [--language de] [--calm]\n--calm  as for somebody who asked for less motion`);
   process.exit(2);
 }
 
@@ -27,6 +31,27 @@ const tour = existsSync(`tours/${name}.js`) ? (await import(pathToFileURL(`tours
   await page.waitForTimeout(3000);
   await snap("start");
 };
+/** Moves from one point to another, with a finger on a phone and with the mouse elsewhere. `midway` runs before it lets go. */
+function dragger(page, isTouch) {
+  let line;
+  return async (from, to, midway) => {
+    if (isTouch) line ??= await page.context().newCDPSession(page);
+    const touch = (type, touchPoints) => line.send("Input.dispatchTouchEvent", { type, touchPoints });
+    if (isTouch) await touch("touchStart", [from]);
+    else {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+    }
+    for (let i = 1; i <= 8; i++) {
+      const at = { x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 };
+      await (isTouch ? touch("touchMove", [at]) : page.mouse.move(at.x, at.y));
+      await page.waitForTimeout(16);
+    }
+    await midway?.();
+    await (isTouch ? touch("touchEnd", []) : page.mouse.up());
+  };
+}
+
 mkdirSync(`.look/${name}`, { recursive: true });
 
 const window = spawn(process.execPath, ["node_modules/@bitsperity/ascent-work/dist/cli.js", folder, "--show", "--port", "0"]);
@@ -46,7 +71,7 @@ try {
   const args = ["--disable-features=IsolateSandboxedIframes", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"];
   if (process.platform === "linux") args.push("--use-angle=gl-egl");
   browser = await chromium.launch({ channel: "chromium", args });
-  for (const size of values.on ? [values.on] : Object.keys(SIZES)) {
+  for (const size of values.on ? [values.on] : USUAL) {
     const context = await browser.newContext({ ...SIZES[size], locale: values.language, reducedMotion: values.calm ? "reduce" : "no-preference" });
     const page = await context.newPage();
     page.on("pageerror", (error) => problems.push(`${size}: ${error.message}`));
@@ -61,9 +86,9 @@ try {
     });
     await page.route("**/favicon.ico", (route) => route.fulfill({ status: 204 }));
     await page.goto(address);
-    const snap = async (what) => {
+    const snap = async (what, options = {}) => {
       const path = `.look/${name}/${size}-${what}.png`;
-      await page.screenshot({ path });
+      await page.screenshot({ ...options, path });
       console.log(path);
     };
     const work = await (await page.waitForSelector("iframe")).contentFrame();
@@ -71,7 +96,7 @@ try {
     const [wide, high] = await work.evaluate(() => [innerWidth, innerHeight]);
     const { width, height } = SIZES[size].viewport;
     if (wide !== width || high !== height) throw new Error(`${size}: the work sees ${wide} x ${high} instead of ${width} x ${height}, so its pictures would be wrong`);
-    await tour({ page, work, snap, size });
+    await tour({ page, work, snap, size, drag: dragger(page, SIZES[size].hasTouch) });
     await context.close();
   }
 } catch (error) {
