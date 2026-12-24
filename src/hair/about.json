@@ -1,0 +1,20 @@
+{
+  "name": "hair",
+  "title": { "en": "A Hair’s Breadth", "de": "Um Haaresbreite" },
+  "summary": {
+    "en": "Two pendulums in the same place, as far as you can see. Let go, watch them part, and pull time back.",
+    "de": "Zwei Pendel an derselben Stelle, soweit du sehen kannst. Lass los, sieh zu, wie sie sich trennen, und zieh die Zeit zurück."
+  },
+  "description": {
+    "en": "An orange and a blue light hang on two pendulums, a tenth of a millimetre apart. Together they are white. You pull them up and let go in a dark room, and the shutter stays open. For some seconds they write one line. Then they don’t.\n\nNothing in it is chance: pull time back and every line goes home. Then three hundred go at once, and what stands on the wall at the end is a picture that comes from your hand alone. Move it by a hair and it is another one. You can keep it.",
+    "de": "Ein oranges und ein blaues Licht hängen an zwei Pendeln, ein Zehntelmillimeter auseinander. Zusammen sind sie weiß. Du ziehst sie im dunklen Raum hoch und lässt los, und die Blende bleibt offen. Ein paar Sekunden lang schreiben sie eine Linie. Dann nicht mehr.\n\nZufall ist daran nichts: Zieh die Zeit zurück, und jede Linie geht nach Hause. Dann schwingen dreihundert auf einmal, und was am Ende an der Wand steht, kommt allein aus deiner Hand. Um Haaresbreite daneben, und es ist ein anderes Bild. Du kannst es behalten."
+  },
+  "kind": "art",
+  "place": ["Science", "Physics", "Chaos theory"],
+  "tags": ["pendulum", "chaos", "light painting", "time", "photography", "webgl"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 2,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-4.0"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "trembling",
+  "title": { "en": "It Never Holds Still", "de": "Sie hält nie still" },
+  "summary": {
+    "en": "Hold the Earth in your hand while the last 24 hours pass. Every earthquake of the day comes to your finger.",
+    "de": "Halt die Erde in der Hand, während die letzten 24 Stunden vergehen. Jedes Beben des Tages kommt zu deinem Finger."
+  },
+  "description": {
+    "en": "A globe of porcelain on red lacquer, and the real earthquakes of the last day, measured by the seismographs of the world. Hold it, and it rolls until the next one lies under your finger. Small ones tick, strong ones run once around the whole Earth.\n\nIt asks for the list of today. Without it, it plays a day that was recorded in December 2026. Stay until the day is over: then come the years.",
+    "de": "Ein Globus aus Porzellan auf rotem Lack, und die echten Beben des letzten Tages, gemessen von den Seismographen der Welt. Halt ihn fest, dann rollt er, bis das nächste unter deinem Finger liegt. Die kleinen ticken, die starken laufen einmal um die ganze Erde.\n\nEr fragt nach der Liste von heute. Ohne sie spielt er einen Tag, der im Dezember 2026 aufgezeichnet wurde. Bleib, bis der Tag vorbei ist: Dann kommen die Jahre."
+  },
+  "kind": "simulation",
+  "place": ["Earth", "Earthquakes"],
+  "tags": ["earthquake", "globe", "live", "geology", "plates", "porcelain"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 3,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-4.0"
+}

@@ -1,0 +1,79 @@
+@font-face {
+  font-family: Alegreya;
+  src: url(fonts/alegreya-sans-light.woff2) format("woff2");
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #02050a;
+  color: #f3dfc4;
+  font: 300 19px/1.2 Alegreya, "Gill Sans", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+p {
+  position: fixed;
+  inset: max(7vh, 70px) 8vw auto;
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(25px, 2.7vw, 40px);
+  letter-spacing: 0.012em;
+  text-shadow: 0 0 4px #02050a, 0 0 18px #02050a, 0 0 46px #02050a;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+
+p.shown {
+  opacity: 1;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The whole sea is one button without a look: the canvas draws it, the keyboard and a screen reader find it. */
+#sea {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#sea:active {
+  cursor: grabbing;
+}
+
+button:focus-visible {
+  outline: 2px solid #e79a5a;
+  outline-offset: -6px;
+}
+
+#sound {
+  position: fixed;
+  bottom: 4px;
+  left: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  opacity: 0.65;
+  text-shadow: 0 0 8px #02050a;
+}

@@ -1,0 +1,20 @@
+{
+  "name": "aurora",
+  "title": { "en": "Sing to the Sky", "de": "Sing dem Himmel" },
+  "summary": {
+    "en": "Hum, sing or whistle into the polar night. Your tune hangs in the sky as a northern light, and then the sky answers.",
+    "de": "Summ, sing oder pfeif in die Polarnacht. Deine Melodie bleibt als Nordlicht am Himmel hängen, und dann antwortet er."
+  },
+  "description": {
+    "en": "A frozen lake, a hut with one warm window, and somebody on the shore with their head laid back: you. What you hum goes up and stays there, low notes low over the mountains, high ones high, a curtain of light in the shape of your tune.\n\nYou need not sing well. The sky tunes itself to you. It works with a finger and with keys too, and your song waits there until you come back, or travels in a comment to somebody else's night.",
+    "de": "Ein zugefrorener See, eine Hütte mit einem warmen Fenster, und am Ufer jemand mit dem Kopf im Nacken: du. Was du summst, steigt auf und bleibt, tiefe Töne tief über den Bergen, hohe hoch oben, ein Vorhang aus Licht in der Form deiner Melodie.\n\nSchön singen musst du nicht, der Himmel stimmt sich nach dir. Es geht auch mit dem Finger oder mit Tasten. Dein Lied wartet dort, bis du wiederkommst, oder reist in einem Kommentar in die Nacht von jemand anderem."
+  },
+  "kind": "music",
+  "place": ["Music", "Voice"],
+  "tags": ["aurora", "singing", "microphone", "night", "instrument", "calm"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 4,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-4.0"
+}

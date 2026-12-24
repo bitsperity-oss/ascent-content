@@ -1,0 +1,20 @@
+{
+  "name": "rewrite",
+  "title": { "en": "Take It Back", "de": "Nimm es zurück" },
+  "summary": {
+    "en": "On 22 May 2010 somebody paid 10,000 bitcoin for two pizzas. Pull the payment out of the tower.",
+    "de": "Am 22. Mai 2010 zahlte jemand 10.000 Bitcoin für zwei Pizzen. Zieh die Zahlung aus dem Turm."
+  },
+  "description": {
+    "en": "This is block 57,043 of Bitcoin, with the real payment in it. While you pull, the work computes the real SHA-256 of what is left, and you see what becomes of the number on the block. Hold, and your device searches for a new one, exactly as miners do.\n\nOnly one thing is faster here: a new block takes five seconds instead of ten minutes. And on the way up the tower most numbers are only drawn.",
+    "de": "Das ist Block 57.043 von Bitcoin, mit der echten Zahlung darin. Während du ziehst, rechnet das Werk den echten SHA-256 dessen aus, was übrig bleibt, und du siehst, was aus der Zahl auf dem Block wird. Halt gedrückt, dann sucht dein Gerät eine neue, genau wie es Miner tun.\n\nNur eines geht hier schneller: Ein neuer Block braucht fünf Sekunden statt zehn Minuten. Und auf dem Weg den Turm hinauf sind die meisten Zahlen nur gemalt."
+  },
+  "kind": "simulation",
+  "place": ["Technology", "Bitcoin"],
+  "tags": ["bitcoin", "sha-256", "blockchain", "mining", "pizza", "tower"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 2,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-4.0"
+}

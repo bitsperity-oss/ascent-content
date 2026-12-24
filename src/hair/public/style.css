@@ -1,0 +1,131 @@
+@font-face {
+  font-family: Martian;
+  src: url(fonts/martian-mono-light.woff2) format("woff2");
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #0a0807;
+  color: #f1e6d8;
+  font: 300 13px/1.55 Martian, ui-monospace, monospace;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+p {
+  position: fixed;
+  inset: auto auto max(9vh, 74px) max(5vw, 22px);
+  max-width: min(34ch, 84vw);
+  margin: 0;
+  text-wrap: balance;
+  font-size: clamp(16px, 1.55vw, 23px);
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 4px #0a0807, 0 0 16px #0a0807, 0 0 34px #0a0807;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+/* On a phone held sideways the sentence stays beside the picture. */
+@media (max-height: 500px) {
+  p {
+    max-width: 17ch;
+  }
+}
+
+p.shown {
+  opacity: 1;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* The pendulum is one button without a look: the canvas draws it, the keyboard and a screen reader find it. */
+#pendulum {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#pendulum:active {
+  cursor: grabbing;
+}
+
+button:focus-visible {
+  outline: 1px solid #ffb27a;
+  outline-offset: -6px;
+}
+
+#sound,
+#keep {
+  position: fixed;
+  bottom: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  opacity: 0.7;
+}
+
+#sound {
+  left: max(5vw, 22px);
+  padding: 0;
+}
+
+#keep {
+  right: max(5vw, 22px);
+  bottom: 14px;
+  padding: 0 18px;
+  border: 1px solid #f1e6d866;
+  background: #0a0807aa;
+  opacity: 1;
+}
+
+/* The print, laid on the table */
+#print {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px;
+  background: #0a0807f2;
+  text-align: center;
+}
+
+#print img {
+  max-width: 92vw;
+  max-height: 72vh;
+  user-select: auto;
+  -webkit-user-select: auto;
+  -webkit-touch-callout: default;
+  box-shadow: 0 18px 60px #000;
+}
+
+#print button {
+  min-height: 44px;
+  padding: 0 18px;
+}

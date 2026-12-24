@@ -1,0 +1,20 @@
+{
+  "name": "bottle",
+  "title": { "en": "While You Were Away", "de": "Während du weg warst" },
+  "summary": {
+    "en": "A garden in a closed bottle. Turn it to the light, tap the glass for rain, and leave. It goes on growing without you.",
+    "de": "Ein Garten in einer verschlossenen Flasche. Dreh ihn zum Licht, tipp ans Glas, dann regnet es, und geh. Er wächst ohne dich weiter."
+  },
+  "description": {
+    "en": "A big bottle on a window sill, a little soil, and a cork that stays in. In the first minute two months pass: ferns unroll, a creeper finds the glass, moss closes over the ground. Whatever you turn away from the window turns back. Where you tap, it rains, and where it rains, something comes up.\n\nThen it slows down to the pace of your own days. The tag on the neck says when you closed it. Come back in an hour, or on Sunday, and see what it did with the time.",
+    "de": "Eine große Flasche auf der Fensterbank, etwas Erde und ein Korken, der drin bleibt. In der ersten Minute vergehen zwei Monate: Farne rollen sich auf, eine Ranke findet das Glas, Moos schließt sich über dem Boden. Was du vom Fenster wegdrehst, dreht sich zurück. Wo du tippst, regnet es, und wo es regnet, kommt etwas hoch.\n\nDann wird der Garten so langsam wie deine eigenen Tage. Auf dem Schild am Hals steht, wann du ihn verschlossen hast. Komm in einer Stunde wieder oder am Sonntag und sieh nach, was er mit der Zeit gemacht hat."
+  },
+  "kind": "game",
+  "place": ["Nature", "Plants", "Gardens"],
+  "tags": ["terrarium", "garden", "growth", "fern", "slow", "calm", "three.js"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 3,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-4.0"
+}

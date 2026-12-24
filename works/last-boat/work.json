@@ -1,0 +1,20 @@
+{
+  "name": "last-boat",
+  "title": { "en": "The Last Boat", "de": "Das letzte Boot" },
+  "summary": {
+    "en": "Fog on the rocks, and one boat is still out. Turn the lamp of the lighthouse, and it will steer for your light.",
+    "de": "Nebel über den Klippen, und ein Boot ist noch draußen. Dreh das Licht des Leuchtturms, dann hält es darauf zu."
+  },
+  "description": {
+    "en": "You are the keeper of a lighthouse. Somewhere in the fog a small lantern is looking for the harbour, and between the two of you lie three walls of rock. The boat sees nothing but your light, and it trusts it completely.\n\nA short film for one hand, with a night in it that does not go as planned. Best with sound.",
+    "de": "Du hütest einen Leuchtturm. Irgendwo im Nebel sucht eine kleine Laterne den Hafen, und zwischen euch liegen drei Mauern aus Fels. Das Boot sieht nichts als dein Licht, und es vertraut ihm ganz.\n\nEin kurzer Film für eine Hand, und eine Nacht, die anders läuft als gedacht. Am schönsten mit Ton."
+  },
+  "kind": "story",
+  "place": ["Earth", "Sea"],
+  "tags": ["lighthouse", "sea", "fog", "night", "boat", "village"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 3,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-4.0"
+}

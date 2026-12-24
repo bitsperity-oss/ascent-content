@@ -1,0 +1,154 @@
+@font-face {
+  font-family: Jost;
+  src: url(fonts/jost.woff2) format("woff2");
+  font-weight: 400 600;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #1b1a26;
+  color: #fff6e2;
+  font: 400 19px/1.2 Jost, Futura, "Century Gothic", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+p {
+  position: fixed;
+  inset: max(5vh, 64px) 7vw auto;
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(25px, 2.9vw, 42px);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  text-shadow: 0 1px 2px #1b1a2688, 0 0 18px #1b1a26aa, 0 0 44px #1b1a2688;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+p.shown {
+  opacity: 1;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The street is one button without a look: the canvas draws it, the keyboard and a screen reader find it. */
+#sun {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#sun:active {
+  cursor: grabbing;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #ffc94d;
+  outline-offset: -5px;
+}
+
+#sound {
+  position: fixed;
+  bottom: 4px;
+  left: 10px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+#sound,
+#date,
+#place {
+  text-shadow: 0 0 5px #1b1a26, 0 0 16px #1b1a26cc;
+}
+
+b {
+  font-weight: 600;
+}
+
+#date {
+  position: fixed;
+  top: 14px;
+  left: 18px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+#place {
+  position: fixed;
+  right: 16px;
+  bottom: 6px;
+  width: min(46vw, 300px);
+  text-align: right;
+}
+
+output {
+  display: block;
+  pointer-events: none;
+}
+
+input {
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(#fff6e2, #fff6e2) center / 100% 2px no-repeat;
+  cursor: ew-resize;
+}
+
+input::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffc94d;
+  box-shadow: 0 0 14px #ffb02e88;
+}
+
+input::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffc94d;
+}
+
+.called {
+  animation: called 1.3s ease-in-out 3;
+}
+
+@keyframes called {
+  50% {
+    transform: scale(1.06);
+    filter: brightness(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .called {
+    animation: none;
+  }
+}

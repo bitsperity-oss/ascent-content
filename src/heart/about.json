@@ -1,0 +1,20 @@
+{
+  "name": "heart",
+  "title": { "en": "Don’t Stop", "de": "Hör nicht auf" },
+  "summary": {
+    "en": "A heart stands still and your thumb has to beat for it. Keep going until it doesn’t need you.",
+    "de": "Ein Herz steht still, und dein Daumen muss für es schlagen. Mach weiter, bis es dich nicht mehr braucht."
+  },
+  "description": {
+    "en": "In this work a heart stands still, and somebody is pregnant. If that is too near today, leave it for another day.\n\nPress and let go. That is all a heart does, a hundred thousand times a day. Too fast and it does not fill, too slow and the blood does not get as far as the head. You will find the rhythm, and when you have found it, you know something that you can use.\n\nBecause it is the real one: 100 to 120 a minute. If somebody in front of you does not answer and does not breathe normally, call for help and press hard and fast on the middle of the chest with both hands, and let the chest come up all the way each time. Until help is there. This is no course, but it is better than waiting.\n\nThe heart, the skin and the big vessels come from a scientific atlas of the human body. The fine branches are grown by the computer.\n\nHeart, skin and big vessels: Human Reference Atlas, HuBMAP, CC BY 4.0, changed.",
+    "de": "In diesem Werk steht ein Herz still, und jemand ist schwanger. Wenn dir das heute zu nah ist, lass es für einen anderen Tag.\n\nDrücken und loslassen. Mehr macht ein Herz nicht, hunderttausendmal am Tag. Zu schnell, und es füllt sich nicht, zu langsam, und das Blut kommt nicht bis zum Kopf. Du wirst den Takt finden, und wenn du ihn hast, kannst du etwas, das man brauchen kann.\n\nDenn es ist der echte: 100 bis 120 in der Minute. Wenn jemand vor dir nicht antwortet und nicht normal atmet, ruf Hilfe und drück mit beiden Händen fest und schnell auf die Mitte der Brust, und lass die Brust jedes Mal ganz hochkommen. Bis Hilfe da ist. Das hier ist kein Kurs, aber es ist besser als warten.\n\nDas Herz, die Haut und die großen Gefäße stammen aus einem wissenschaftlichen Atlas des menschlichen Körpers. Die feinen Äste hat der Computer wachsen lassen.\n\nHerz, Haut und große Gefäße: Human Reference Atlas, HuBMAP, CC BY 4.0, verändert."
+  },
+  "kind": "story",
+  "place": ["Medicine", "Human body", "Heart"],
+  "tags": ["heart", "body", "first aid", "cpr", "rhythm", "pregnancy", "three.js"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 3,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-4.0"
+}

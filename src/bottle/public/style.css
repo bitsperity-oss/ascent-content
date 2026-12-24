@@ -1,0 +1,80 @@
+@font-face {
+  font-family: Fraunces;
+  src: url(fonts/fraunces-italic.woff2) format("woff2");
+  font-style: italic;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #14160c;
+  color: #fffdf2;
+  font: italic 20px/1.15 Fraunces, Georgia, serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+p {
+  position: fixed;
+  inset: auto 6vw max(4vh, 34px);
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(28px, 3.5vw, 48px);
+  text-shadow: 0 1px 2px #2a200e99, 0 0 22px #2a200ecc, 0 0 50px #2a200e;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.1s;
+}
+
+p.shown {
+  opacity: 1;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The bottle is one button without a look: the canvas draws it, the keyboard and a screen reader find it. */
+#glass {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#glass:active {
+  cursor: grabbing;
+}
+
+button:focus-visible {
+  outline: 2px solid #fff3c4;
+  outline-offset: -6px;
+}
+
+#sound {
+  position: fixed;
+  bottom: 4px;
+  left: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 17px;
+  opacity: 0.75;
+  text-shadow: 0 0 8px #2a200e;
+}

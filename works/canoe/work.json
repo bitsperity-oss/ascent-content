@@ -1,0 +1,20 @@
+{
+  "name": "canoe",
+  "title": { "en": "The Island Comes to You", "de": "Die Insel kommt zu dir" },
+  "summary": {
+    "en": "A night on the Pacific a thousand years ago. You steer a canoe by the stars, the swell and a bird. Nothing else.",
+    "de": "Eine Nacht auf dem Pazifik vor tausend Jahren. Du steuerst ein Kanu nach den Sternen, der Dünung und einem Vogel. Sonst ist nichts da."
+  },
+  "description": {
+    "en": "Two hulls, a sail, a little fire, and two and a half thousand miles of water. You hold the bow under a star while it rises, and when it stands too high you take the next. Under clouds you keep the swell on one side. And you learn how to know that an island lies under the sky you see, before anybody sees the island.\n\nThe 7,700 stars stand where they stood around the year 1026 over the sea between Tahiti and Hawaiʻi. At the end they drift to where they are now.\n\nNobody of that time wrote down how it was done. This follows what navigators of the Pacific have kept and pass on today, among them those who have sailed the canoe Hōkūleʻa without instruments since 1976. It shows four of their many signs. A real navigator reads hundreds, for weeks, almost without sleep.",
+    "de": "Zwei Rümpfe, ein Segel, ein kleines Feuer und viertausend Kilometer Wasser. Du hältst den Bug unter einen Stern, solange er aufgeht, und wenn er zu hoch steht, nimmst du den nächsten. Unter Wolken hältst du die Dünung auf einer Seite. Und du erfährst, woran man merkt, dass unter diesem Himmel eine Insel liegt, bevor jemand sie sieht.\n\nDie 7700 Sterne stehen da, wo sie um das Jahr 1026 über dem Meer zwischen Tahiti und Hawaiʻi standen. Am Ende wandern sie dorthin, wo sie heute sind.\n\nNiemand hat damals aufgeschrieben, wie es ging. Dieses Werk hält sich an das, was Navigatoren im Pazifik bewahrt haben und heute weitergeben, darunter die, die seit 1976 mit dem Kanu Hōkūleʻa ohne Instrumente fahren. Es zeigt vier ihrer vielen Zeichen. Wer wirklich navigiert, liest Hunderte, wochenlang und fast ohne Schlaf."
+  },
+  "kind": "film",
+  "place": ["History", "Seafaring", "Navigation"],
+  "tags": ["pacific", "polynesia", "stars", "canoe", "wayfinding", "night", "three.js"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 5,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-4.0"
+}

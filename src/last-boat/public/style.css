@@ -1,0 +1,78 @@
+@font-face {
+  font-family: Fell;
+  src: url(fonts/fell.woff2) format("woff2");
+  font-style: italic;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #04090d;
+  color: #f7e7c6;
+  font: italic 400 20px/1.15 Fell, Georgia, serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#sea {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: 0;
+  cursor: crosshair;
+}
+
+p {
+  position: fixed;
+  inset: max(76px, 11vh) 8vw auto;
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(29px, 3.8vw, 54px);
+  text-shadow: 0 0 30px #02060a, 0 0 8px #02060a;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.4s;
+}
+
+p.shown {
+  opacity: 1;
+}
+
+button {
+  position: fixed;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+}
+
+#bell {
+  border-radius: 50%;
+  cursor: grab;
+}
+
+#sound {
+  bottom: 4px;
+  left: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 18px;
+  opacity: 0.6;
+}
+
+button:focus-visible {
+  outline: 2px solid #ffcf85;
+  outline-offset: 3px;
+}

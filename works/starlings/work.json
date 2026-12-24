@@ -1,0 +1,20 @@
+{
+  "name": "starlings",
+  "title": { "en": "Pick One", "de": "Such dir einen aus" },
+  "summary": {
+    "en": "You are the falcon. In front of you: thousands of starlings at dusk. You only need one.",
+    "de": "Du bist der Falke. Vor dir: Tausende Stare in der Dämmerung. Du brauchst nur einen."
+  },
+  "description": {
+    "en": "The last sun stands over the marsh and the starlings gather for the night. Steer the falcon with a finger, the mouse or the arrow keys, and hold to fold your wings and dive.\n\nEvery bird flies by itself and watches only the air around it. Nobody leads them. Your fright runs through them from neighbour to neighbour, faster than they fly.",
+    "de": "Die letzte Sonne steht über dem Moor, und die Stare sammeln sich für die Nacht. Lenk den Falken mit dem Finger, der Maus oder den Pfeiltasten, und halte gedrückt, um die Flügel anzulegen und zu stürzen.\n\nJeder Vogel fliegt für sich und achtet nur auf die Luft um ihn herum. Niemand führt sie an. Der Schreck läuft von Nachbar zu Nachbar durch sie hindurch, schneller, als sie fliegen."
+  },
+  "kind": "simulation",
+  "place": ["Life", "Animals", "Birds"],
+  "tags": ["starlings", "falcon", "murmuration", "flight", "swarm", "dusk"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 2,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-4.0"
+}

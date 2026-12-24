@@ -1,0 +1,20 @@
+{
+  "name": "street",
+  "title": { "en": "The Sun Goes Down Our Street", "de": "Die Sonne in unserer Straße" },
+  "summary": {
+    "en": "Take the sun with a finger and pull it through a whole year. The street follows, down to the cat.",
+    "de": "Nimm die Sonne mit dem Finger und zieh sie durch ein ganzes Jahr. Die Straße kommt mit, bis hin zur Katze."
+  },
+  "description": {
+    "en": "Left and right is the hour, up and down the season. The light climbs the houses, the trees flower, burn and stand bare, people change to the side of the street that is warm, and a cat always knows where the sun is.\n\nOn one evening, twice a year, the sun goes down exactly at the end of the street. Many straight streets have such an evening, perhaps yours too. Look for it.\n\nThe sun moves as it really does, for any place between the polar regions that you choose with the slider: where it does not set in June, it does not set here. The hours are those of a sundial, noon is when the sun is highest.",
+    "de": "Links und rechts ist die Stunde, hoch und runter die Jahreszeit. Das Licht steigt an den Häusern hoch, die Bäume blühen, brennen und stehen kahl, die Leute wechseln auf die Straßenseite, auf der es warm ist, und eine Katze weiß immer, wo die Sonne ist.\n\nAn einem Abend, zweimal im Jahr, geht die Sonne genau am Ende der Straße unter. Viele gerade Straßen haben so einen Abend, vielleicht auch deine. Such ihn.\n\nDie Sonne bewegt sich so wie in Wirklichkeit, für jeden Ort zwischen den Polargebieten, den du am Regler wählst: Wo sie im Juni nicht untergeht, geht sie auch hier nicht unter. Die Stunden sind die einer Sonnenuhr, Mittag ist, wenn sie am höchsten steht."
+  },
+  "kind": "simulation",
+  "place": ["Art", "Architecture", "Light"],
+  "tags": ["sun", "light", "street", "seasons", "city", "cat", "three.js"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 4,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-4.0"
+}
