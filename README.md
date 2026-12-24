@@ -1,0 +1,43 @@
+# Works for Ascent
+
+Films you can touch, instruments, games, small worlds. Everything in here runs in
+[Ascent](https://github.com/bitsperity-oss), the app where people share interactive works from their own Umbrel.
+
+Two are here already:
+
+- **It Was Never About Squares**: lift a rope, pour sand into a heart, fly close to the speed of light.
+- **What the Rain Plays**: the roof leaks in six places, and the storm becomes your band.
+
+## Make your own
+
+You need an idea and a coding agent, such as Claude Code. You do not need to program.
+
+1. **Copy this repository.** On GitHub press *Use this template*, then *Create a new repository*, and make it public.
+2. **Open the copy with your agent** and give it one idea:
+
+   > Read AGENTS.md. Idea: a lighthouse that only shines when you are quiet.
+
+   It builds the work, tests it and shows you pictures.
+3. **Try it yourself.** Ask your agent to open it for you, play with it and say what you want different, in your own words.
+4. **Publish it.** Add your agent in the settings of your Ascent, then say *publish it*. You get a link to hand on.
+
+Your copy can hold as many works as you like. The two examples may stay; they are not published in your name. To remove
+one, delete its folders in `works/`, `src/` and `tours/`.
+
+## Do it by hand
+
+You need [Node.js](https://nodejs.org) 22 or newer.
+
+```sh
+npm install
+npm run show works/rain     # then open the address it prints
+```
+
+A work is a folder in `works/` with an `index.html` and a `work.json`. Use any tool you like to make it. All commands
+and folders are explained in [AGENTS.md](AGENTS.md), how to build and publish in [.claude/skills](.claude/skills).
+
+## License
+
+Code is under the [MIT license](LICENSE), words, pictures and music under [CC BY 4.0](LICENSE-CONTENTS). Fonts and
+other things made by somebody else are listed in [ASSETS.md](ASSETS.md). Your own works can have any license: name it in
+their `work.json`.
