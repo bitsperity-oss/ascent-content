@@ -1,0 +1,22 @@
+{
+  "name": "ascent-works",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.16"
+  },
+  "workspaces": [
+    "src/*"
+  ],
+  "scripts": {
+    "build": "node tools/build.js",
+    "check": "node tools/check.js",
+    "show": "ascent-work --show",
+    "look": "node tools/look.js",
+    "preview": "node tools/preview.js"
+  },
+  "devDependencies": {
+    "@bitsperity/ascent-work": "git+https://github.com/bitsperity-oss/ascent-work.git",
+    "playwright": "1.65.1"
+  }
+}
