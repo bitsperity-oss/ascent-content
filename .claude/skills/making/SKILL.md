@@ -10,7 +10,9 @@ Choose a name of 1 to 13 characters (a-z, 0-9, hyphen).
 - **Without a build** (the first choice): write `works/<name>/index.html` and its files by hand, as modules if you like.
 - **With a build** (TypeScript, packages, a framework): put a `package.json` with a `build` script into `src/<name>/`,
   its own packages in it, and let it write *everything* to `../../works/<name>/`, `work.json` and the preview
-  included. Those two lie in the sources, for example in `public/`. Then run `npm install`. Any tool will do; with
+  included. In the sources the preview lies in `public/` and the description is `src/<name>/about.json`, which the
+  build copies to `work.json`: Ascent takes every folder with a `work.json` for a work, and two with one name for a
+  mistake. Then run `npm install`. Any tool will do; with
   Vite set `base: "./"`, `build.outDir: "../../works/<name>"` and `build.emptyOutDir: true`.
 
 Name files with relative addresses. Files without an ending and hidden files are left behind.

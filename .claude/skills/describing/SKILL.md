@@ -44,4 +44,4 @@ npm run look works/<name> -- --on sharp
 npm run preview .look/<name>/sharp-preview.png works/<name>/preview.webp
 ```
 
-With a build, write it into the sources instead (`src/<name>/public/preview.webp`) and build again.
+With a build, write both into the sources instead (`src/<name>/about.json`, `src/<name>/public/preview.webp`) and build again.
