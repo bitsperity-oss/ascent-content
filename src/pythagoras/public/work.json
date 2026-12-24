@@ -1,0 +1,20 @@
+{
+  "name": "pythagoras",
+  "title": { "en": "It Was Never About Squares", "de": "Es ging nie um Quadrate" },
+  "summary": {
+    "en": "Lift a rope, pour sand into a heart, fly close to the speed of light. One sentence holds it all together.",
+    "de": "Heb ein Seil, schütte Sand in ein Herz, flieg fast mit Lichttempo. Ein einziger Satz hält alles zusammen."
+  },
+  "description": {
+    "en": "A rope lies across a football pitch. You give it a single metre more and pull it up in the middle. How high does it go? Your gut is wrong, and it is wrong for a reason that is 2,500 years old.\n\nThe film goes on from there: through sand that always fits, a proof that takes one cut, a tree of eight thousand cubes, a triangle that cannot exist on paper, and a flight on which ten of your seconds are decades at home.\n\nYou hold, pull, draw and cut. If you do nothing, the film shows you. Best with sound.",
+    "de": "Ein Seil liegt über einem Fußballfeld. Du gibst ihm einen einzigen Meter mehr und ziehst es in der Mitte hoch. Wie hoch kommt es? Dein Bauch liegt falsch, und der Grund dafür ist 2.500 Jahre alt.\n\nVon da an geht der Film weiter: durch Sand, der immer passt, einen Beweis aus einem einzigen Schnitt, einen Baum aus achttausend Würfeln, ein Dreieck, das es auf Papier nicht geben kann, und einen Flug, auf dem zehn deiner Sekunden zu Hause Jahrzehnte sind.\n\nDu hältst, ziehst, zeichnest und schneidest. Wer nichts tut, dem zeigt es der Film. Am besten mit Ton."
+  },
+  "kind": "film",
+  "place": ["Science", "Mathematics", "Geometry"],
+  "tags": ["pythagoras", "proof", "space", "time dilation", "three.js"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 5,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-4.0"
+}
