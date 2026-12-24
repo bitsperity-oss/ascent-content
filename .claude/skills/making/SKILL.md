@@ -20,6 +20,7 @@ Name files with relative addresses. Files without an ending and hidden files are
 It runs in a sandbox without a network and without an origin of its own.
 
 - Every script, font, picture and sound is a file in the folder. No CDN, no Google Fonts. `npm run check` names what is missing.
+- `fetch("data.bin")` of an own file works, and so do own pictures and models.
 - Bare package names (`import "three"`) need a build or an import map to a file in the folder.
 - No `<iframe>`, `alert`, `prompt`, download, clipboard, cookie, service worker, shared worker, audio worklet,
   IndexedDB or shared memory. A plain `Worker` works. Load code later with `import()`, never with a new `<script type="module">`.

@@ -47,5 +47,7 @@ moved, a state that is gone after `page.reload()`. A picture alone does not fail
   spacing, thin default lines, no depth) and change that. Do this at least twice.
 
 Then try what a tour forgets: do nothing for fifteen seconds. Turn the phone (`--on phone-side`). Press only keys. If
-the work keeps something, open it again: is it still there? You cannot hear, so say that nobody has listened to it yet. When the person wants to try it, start `npm run show works/<name>` in the background and give
+the work keeps something, open it again: is it still there? A work that saves when it closes also undoes a `localStorage.clear()`
+from a tour, so stop it from saving before `page.reload()`. `look` serves the files as they are: build before it runs, not
+while. You cannot hear, so say that nobody has listened to it yet. When the person wants to try it, start `npm run show works/<name>` in the background and give
 them the address.
