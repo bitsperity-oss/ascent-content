@@ -10,7 +10,7 @@
   ],
   "scripts": {
     "build": "node tools/build.js",
-    "check": "node tools/check.js",
+    "check": "ascent-work --strict works/*",
     "show": "ascent-work --show",
     "look": "node tools/look.js",
     "preview": "node tools/preview.js"

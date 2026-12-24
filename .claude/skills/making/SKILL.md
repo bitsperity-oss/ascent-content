@@ -63,7 +63,8 @@ if (await globalThis.ascent?.ask("https://example.com/data/")) await fetch("http
 if (await globalThis.ascent?.ask("wss://example.com/ticks")) new WebSocket("wss://example.com/ticks");
 ```
 
-`npm run show` answers every `ask` with no. That is the case to get right: give the hand another way to do the same.
+`npm run show` asks you what Ascent would ask people, and after a yes everything above works. Get the no right first: give
+the hand another way to do the same.
 Microphone, camera and motion never come from `navigator.mediaDevices` or `deviceorientation`; those stay silent.
 
 ## Phone, hands, eyes

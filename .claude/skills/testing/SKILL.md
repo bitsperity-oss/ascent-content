@@ -10,13 +10,16 @@ npm run build
 npm run check
 npm run look works/<name>
 npm run look works/<name> -- --calm --language de --on phone
+npm run look works/<name> -- --refuse                    # only for a work that asks for more rights
+npm run look works/<name> -- --spot chapter-3            # only for a work with bookmarks
 ```
 
-**`check` says what Ascent would refuse.** "This will be missing when it runs" is no refusal, but almost always a
-mistake: a file that is not there, an address on the network. Get rid of it.
+**`check` says what Ascent would refuse.** It fails here on "This will be missing when it runs" too, which is
+no refusal but almost always a mistake: a file that is not there, an address on the network.
 
 **`look` says whether it runs.** It opens the work in the locked window, prints what it logs, fails on every error and
-puts pictures into `.look/<name>/`. Without a tour that is one picture after three seconds, which proves little. Write
+puts pictures into `.look/<name>/`. It says yes to whatever the work asks for; its microphone beeps once a second and its
+camera shows a moving picture. Without a tour that is one picture after three seconds, which proves little. Write
 `tours/<name>.js` that plays the work like a person:
 
 ```js

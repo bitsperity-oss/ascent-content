@@ -30,7 +30,7 @@ You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```sh
 npm install
-npm run show works/rain     # then open the address it prints
+npm run show works/rain     # then open the address it prints; it asks you what Ascent would ask people
 ```
 
 A work is a folder in `works/` with an `index.html` and a `work.json`. Use any tool you like to make it. All commands

@@ -18,11 +18,11 @@ const USUAL = ["desktop", "phone"];
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { on: { type: "string" }, language: { type: "string", default: "en" }, calm: { type: "boolean", default: false } },
+  options: { on: { type: "string" }, language: { type: "string", default: "en" }, calm: { type: "boolean", default: false }, refuse: { type: "boolean", default: false }, spot: { type: "string" } },
 });
 const [folder] = positionals;
 if (!folder || (values.on && !(values.on in SIZES))) {
-  console.log(`npm run look works/<name> -- [--on ${Object.keys(SIZES).join("|")}] [--language de] [--calm]\n--calm  as for somebody who asked for less motion`);
+  console.log(`npm run look works/<name> -- [--on ${Object.keys(SIZES).join("|")}] [--language de] [--calm] [--refuse] [--spot name]\n--calm    as for somebody who asked for less motion\n--refuse  says no to all the work asks for\n--spot    opens it at a spot it named with bookmark`);
   process.exit(2);
 }
 
@@ -68,7 +68,7 @@ try {
     window.on("exit", () => failed(new Error(said)));
   });
   // With emulated double pixels Chromium gives a sandboxed frame in a process of its own only half the size.
-  const args = ["--disable-features=IsolateSandboxedIframes", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"];
+  const args = ["--disable-features=IsolateSandboxedIframes", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"];
   if (process.platform === "linux") args.push("--use-angle=gl-egl");
   browser = await chromium.launch({ channel: "chromium", args });
   for (const size of values.on ? [values.on] : USUAL) {
@@ -79,13 +79,9 @@ try {
       if (message.type() === "error") problems.push(`${size}: ${message.text()}`);
       else if (!message.text().includes("GPU stall")) console.log(`  ${size}: ${message.text()}`);
     });
-    // The page of the preview command has no width for phones of its own, which Ascent has.
-    await page.route(address, async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({ response, body: (await response.text()).replace("<title>", '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>') });
-    });
-    await page.route("**/favicon.ico", (route) => route.fulfill({ status: 204 }));
-    await page.goto(address);
+    // Yes to all the work asks for. The browser plays a microphone that beeps and a camera with a moving picture.
+    page.on("dialog", (dialog) => void (values.refuse ? dialog.dismiss() : dialog.accept()));
+    await page.goto(values.spot ? `${address}?spot=${encodeURIComponent(values.spot)}` : address);
     const snap = async (what, options = {}) => {
       const path = `.look/${name}/${size}-${what}.png`;
       await page.screenshot({ ...options, path });
