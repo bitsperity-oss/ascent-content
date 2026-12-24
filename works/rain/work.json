@@ -1,0 +1,20 @@
+{
+  "name": "rain",
+  "title": { "en": "What the Rain Plays", "de": "Was der Regen spielt" },
+  "summary": {
+    "en": "The roof leaks in six places. Put a bucket, a glass and a bell underneath, and the storm becomes your band.",
+    "de": "Das Dach tropft an sechs Stellen. Stell Eimer, Glas und Glocke darunter, und der Regen wird deine Band."
+  },
+  "description": {
+    "en": "An attic at night, a lantern, six leaks and six things that hold water. Every leak drips in its own time, and everything you put under it rings in its own voice. The water rises, and the tune rises with it, until you pour it out.\n\nCatch every drop and see what the storm does then. Your band stays as you left it, and a comment can carry it to somebody else.",
+    "de": "Ein Dachboden bei Nacht, eine Laterne, sechs Löcher und sechs Dinge, die Wasser fassen. Jedes Loch tropft in seinem eigenen Takt, und alles, was du darunter stellst, klingt mit eigener Stimme. Das Wasser steigt, und die Melodie steigt mit, bis du es ausgießt.\n\nFang jeden Tropfen und sieh, was der Regen dann macht. Deine Band bleibt stehen, wie du sie verlässt, und ein Kommentar kann sie zu anderen tragen."
+  },
+  "kind": "music",
+  "place": ["Music", "Instruments"],
+  "tags": ["rain", "instrument", "night", "calm", "polyrhythm"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 4,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-4.0"
+}
