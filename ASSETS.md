@@ -1,6 +1,6 @@
 # Things made by somebody else
 
-Every file that was not made for this repository stands here, with its source and the license that allows its use.
+Every file that was not made for this repository stands here, each copy in a row of its own, with its source and the license that allows its use.
 
 | What | Where | From | License |
 |---|---|---|---|

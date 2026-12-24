@@ -31,7 +31,7 @@ const keep = (state) => { try { localStorage.setItem("state", JSON.stringify(sta
 ```
 
 - Sound starts only after a touch: make or resume the `AudioContext` in `pointerdown` and again in `pointerup`, and
-  suspend it when `document.hidden`.
+  suspend it when `document.hidden`. Ascent has no switch for it, so the work needs a small one of its own.
 - A link leads out only after a click, and Ascent asks the person first.
 - Escape closes the work, unless you call `preventDefault()` on it.
 
@@ -39,14 +39,15 @@ At most 500 files and 200 MB. Aim for less than 5 MB: people wait for it.
 
 ## What it can say to Ascent
 
-All of it is optional. Outside of Ascent `ascent` is missing, so ask with `globalThis.ascent?.`. What Ascent refuses throws.
+All of it is optional. Outside of Ascent `ascent` is missing, so ask with `globalThis.ascent?.`. Everything but
+`languages`, `onLanguages` and `onSpot` returns a promise, which fails with a plain reason when Ascent refuses.
 
 ```js
 // The end. In a playlist the next work begins at once, so let the last picture stand for a few seconds first.
-globalThis.ascent?.finished();
+globalThis.ascent?.finished().catch(console.warn);
 
 // Where the person is, up to 200 characters. People can hang a comment on it, and others jump there with it.
-globalThis.ascent?.bookmark("chapter-3");
+globalThis.ascent?.bookmark("chapter-3").catch(console.warn);
 // Called with such a spot, at once when the work was opened at one. Anybody can write one: check it.
 globalThis.ascent?.onSpot((spot) => goTo(spot));
 
@@ -75,6 +76,7 @@ Microphone, camera and motion never come from `navigator.mediaDevices` or `devic
 - Everything works with the keyboard, and what can be touched has a name for screen readers. On a canvas lay
   invisible `<button>`s over the things.
 - `prefers-reduced-motion`: the same work without shaking, rushing and flashing, not a poorer one.
+- WebGL works, but must survive a slow phone: measure the time per picture and lower the resolution when it is too long.
 - Limit the canvas to twice the pixels (`Math.min(devicePixelRatio, 2)`) and move things by the time that has passed, not per frame.
 
 ## What makes it worth somebody's time

@@ -20,19 +20,20 @@ puts pictures into `.look/<name>/`. Without a tour that is one picture after thr
 `tours/<name>.js` that plays the work like a person:
 
 ```js
-/** `page` has the mouse and the keyboard, `work` is the window of the work, `snap(name)` takes a picture. */
-export default async function ({ page, work, snap, size }) {
+/** `page` has the keyboard, `work` is the window of the work, `snap(name)` takes a picture, `drag` uses a finger on phones. */
+export default async function ({ page, work, snap, drag, size }) {
   await page.waitForTimeout(1500);
   await snap("1-start");
   const box = await (await work.$("button")).boundingBox();
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await drag({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, { x: 300, y: 600 });
   await page.waitForTimeout(800);
   await snap("2-after");
 }
 ```
 
 Give it every important moment, the end too, and let it `throw` when something did not happen: a thing that was not
-moved, a state that is gone after `page.reload()`. A picture alone does not fail. For a long work let the tour jump: `works/pythagoras` puts an object on
+moved, a state that is gone after `page.reload()`. A picture alone does not fail. A tour may take minutes: run it in the background, one size at a time with
+`--on`. For a long work let the tour jump: `works/pythagoras` puts an object on
 `globalThis` that runs the film faster than the clock.
 
 **Open every picture and look at it.** An agent that does not look delivers something broken. Ask of each:
@@ -42,6 +43,6 @@ moved, a state that is gone after `page.reload()`. A picture alone does not fail
 - Would you stop at this picture if it were a still of a film? If not, name what looks cheap (flat light, even
   spacing, thin default lines, no depth) and change that. Do this at least twice.
 
-Then try what a tour forgets: do nothing for fifteen seconds. Turn the phone. Press only keys. Open it again: is
-what you left still there? When the person wants to try it, start `npm run show works/<name>` in the background and give
+Then try what a tour forgets: do nothing for fifteen seconds. Turn the phone (`--on phone-side`). Press only keys. If
+the work keeps something, open it again: is it still there? You cannot hear, so say that nobody has listened to it yet. When the person wants to try it, start `npm run show works/<name>` in the background and give
 them the address.

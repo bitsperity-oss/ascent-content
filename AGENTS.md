@@ -39,4 +39,5 @@ npm run look works/<name>        # takes pictures of it on a desktop and a phone
 
 `npm run look` needs a browser once: `npx playwright install chromium`.
 
-Commit sources and finished files together. This repository is public: no names, addresses, keys or private paths.
+Commit when a work is checked, sources and finished files together. Push only when the person says so. This repository
+is public: no names, addresses, keys or private paths.

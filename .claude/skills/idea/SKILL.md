@@ -17,7 +17,7 @@ becomes something people tell a friend. Find that sentence first.
   clears, a rule that breaks.
 - **Small and finished beats large and half done.** One room, one instrument, one trick, five minutes at most.
 
-Write down five sentences that differ in the *verb*, not in the look. Drop the first two: everybody has those. Take the
+Write down five sentences for yourself that differ in the *verb*, not in the look. Drop the first two: everybody has those. Take the
 one you would show somebody, and say in a line why the person will still be there after a minute.
 
 Keep what the person gave you. If they said "a lighthouse that shines when you are quiet", that is the work, and a

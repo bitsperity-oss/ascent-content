@@ -18,7 +18,7 @@ description: Write the work.json of a work for Ascent and make its preview. Use 
 | `tags` | Up to 10 words people search for. |
 | `languages` | Every language the work itself speaks, the original first. Only those: Ascent offers them to people. |
 | `preview` | A picture (webp, jpg, png, avif) or a short silent video (webm, mp4) in the folder. |
-| `minutes` | How long it takes, honestly. |
+| `minutes` | How long it takes somebody who does not hurry. |
 | `devices` | `phone`, `desktop` or both. Only what you have looked at. |
 | `license` | Of the whole work, such as `CC-BY-4.0`. |
 | `warning` | Only for something people should know before: flashing light, violence. |
@@ -30,11 +30,18 @@ in `languages` its own, written new and not word by word.
 
 It is all most people ever see of the work: small, half dark, and with the title over its lower half. Take the
 most beautiful moment, not the first screen. One thing, large, a little above the middle, no text in it, at least
-1280 x 800, less than 300 KB. The check does not look at it, so look yourself. Take a picture with `npm run look`,
-then turn it into `webp`:
+1280 x 800, less than 300 KB. The check does not look at it, so look yourself.
+
+`--on sharp` runs the tour on a desktop in double pixels. Let the tour take one more picture there, without the text and
+cut to the thing, and turn it into `webp`:
+
+```js
+await snap("preview", { style: "p, button { visibility: hidden }", clip: { x: 260, y: 100, width: 960, height: 600 } });
+```
 
 ```sh
-npm run preview .look/<name>/desktop-<picture>.png works/<name>/preview.webp
+npm run look works/<name> -- --on sharp
+npm run preview .look/<name>/sharp-preview.png works/<name>/preview.webp
 ```
 
 With a build, write it into the sources instead (`src/<name>/public/preview.webp`) and build again.
