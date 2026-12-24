@@ -14,7 +14,7 @@ description: Write the work.json of a work for Ascent and make its preview. Use 
 | `summary` | Up to 160. What the hand does and what comes of it. |
 | `description` | Up to 2000. Why somebody should open it. Do not give away the surprise. |
 | `kind` | film, game, music, tool, simulation, story, art, or a word of your own. |
-| `place` | 1 to 6 steps through the universe, from wide to narrow: `["Music", "Instruments"]`. In English, so that all works meet. By subject, not by technique. |
+| `place` | 1 to 6 steps through the universe, from wide to narrow: `["Music", "Instruments"]`. The skill **placing** says how to find it. |
 | `tags` | Up to 10 words people search for. |
 | `languages` | Every language the work itself speaks, the original first. Only those: Ascent offers them to people. `[]` for a work without words: it shows whatever language somebody chose. |
 | `preview` | A picture (webp, jpg, png, avif) or a short silent video (webm, mp4) in the folder. |

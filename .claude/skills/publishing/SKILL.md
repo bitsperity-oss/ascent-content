@@ -6,7 +6,8 @@ description: Publish a work, or its next version, from this repository to Ascent
 # Publishing
 
 Publishing puts a name on something public, and copies stay. Do it when the person told you to publish *this* work, not
-because it is finished. Pushing to a public repository is public as well.
+because it is finished. Pushing to a public repository is public as well. When they say it about the draft they see, publish the commit it
+shows: *Publish this* in the draft does just that.
 
 Ascent's tools come over MCP. If they are missing, the person adds you in the settings of their Ascent. Without
 that they can do it by hand under *Publish* in Ascent.
@@ -18,9 +19,7 @@ that they can do it by hand under *Publish* in Ascent.
    `published` or `name taken`, and what keeps it from being published.
 4. `check_work { "address": "https://github.com/OWNER/REPO/tree/main/works/NAME" }` checks what was pushed. `problem`
    stops it, `notes` name what will be missing.
-5. For a new work find its neighbours: `find_places { "word": "music" }`, `find_tags { "word": "rain" }`, or
-   `suggest_places_and_tags { "text": "<title, summary, description>" }`. Take a place that exists rather than a second
-   spelling of it, and write it into `work.json`.
+5. A new work needs a place the person agreed to: skill **placing**.
 6. `read_gift_choice {}`: if `chosen` is false, ask the person whether gifts to them shall be `public` (everybody sees
    who gave what) or `private`. This is theirs to decide.
 7. `publish_work { "address": "https://github.com/OWNER/REPO/tree/main/works/NAME" }`, and only where they apply:
