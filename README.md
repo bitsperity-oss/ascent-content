@@ -17,9 +17,11 @@ You need an idea and a coding agent, such as Claude Code. You do not need to pro
 
    > Read AGENTS.md. Idea: a lighthouse that only shines when you are quiet.
 
-   It builds the work, tests it and shows you pictures.
-3. **Try it yourself.** Ask your agent to open it for you, play with it and say what you want different, in your own words.
-4. **Publish it.** Add your agent in the settings of your Ascent, then say *publish it*. You get a link to hand on.
+   It helps you to set up what is missing, builds the work and tests it.
+3. **Watch it grow.** Your agent gives you a link to a draft in your own Ascent. It changes by itself with every step
+   your agent takes. Play with it and say what you want different, in your own words.
+4. **Publish it.** Press *Publish this* in the draft, or add your agent in the settings of your Ascent and say *publish
+   it*. You get a link to hand on.
 
 Your copy can hold as many works as you like. The two examples may stay; they are not published in your name. To remove
 one, delete its folders in `works/`, `src/` and `tours/`.
