@@ -23,7 +23,7 @@ You need an idea and a coding agent, such as Claude Code. You do not need to pro
 4. **Publish it.** Press *Publish this* in the draft, or add your agent in the settings of your Ascent and say *publish
    it*. You get a link to hand on.
 
-Your copy can hold as many works as you like. The two examples may stay; they are not published in your name. To remove
+Your copy can hold as many works as you like. The works that are in it may stay; they are not published in your name. To remove
 one, delete its folders in `works/`, `src/` and `tours/`.
 
 ## Do it by hand
