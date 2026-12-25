@@ -3,7 +3,6 @@ import * as THREE from "three";
 import { dice } from "./dice.js";
 
 export const LAMPS = 10;
-export const LANTERNS = 3;
 const BAY = { x: -1000, z: -440, wide: 2000, deep: 1160, nx: 128, nz: 80 };
 
 /** A noise that repeats without a seam, four of them in one picture. */
@@ -53,13 +52,6 @@ export const world = {
   glow: { value: new THREE.Vector3() },
   /** Rain and mist, from 0 to 1. */
   wet: { value: 1 },
-  /** Lanterns: where and how strong, their colour, and who stands before them, from the feet to the head. Each of them throws one real shadow. */
-  lanternAt: { value: Array.from({ length: LANTERNS }, () => new THREE.Vector4()) },
-  lanternIs: { value: Array.from({ length: LANTERNS }, () => new THREE.Vector3(1, 0.56, 0.23)) },
-  feet: { value: Array.from({ length: LANTERNS }, () => new THREE.Vector4()) },
-  head: { value: Array.from({ length: LANTERNS }, () => new THREE.Vector3()) },
-  /** 1 when somebody is looked at from close by. */
-  close: { value: 0 },
   /** The bay from above: how brightly the flashes between the huts shine on every place of it. */
   laid: { value: undefined },
 };
@@ -93,9 +85,6 @@ uniform vec3 eye, glow;
 uniform int lampCount;
 uniform vec4 lampAt[${LAMPS}];
 uniform vec3 lampIs[${LAMPS}];
-uniform vec4 lanternAt[${LANTERNS}], feet[${LANTERNS}];
-uniform vec3 lanternIs[${LANTERNS}], head[${LANTERNS}];
-uniform float close;
 uniform sampler2D laid;
 const vec3 VIOLET = vec3(.50, .36, 1.);
 vec3 fallsOn(vec3 p, vec3 n, float wrap){
@@ -108,37 +97,6 @@ vec3 fallsOn(vec3 p, vec3 n, float wrap){
   }
   float l = texture2D(laid, (p.xz - vec2(${BAY.x}., ${BAY.z}.)) / vec2(${BAY.wide}., ${BAY.deep}.)).r;
   c += vec3(.74,.62,1.) * l * l * 2.6 * (.45 + .55 * max(n.y, 0.));
-  return c;
-}
-/** How much of the light at b reaches a when somebody stands in between: nearest distance of two lines. The further the shadow falls, the softer. */
-float passes(vec3 a, vec3 b, vec4 low, vec3 high){
-  vec3 u = b - a, v = high - low.xyz, w = a - low.xyz;
-  float A = dot(u, u), B = dot(u, v), C = dot(v, v), D = dot(u, w), E = dot(v, w), F = A * C - B * B;
-  float s = clamp(F > 1e-5 ? (B * E - C * D) / F : 0., 0., 1.), t = clamp((B * s + E) / C, 0., 1.);
-  s = clamp((B * t - D) / A, 0., 1.);
-  float d = length(w + u * s - v * t), r = low.w * mix(1., .56, t), soft = .10 + .16 * s * sqrt(A) * .12;
-  return smoothstep(r - soft, r + soft * 1.6, d);
-}
-/** The lanterns, warm and from close by. own: do not stand in your own light. */
-vec3 lanterns(vec3 p, vec3 n, float wrap, float own){
-  vec3 c = vec3(0.);
-  for (int i = 0; i < ${LANTERNS}; i++) {
-    vec3 v = lanternAt[i].xyz - p; float d2 = dot(v, v);
-    if (lanternAt[i].w < .01 || d2 > 3600.) continue;
-    float k = max((dot(n, v) / sqrt(d2) + wrap) / (1. + wrap), 0.) * lanternAt[i].w / (d2 + 6.) * smoothstep(3600., 1200., d2);
-    if (k > .002 && own < .5) k *= passes(p + n * .05, lanternAt[i].xyz, feet[i], head[i]);
-    c += lanternIs[i] * k;
-  }
-  return c;
-}
-/** Their shine on what is wet. */
-vec3 glints(vec3 p, vec3 n, float sharp){
-  vec3 to = normalize(eye - p), c = vec3(0.);
-  for (int i = 0; i < ${LANTERNS}; i++) {
-    vec3 v = lanternAt[i].xyz - p; float d2 = dot(v, v);
-    if (lanternAt[i].w < .01 || d2 > 3600.) continue;
-    c += lanternIs[i] * lanternAt[i].w * pow(max(dot(n, normalize(normalize(v) + to)), 0.), sharp) / (d2 + 9.);
-  }
   return c;
 }
 /** The wet shine. */

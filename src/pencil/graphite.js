@@ -49,12 +49,6 @@ export function settle() {
   renderer.setRenderTarget(null);
   count = 0;
 }
-export function clean() {
-  renderer.setRenderTarget(sheet);
-  renderer.setClearColor(0x000000, 1);
-  renderer.clear();
-  renderer.setRenderTarget(null);
-}
 
 let seed = 5;
 const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;

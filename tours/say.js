@@ -1,237 +1,107 @@
 /**
- * Says something, ties it, tries to forge it in vain, puts it right and catches a sentence out of the bay.
- * On a phone the sentence is typed. With WATCH=1 nobody touches anything, and the film has to reach its end alone.
+ * Plays the film for a person who taps a letter, and with MOMENT=idle for one who only watches.
+ * With MOMENT=keys the letter is changed from the keyboard.
+ * It throws when the real check did not say what the picture shows, or when a line of the narrator never came.
  */
-export default async function ({ page, work, snap: take, drag, size }) {
-  await work.waitForFunction(() => globalThis.film?.act, undefined, { timeout: 60000 });
+export default async function ({ page, work, snap, size }) {
+  const isIdle = process.env.MOMENT === "idle";
   const isPhone = size.startsWith("phone");
-  const get = (fn, value) => work.evaluate(fn, value);
-  const run = (seconds) => get((s) => film.run(s), seconds);
-  const until = async (act, limit = 90) => {
-    for (let i = 0; i < limit * 2; i++) {
-      if ((await get(() => film.act)) === act) return;
-      await run(0.5);
-    }
-    throw new Error(`"${act}" was never reached, the film is at "${await get(() => film.act)}"`);
+  await work.waitForFunction(() => globalThis.film?.act, null, { timeout: 60000 });
+  const ask = (code) => work.evaluate(code);
+  const run = async (seconds, what) => {
+    await work.evaluate((seconds) => film.run(seconds), seconds);
+    await page.waitForTimeout(260);
+    if (what) await snap(what);
   };
-  // On a busy machine a picture takes seconds. The hand is still there meanwhile, so the film must not go on alone.
-  const snap = async (name, more) => {
-    if (!process.env.WATCH) await get(() => (film.idle = -60));
-    await take(name, more);
-    if (!process.env.WATCH) await get(() => (film.idle = 0));
+  const when = async (test, most = 60) => {
+    if (!(await ask(`film.to(() => ${test}, ${most})`))) throw new Error(`This never came: ${test}. Act: ${await ask("film.act")}, line: ${await ask("film.line")}`);
+    await page.waitForTimeout(200);
   };
-  const must = (isSo, what) => {
-    if (!isSo) throw new Error(what);
+  const says = (key) => `film.line === film.words.of("${key}") && document.querySelector("#together-line.shown")`;
+  const must = async (test, what) => {
+    if (!(await ask(test))) throw new Error(what);
   };
-  const press = async ({ x, y }) => {
-    await drag({ x, y }, { x: x + 1, y });
-    await page.waitForTimeout(60);
-  };
-  const calm = (ms = 350) => page.waitForTimeout(ms);
-  await get(() => film.sharpen(devicePixelRatio));
+  await ask(`film.sharpen(${size === "sharp" ? 2 : 1.4})`);
+  // From here on only the tour turns the clock, or a slow picture would let the film run on. The clock is the one that asks for the time.
+  await ask("void (globalThis.requestAnimationFrame = (then) => (then.length ? 0 : setTimeout(then, 0)))");
+  const began = await ask("film.time");
 
-  if (process.env.WATCH) {
-    for (const act of ["choose", "write", "tie", "travel", "pretend", "force", "back", "rise", "catch", "name", "star"]) {
-      await until(act);
-      await run(1.4);
-      await calm(150);
-      await snap(`watch-${act}`);
-    }
-    must((await get(() => film.tries)) > 0, "Nobody tried to forge");
-    for (let i = 0; i < 60 && !(await get(() => film.isOver())); i++) await run(0.5);
-    must(await get(() => film.isOver()), "The film did not end by itself");
-    return;
-  }
-
-  if (process.env.KEYS) {
-    // Only with keys: the thing to do next has to lie under them.
-    const under = () => get(() => document.activeElement.id || document.activeElement.className);
-    const reach = async (what) => {
-      for (let i = 0; i < 12; i++) {
-        if ((await under()).includes(what)) return;
-        await page.keyboard.press("Tab");
-      }
-      throw new Error(`No key leads to "${what}", only to "${await under()}"`);
-    };
-    await until("choose");
-    await run(4);
-    await reach("own");
+  await when("film.act === 'post' && document.querySelector('.face.lit')");
+  await run(0.3, "01-post");
+  await when("film.forged");
+  await run(0.7, "02-forged");
+  await when("document.querySelector('.record.out')");
+  await run(0.8, "03-platform");
+  await when("document.querySelectorAll('.reply.out').length === 2");
+  await run(0.9, "04-believed");
+  await when("document.querySelector('.ask.gold.shown')");
+  await run(0.8, "05-idea");
+  await when("film.act === 'sign' && document.querySelector('.ask.shown') && film.mine.uniforms.written.value > 0.6");
+  await run(0.2, "06-sentence");
+  await when("film.event && film.mine.strands[0].to > 0.35");
+  await run(0.1, "07-tying");
+  await when("film.whole().tied > 0.95 && film.whole().holds && film.event.sig.length === 128");
+  await run(2, "08-signature");
+  await when("film.phone.power > 1.6 && film.act === 'sign'");
+  await run(0.6, "09-key");
+  await when("film.act === 'travel'");
+  await run(2.2, "10-away");
+  await when("film.canChange");
+  await run(1.2, "11-tap-a-letter");
+  if (process.env.MOMENT === "keys") {
+    for (let i = 0; i < 6 && (await ask("document.activeElement.id")) !== "letters"; i++) await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
-    await calm(500);
-    await page.keyboard.type("Good night, moon.");
-    await page.keyboard.press("Enter");
-    await until("tie");
-    await run(2);
-    await calm(100);
-    await reach("bead");
-    await page.keyboard.press("Enter");
-    await until("pretend");
-    await run(1.5);
-    await calm(100);
-    await reach("letters");
-    await snap("keys-letters");
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("Enter");
-    await run(0.5);
-    must(!(await get(() => film.whole().holds)), "No key changed a letter");
-    await until("force");
-    await run(1.5);
-    await calm(100);
-    await reach("bead");
-    await page.keyboard.press("Enter");
-    await until("back");
-    must((await get(() => film.tries)) > 0, "No key tried to forge");
-    await run(1.5);
-    await calm(100);
-    await reach("letters");
-    await page.keyboard.press("Enter");
-    await run(0.5);
-    must(await get(() => film.whole().holds), "No key put the letter back");
-    await until("catch");
-    await run(1);
-    await calm(100);
-    await reach("fish");
-    await page.keyboard.press("Enter");
-    must((await get(() => film.caught)) === 1, "No key caught a lantern");
-    await run(2.5);
-    await snap("keys-caught");
-    return;
-  }
-
-  await run(0.9);
-  await snap("0-star");
-  await run(2.6);
-  await calm(120);
-  await snap("0-unfold");
-  await until("choose");
-  await run(1.2);
-  await calm(700);
-  await snap("1-say");
-  await run(3.2);
-  await calm();
-  must(!(await get(() => document.querySelector("#together-line.shown"))), "The line stands among the strips of paper");
-  await snap("1-choose");
-  const slips = await get(() => film.slips());
-  must(slips.length === 6, "The strips of paper are missing");
-  const { width, height } = page.viewportSize();
-  for (const slip of slips) must(slip.x - slip.wide / 2 >= 0 && slip.x + slip.wide / 2 <= width && slip.y < height - 10, `"${slip.text}" stands outside of the window`);
-  let said = slips[isPhone ? 5 : 3].text;
-  if (isPhone) {
-    await press(slips[5]);
-    await calm(500);
-    must((await get(() => document.activeElement.id)) === "own", "The field did not open");
-    said = "Hello, sea. It's me.";
-    await page.keyboard.type(said, { delay: 25 });
-    await calm(500);
-    await snap("2-typing");
-    const done = await (await work.$("#done")).boundingBox();
-    must(done.y + done.height < height * 0.62 || size === "phone-side", "The button hides behind the keyboard of a phone");
-    await press({ x: done.x + done.width / 2, y: done.y + done.height / 2 });
-  } else await press(slips[3]);
-  await run(1.7);
-  await calm(100);
-  await snap("2-writing");
-  await until("tie");
-  await run(2.6);
-  await calm();
-  must((await get(() => film.mine.cells.join(""))) === said, "Other words stand on the lantern");
-  await snap("3-tie");
-  const bead = await get(() => film.bead());
-  must(bead.y < height && bead.x > 0 && bead.x < width, "Nobody can reach the bead");
-  await drag(bead, { x: bead.x, y: bead.y + Math.min(75, height * 0.085) }, async () => {
-    await calm(500);
-    await snap("3-pulling");
-  });
-  await calm(500);
-  await drag(await get(() => film.bead()), { x: bead.x + 20, y: bead.y + 260 }, () => calm(900));
-  await until("travel", 3).catch(() => {});
-  await run(1.6);
-  await calm();
-  must((await get(() => film.event?.sig.length)) === 128 && (await get(() => film.whole(film.mine).holds)), "The lantern carries no real signature");
-  await snap("4-knot");
-  await until("travel");
-  await run(3.1);
-  await calm(150);
-  await snap("5-away");
-  await run(2.6);
-  await calm(150);
-  await snap("5-over");
-  await until("pretend");
-  await run(2);
-  await calm();
-  await snap("6-other");
-  const place = said.search(/\p{L}/u) + (isPhone ? 4 : 6);
-  await press(await get((i) => film.letter(i), place));
-  await calm(200);
-  await snap("6-wipe");
-  await run(1.1);
-  let state = await get(() => ({ ...film.whole(), text: film.text() }));
-  must(state.text !== said, "The letter is still the same");
-  must(!state.holds && state.tied < 0.2 && state.light < 0.2, `The knot did not open: ${JSON.stringify(state)}`);
-  await calm(150);
-  await snap("7-open");
-  await until("force");
-  await run(1.2);
-  const again = await get(() => film.bead());
-  await drag(again, { x: again.x, y: again.y + 260 }, async () => {
-    await calm(1500);
-    await snap("7-force");
-    await run(5);
-  });
-  must((await get(() => film.tries)) > 20, "Nobody really tried another key");
-  await run(1.2);
-  await calm(150);
-  await snap("7-tries");
-  await until("back");
-  await run(1);
-  await press(await get((i) => film.letter(i), place));
-  await run(1.6);
-  state = await get(() => ({ ...film.whole(), text: film.text() }));
-  must(state.text === said && state.holds && state.tied > 0.9, `The knot did not close again: ${JSON.stringify(state)}`);
-  await calm(150);
-  await snap("8-whole");
-  await until("rise");
-  await run(3);
-  await snap("9-silence");
-  await run(2.6);
-  await calm(100);
-  await snap("9-wave");
-  await until("catch");
-  await run(0.8);
-  must((await get(() => film.voices())) === 48, "Not every voice is signed");
-  if (size === "sharp") {
-    await calm(1200);
-    return void (await snap("preview", { style: "p, button { visibility: hidden !important }", clip: { x: 0, y: 0, width: 1280, height: 800 } }));
-  }
-  await calm(900);
-  await snap("9-bay");
-  await press(await get(() => film.fish()));
-  must((await get(() => film.caught)) === 1, "No lantern was caught");
-  await run(2.4);
-  await calm(600);
-  must(await get(() => film.whole().holds), "The word of somebody else does not hold");
-  await snap("10-caught");
-  const first = (await get(() => film.text())).search(/\p{L}{2}/u);
-  await press(await get((i) => film.letter(i), first));
-  await run(1.4);
-  must(!(await get(() => film.whole().holds)), "The word of somebody else could be bent");
-  await calm(100);
-  await snap("10-bent");
-  await press(await get((i) => film.letter(i), first));
-  await run(1.2);
-  must(await get(() => film.whole().holds), "The word of somebody else did not heal");
-  await until("name");
-  await run(1.6);
-  await calm(200);
-  await snap("11-name");
-  await until("star");
-  await run(4.6);
-  await snap("12-star");
-  for (let i = 0; i < 40 && !(await get(() => film.isOver())); i++) await run(0.5);
-  must(await get(() => film.isOver()), "The film did not end");
-  await calm(1300);
-  await snap("12-end");
+    await must("film.hand === 1 && !film.whole().holds", "No key changed the letter");
+  } else if (!isIdle) {
+    const { x, y } = await ask("film.letter(film.spoken.at)");
+    if (isPhone) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await page.waitForTimeout(100);
+    await must("film.hand === 1 && !film.whole().holds", "The tap changed nothing");
+  } else await when("film.byStranger");
+  await run(0.45, "12-changing");
+  await when("film.whole().tied < 0.1 && !film.whole().holds && film.whole().light < 0.1");
+  await run(0.7, "13-undone");
+  await when(`film.act === 'why' && ${says("why")}`);
+  await run(1.6, "14-every-letter");
+  await when("film.isTied");
+  await run(0.1, "15-all-tied");
+  await when("!film.whole().holds");
+  await run(0.5, "16-one-changed");
+  await when("film.act === 'check'");
+  await run(2, "17-copies");
+  await when("document.querySelectorAll('.ask.shown').length >= 2");
+  await run(0.2, "18-checking");
+  await when("film.verdicts");
+  await must("film.verdicts.join() === 'true,true,false'", "The three checks did not say what they should");
+  await run(1.4, "19-three-checks");
+  await when("film.act === 'net'");
+  await run(3.4, "20-wave");
+  await when(says("name"));
+  await run(3.4, "21-nostr");
+  await when("document.querySelectorAll('.app.shown').length === 2");
+  await run(1.2, "22-apps");
+  await when("document.querySelector('.app.left')");
+  await run(1.5, "23-moving");
+  await when("film.isMoved");
+  await run(0.8, "24-moved");
+  await must("film.voices() === 48", "Not every voice is signed");
+  await when(says("take"));
+  await run(2.4, "25-photo");
+  await when("document.querySelector('.ask.gold.shown')");
+  await run(1.2, "26-key-counts");
+  if (size === "sharp") return void (await snap("preview", { style: "p, b, .prints, button { visibility: hidden !important }" }));
+  await when("document.querySelectorAll('.app.asks.shown').length === 3");
+  await run(1, "27-question");
+  await when("film.act === 'over'");
+  console.log(`${size}: ${Math.round((await ask("film.time")) - began)} seconds`);
+  await when("document.querySelector('#together-end')", 30);
+  await page.waitForTimeout(1300);
+  await snap("28-end");
   await work.click("#together-ask");
-  await calm();
-  await snap("13-truth");
+  await page.waitForTimeout(300);
+  await snap("29-truth");
+  await work.click("#together-back");
+  await page.waitForTimeout(300);
+  await when("film.words.isOver", 30);
 }

@@ -1,158 +1,149 @@
+/**
+ * Plays the last film. Nobody has to touch anything in it, so MOMENT=idle sees the same.
+ * It throws when a line, a picture or a label never came.
+ */
 export default async function ({ page, work, snap, size }) {
+  await work.waitForFunction(() => globalThis.stage, null, { timeout: 90000 });
   const must = (is, what) => {
     if (!is) throw new Error(`${size}: ${what}`);
   };
-  const ready = async () => {
-    work = await (await page.waitForSelector("iframe")).contentFrame();
-    await work.waitForFunction(() => globalThis.stage, undefined, { timeout: 90000 });
-    // From here on the film moves only when the tour runs it, however slow the machine is.
-    await work.evaluate(() => {
-      const real = requestAnimationFrame;
-      const seen = new Set();
-      globalThis.requestAnimationFrame = (fn) => (seen.has(fn) ? 0 : (seen.add(fn), real(fn)));
-    });
-  };
+  // From here on the film moves only when the tour runs it, however slow the machine is.
+  await work.evaluate(() => {
+    const real = requestAnimationFrame;
+    const seen = new Set();
+    globalThis.requestAnimationFrame = (fn) => (seen.has(fn) ? 0 : (seen.add(fn), real(fn)));
+  });
   const run = (seconds) => work.evaluate((s) => film.run(s, 1 / 20), seconds);
-  /** Runs until something is true, and says after how many seconds it was. */
-  const until = async (test, most, what) => {
-    for (let t = 0; t < most; t += 0.5) {
-      if (await work.evaluate(test)) return t;
-      await run(0.5);
-    }
-    throw new Error(`${size}: this never happened: ${what}`);
-  };
-  const act = () => work.evaluate(() => stage.state.act);
-  const shoot = async (name) => {
-    await page.waitForTimeout(700);
-    await snap(name);
-  };
-  await ready();
-  must((await work.evaluate(() => stage.missing.length)) === 0, "the valley has changed, the daylight does not fit into it any more");
-  const { width, height } = page.viewportSize();
-  const [isByHand, isByKey] = [size === "desktop" || size === "sharp", size === "phone-side"];
-  await work.evaluate((ratio) => film.sharpen(ratio), size === "sharp" ? 2 : 1);
-
-  if (new URL(page.url()).searchParams.has("spot")) {
-    // Opened at the light of somebody: it is there, and then the film asks its question.
-    await until(() => stage.isSpoken?.() ?? document.querySelector("#caption").classList.contains("shown"), 20, "the light of somebody else");
-    await run(1.6);
-    must(await work.evaluate(() => document.querySelector("#caption *:not(span):not(small)") === null), "the sentence of a stranger was read as HTML");
-    await shoot("0-other");
-    await until(() => stage.state.act === "mend", 25, "the question");
-    await run(2);
-    await shoot("14-mend");
-    await until(() => stage.state.isOver, 80, "the end");
-    await shoot("16-name");
-    return;
-  }
-
-  // Night: the hand lifts the sun
-  await until(() => stage.state.act === "night", 12, "the night");
-  await run(2.5);
-  await shoot("1-night");
-  must((await page.frameLocator("iframe").locator("#sun").getAttribute("aria-label")).length > 5, "the sun has no name for a screen reader");
-  if (isByHand) {
-    await page.mouse.move(width / 2, height * 0.8);
-    await page.mouse.down();
-    await page.mouse.move(width / 2, height * 0.3, { steps: 6 });
-    await page.mouse.up();
-    must((await work.evaluate(() => stage.state.wanted)) > 0.3, "the sun does not follow the hand");
-  }
-  if (isByKey) for (let i = 0; i < 6; i++) await work.evaluate(() => dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp" })));
-  await run(4.5);
-  await shoot("2-grey");
-
-  // The places, each with its own voice
-  const PLACES = { heights: 3, ledge: 1, gorge: 3, mast: 1, village: 2, shore: 3, beach: 2 };
-  let n = 3;
-  for (const [name, many] of Object.entries(PLACES)) {
-    const took = await until(`stage.here?.name === "${name}" && stage.state.act === "place"`, 40, name);
-    if (name === "heights" && size === "phone") must(took < 25, "nobody touches it and the sun does not come up by itself");
-    await run(1.0);
-    if (isByHand || isByKey) {
-      const button = page.frameLocator("iframe").locator("#spots button").nth(many - 1);
-      if (isByKey) await button.press("Enter");
-      else {
-        const box = await button.boundingBox();
-        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-      }
-      await page.waitForTimeout(60);
-      must((await work.evaluate(() => stage.state.woken.length)) > 0, `nothing wakes under the hand: ${name}`);
-      await run(1.6);
-    } else await run(3.4);
-    must(await work.evaluate(() => document.querySelector("#caption").classList.contains("shown") && document.querySelector("#caption span").textContent.length > 3), `no line at ${name}`);
-    await shoot(`${n++}-${name}`);
-    // The way to the next place can be shorter than one look at the clock.
-    const isOver = `stage.state.isDone || stage.state.act !== "place" || stage.here?.name !== "${name}"`;
-    let woken = 0;
-    for (let t = 0; t < 30 && !(await work.evaluate(isOver)); t += 0.25) {
-      woken = await work.evaluate(() => stage.state.woken.length);
+  const when = async (test, most, what) => {
+    for (let t = 0; t < most; t += 0.25) {
+      if (await work.evaluate(test)) return;
       await run(0.25);
     }
-    must(await work.evaluate(isOver), `${name} is never over`);
-    must(woken === many, `not everything wakes at ${name}: ${woken} of ${many}`);
-  }
+    throw new Error(`${size}: this never came: ${what}. ${await work.evaluate(() => `${stage.state.act}, ${stage.state.beat}, line: ${document.querySelector("#together-line").textContent}`)}`);
+  };
+  const beat = (act, name) => `stage.state.act === "${act}" && stage.state.beat === "${name}"`;
+  const act = (name) => `stage.state.act === "${name}"`;
+  const shoot = async (name, after = 0) => {
+    if (after) await run(after);
+    // What is written fades in by the clock on the wall, and that takes as long as the machine needs.
+    await work.waitForFunction(() => [...document.querySelectorAll(".label:not(.gone), #sum:not(.gone), #sum:not(.gone) p.shown")].every((one) => getComputedStyle(one).opacity === "1"), null, { polling: 60, timeout: 9000 });
+    await page.waitForTimeout(500);
+    await snap(name);
+  };
+  /** A label that can be seen, with the tool in it when it has one, inside the picture and not under the line of the narrator. */
+  const says = async (text) => {
+    // It opens by the clock on the wall and is laid anew in every step of the film.
+    await work.waitForFunction((text) => [...document.querySelectorAll(".label.shown")].some((one) => one.textContent.includes(text)), text, { polling: 60, timeout: 9000 }).catch(() => {});
+    await page.waitForTimeout(700);
+    await run(0.05);
+    const box = await work.evaluate((text) => {
+      const one = [...document.querySelectorAll(".label.shown")].find((one) => one.textContent.includes(text));
+      const r = one?.getBoundingClientRect();
+      const line = document.querySelector("#together-line").getBoundingClientRect();
+      return one && { isIn: r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0, isFree: r.bottom <= line.top + 4, isAnswered: !one.matches(".pair") || one.matches(".answered") };
+    }, text);
+    must(box, `no label says ${text}`);
+    must(box.isIn && box.isFree, `the label ${text} lies outside the picture or on the line`);
+    must(box.isAnswered, `the tool of ${text} is not shown`);
+  };
+  must((await work.evaluate(() => stage.missing.length)) === 0, `the valley has changed, the daylight does not fit into it any more: ${await work.evaluate(() => stage.missing.join())}`);
+  await work.evaluate((ratio) => film.sharpen(ratio), size === "sharp" ? 2 : 1);
 
-  // The great moment
-  await until(() => stage.state.act === "sunbreak", 20, "the sun over the mountains");
-  await run(5);
-  await shoot("10-sunbreak");
-  for (const [i, seconds] of [6.5, 5, 5, 5, 5, 5].entries()) {
-    await run(seconds);
-    await shoot(`11-over-${i + 1}`);
-  }
-  await until(() => stage.hill.lamp.visible, 30, "she puts the lantern down");
-  await shoot("12-nora");
-  await run(2.6);
-  await shoot("12-breath");
-  await until(() => stage.state.isSeen, 12, "she looks at you");
+  await when(act("valley"), 12, "the evening");
+  await shoot("01-lamp", 1.4);
+  await when(beat("valley", "out"), 8, "the click");
+  await shoot("02-out", 0.55);
+  await when(beat("valley", "lights"), 8, "the lights of the people");
+  await shoot("03-lights", 2.6);
+
+  await when(act("voice"), 8, "the account");
+  await shoot("04-account", 0.9);
+  await when(beat("voice", "crumbles"), 8, "it falls to pieces");
+  await shoot("05-key", 2.3);
+  await when(beat("voice", "kept"), 9, "the key in the stone");
+  await run(0.9);
+  await says("Moonstone");
+  await shoot("06-moonstone");
+  await when(act("words"), 9, "the beach");
+  await shoot("07-song", 1.7);
+  await when(beat("words", "relays"), 6, "the windows");
+  await shoot("08-relays", 1);
+  await when(beat("words", "home"), 9, "the lighthouse");
   await run(0.8);
-  await shoot("13-seen");
+  await says("Beacon");
+  await shoot("09-beacon");
+  await when(act("wakes1"), 9, "the left side of the valley");
+  await shoot("10-voice-woken", 2.2);
 
-  // What would you mend?
-  await until(() => stage.state.act === "mend", 25, "the question");
-  await run(1.6);
-  await page.waitForTimeout(900);
-  await shoot("14-mend");
-  const frame = page.frameLocator("iframe");
-  const saying = "  The <b>old</b> bench\u202E by the river  ";
-  if (isByHand || isByKey) {
-    await frame.locator("#sentence").fill(saying);
-    await frame.locator("#sentence").press("Enter");
-    await until(() => stage.state.act === "where", 6, "a place for the light");
-    await run(1);
-    if (isByHand) await page.mouse.click(width * 0.36, height * 0.5);
-    else await frame.locator("#here").press("Enter");
-  }
-  await until(() => stage.state.act === "put", 40, "the light");
+  await when(beat("money", "coin"), 12, "the water");
+  await run(0.9);
+  await says("Bitcoin");
+  await shoot("11-bitcoin");
+  await when(beat("money", "fast"), 9, "the flash");
+  await run(0.8);
+  await says("Lightning");
+  await shoot("12-lightning");
+  await when(beat("money", "cash"), 9, "the letter");
   await run(1.2);
-  await page.waitForTimeout(600);
-  await shoot("15-light");
-  if (isByHand || isByKey) {
-    const kept = await work.evaluate(() => localStorage.getItem("morning-light"));
-    must(/^light:-?\d+,-?\d+:The <b>old<\/b> bench by the river$/.test(kept), `kept wrongly: ${kept}`);
-    must(await work.evaluate(() => document.querySelector("#caption b") === null && document.querySelector("#caption span").textContent.includes("<b>")), "a sentence was read as HTML");
-  } else must((await work.evaluate(() => localStorage.getItem("morning-light"))) === null, "it kept a sentence nobody wrote");
-  await until(() => stage.state.isOver, 40, "the name");
-  await shoot("16-name");
-  await until(() => document.querySelector("#together-end.shown"), 12, "the last page");
-  await run(3);
-  await page.waitForTimeout(1400);
+  await says("Cashu");
+  await shoot("13-cashu");
+  await when(act("wakes2"), 9, "the right side of the valley");
+  await shoot("14-money-woken", 2.2);
+
+  await when(act("work"), 9, "the table");
+  await shoot("15-idea", 2);
+  await when(beat("work", "found"), 9, "Horizon");
+  await run(0.6);
+  await says("Horizon");
+  await shoot("16-horizon");
+  await when(beat("work", "signed"), 9, "the contract");
+  await run(0.8);
+  await page.waitForTimeout(1500);
+  must(await work.evaluate(() => document.querySelector("#contract.shown") && document.querySelectorAll("#contract path").length === 2), "the contract has no two names");
+  await shoot("17-contract");
+  await when(act("learn"), 9, "the page");
+  await shoot("18-page", 1.5);
+  await when(beat("learn", "torn"), 12, "the page tears");
+  await run(1.7);
+  await says("Ascent");
+  await shoot("19-mountain");
+
+  await when(act("sunbreak"), 12, "the sun");
+  await shoot("20-sun", 1.2);
+  await shoot("21-all", 2.4);
+  await when(act("bridge"), 9, "the bridge");
+  await shoot("22-bridge", 1.6);
+  await when(beat("bridge", "stands"), 12, "there it stands");
+  await shoot("23-stands", 1);
+  await when(beat("bridge", "people"), 9, "the lights were people");
+  await shoot("24-people", 3.2);
+  await when(act("nobody"), 9, "those who planned it");
+  await shoot("25-two", 1.1);
+  await when(beat("nobody", "brought"), 12, "those who came");
+  await shoot("26-brought", 2.2);
+  await when(beat("name", "tools"), 14, "the name");
+  await shoot("27-name", 2.6);
+  must((await work.evaluate(() => document.querySelectorAll("#sum p.shown").length)) === 3, "not all three steps stand under the name");
+  await when(beat("start", "key"), 14, "begin with your key");
+  await shoot("28-your-key", 1.2);
+  await when(act("take"), 9, "Nora");
+  await shoot("29-nora", 2.6);
+  await when(beat("take", "seen"), 12, "she looks at you");
+  await shoot("30-yours", 3);
+
+  await when("stage.state.isOver", 14, "the last picture");
+  await when(() => document.querySelector("#together-end.shown"), 14, "the last page");
+  await shoot("31-end", 3);
   const sun = await work.evaluate(() => ({ ...stage.sunAt(), W: innerWidth, H: innerHeight, night: getComputedStyle(document.querySelector("#together-night")).display }));
   must(Math.abs(sun.x / sun.W - 0.5) < 0.02 && Math.abs(sun.y / sun.H - 0.42) < 0.03, `the sun stands at ${(sun.x / sun.W).toFixed(3)}, ${(sun.y / sun.H).toFixed(3)} and not where the star stood`);
   must(sun.night === "none", "it gets dark at the end");
-  await shoot("17-end");
-  await until(() => stage.words.isOver, 12, "the film says that it is over");
-  if (size === "phone") must((await work.evaluate(() => film.time)) < 260, "nobody touches it, and it takes too long");
+  must(await work.evaluate(() => document.querySelectorAll(".label").length === 0), "a label is left over");
+  await when(() => /Once|Noch/.test([...document.querySelectorAll("#together-end button")].filter((one) => !one.hidden).map((one) => one.textContent).join()), 14, "once more");
+  const long = await work.evaluate(() => film.time);
+  must(long > 110 && long < 190, `it takes ${long.toFixed(0)} seconds`);
+  console.log(`${size}: ${long.toFixed(0)} seconds`);
   await work.evaluate(() => document.querySelector("#together-ask").click());
   await page.waitForTimeout(300);
   must(await work.evaluate(() => document.querySelector("#together-truth").open), "the last page does not open");
-  await shoot("18-truth");
-
-  // Whoever comes back finds the light burning.
-  if (isByHand) {
-    await page.reload();
-    await ready();
-    must((await work.evaluate(() => stage.mine?.line)) === "The <b>old</b> bench by the river", "the light is gone after a reload");
-  }
+  await shoot("32-truth");
 }

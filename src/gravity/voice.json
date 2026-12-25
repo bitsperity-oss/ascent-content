@@ -1,0 +1,26 @@
+{
+ "en": {
+  "idea": 11.18,
+  "sites": 8.95,
+  "pull": 10.76,
+  "stepOne": 5.73,
+  "stepTwo": 5.83,
+  "stepThree": 6.23,
+  "name": 11.04,
+  "honest": 9.9,
+  "take": 5.34,
+  "next": 4.69
+ },
+ "de": {
+  "idea": 9.13,
+  "sites": 8.35,
+  "pull": 8.88,
+  "stepOne": 5.43,
+  "stepTwo": 5.49,
+  "stepThree": 5.67,
+  "name": 10.4,
+  "honest": 10.71,
+  "take": 4.4,
+  "next": 3.7
+ }
+}

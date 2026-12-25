@@ -1,7 +1,7 @@
-// The ones who are seen from close by: five on the hill, a few more behind them, one in a boat.
+// The ones who are seen from close by: five on the hill, a few more behind them.
 import { createCrowd, createPerson } from "../../shared/together/people.js";
 import { clamp, follow } from "../../shared/together/film.js";
-import { join, meadowAt, paint, people, seatAt, THREE, tube, WALL } from "../../shared/together/valley.js";
+import { meadowAt, paint, people, seatAt, THREE, WALL } from "../../shared/together/valley.js";
 
 const v = new THREE.Vector3();
 export function makeCast(valley, isTall) {
@@ -57,64 +57,9 @@ export function makeCast(valley, isTall) {
   for (const { i } of near) far.setY(i, -999);
   far.needsUpdate = true;
 
-  // A rowing boat with a lantern on its bow
-  const boat = new THREE.Group();
-  {
-    const [LONG, rows] = [2.7, []];
-    for (let i = 0; i <= 20; i++) {
-      const t = (i / 20) * 2 - 1;
-      const wide = 0.72 * (1 - Math.abs(t) ** 2.6) ** 0.7 + 0.02;
-      const rise = 0.46 + 0.34 * t * t * (t < 0 ? 1.4 : 1);
-      rows.push(Array.from({ length: 9 }, (_, k) => {
-        const a = (k / 8) * 2 - 1;
-        return [Math.sign(a) * wide * Math.abs(a) ** 0.6, -0.18 + 0.24 * t * t + (rise + 0.18 - 0.24 * t * t) * Math.abs(a) ** 2, t * LONG];
-      }));
-    }
-    const [position, index] = [rows.flat(2), []];
-    for (let i = 0; i < 20; i++) for (let k = 0; k < 8; k++) index.push(i * 9 + k, i * 9 + k + 9, i * 9 + k + 1, i * 9 + k + 1, i * 9 + k + 9, i * 9 + k + 10);
-    const hull = new THREE.BufferGeometry();
-    hull.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
-    hull.setIndex(index);
-    hull.computeVertexNormals();
-    const bench = new THREE.BoxGeometry(1.2, 0.05, 0.28).translate(0, 0.2, 0.3);
-    const rail = [0, 8].map((k) => tube(rows.map((row) => row[k]), 0.035, 0.035, 5));
-    const post = tube([[0, 0.5, -2.35], [0, 1.35, -2.5]], 0.03, 0.025, 5);
-    const wood = paint({
-      head: "varying vec3 up;",
-      vertex: "void main(){ at = (modelMatrix * vec4(position, 1.)).xyz; up = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.); }",
-      fragment: "void main(){ if (mirrored > .5 && at.y < 0.) discard; vec3 n = normalize(up); if (dot(n, cameraPosition - at) < 0.) n = -n; vec3 k = mix(vec3(.10, .055, .03), vec3(.26, .15, .08), texture2D(noise, at.xy * .8).r); gl_FragColor = vec4(k * lit(at, n, 1.), 1.); }",
-    });
-    // Planks that lie over each other, the uppermost painted
-    hull.setAttribute("strake", new THREE.Float32BufferAttribute(rows.flatMap((row) => row.map((_, k) => Math.abs((k / 8) * 2 - 1))), 1));
-    const planks = paint({
-      head: "attribute float strake; varying vec3 up; varying vec2 on;",
-      vertex: "void main(){ at = (modelMatrix * vec4(position, 1.)).xyz; up = mat3(modelMatrix) * normal; on = vec2(strake, position.z); gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.); }",
-      fragment: `void main(){ if (mirrored > .5 && at.y < 0.) discard; vec3 n = normalize(up); if (dot(n, cameraPosition - at) < 0.) n = -n;
-        float s = on.x * on.x * 6.; float f = fract(s); n = normalize(n - vec3(0., (f - .5) * .55, 0.)); float grain = texture2D(noise, vec2(on.y * .10, s * .37)).r * .6 + texture2D(noise, vec2(on.y * .5, s * 1.9)).g * .4;
-        vec3 k = mix(vec3(.095, .050, .026), vec3(.27, .155, .080), grain); if (s > 5.) k = mix(vec3(.045, .15, .17), vec3(.08, .22, .24), grain); if (abs(s - 5.) < .10) k = vec3(.55, .47, .33);
-        k *= mix(.30, 1., smoothstep(.0, .14, f)) * smoothstep(-.35, .12, at.y + .15); gl_FragColor = vec4(k * lit(at, n, 1.), 1.); }`,
-    });
-    boat.add(new THREE.Mesh(hull, planks), new THREE.Mesh(join(bench, ...rail, post), wood));
-    const oars = [-1, 1].map((s) => {
-      const oar = new THREE.Mesh(join(tube([[-s * 0.42, 0.05, 0], [s * 2.1, -0.55, 0]], 0.028, 0.024, 5), new THREE.BoxGeometry(0.62, 0.02, 0.17).translate(s * 2.3, -0.6, 0)), wood);
-      oar.position.set(s * 0.7, 0.54, 0.72);
-      boat.add(oar);
-      return oar;
-    });
-    boat.userData.oars = oars;
-    const rower = createPerson({ who: "tomas", detail: 1, props: false });
-    rower.group.position.set(0, -0.12, 0.34);
-    rower.pose("sit", 1, { seat: 0.34, seconds: 0.01 });
-    rower.hold(new THREE.Group(), "both");
-    boat.add(rower.group);
-    boat.userData.rower = rower;
-  }
-  boat.visible = false;
-  valley.scene.add(boat);
-
-  // Flames: the lantern glass is bright, and around it lies a glow. Also the one under the hand and the one on the boat.
+  // Flames: the lantern glass is bright, and around it lies a glow. Also the one that goes from one to the next.
   const each = [...all, ...row];
-  const MANY = each.length + 2;
+  const MANY = each.length + 1;
   const spots = new THREE.BufferAttribute(new Float32Array(MANY * 3), 3);
   const power = new THREE.BufferAttribute(new Float32Array(MANY * 2), 2);
   const g = new THREE.BufferGeometry();
@@ -142,8 +87,7 @@ export function makeCast(valley, isTall) {
     each,
     near,
     crowd,
-    boat,
-    /** The flame that hangs on the hand. */
+    /** The flame on its way from one lantern to the next. */
     spark: { at: new THREE.Vector3(), light: 0, wanted: 0 },
     /** Gives light to one of them. */
     light(one) {
@@ -168,22 +112,10 @@ export function makeCast(valley, isTall) {
       });
       const { spark } = this;
       spark.light = follow(spark.light, spark.wanted, dt, 9);
-      const [a, b] = [each.length, each.length + 1];
+      const a = each.length;
       spots.setXYZ(a, spark.at.x, spark.at.y, spark.at.z);
       power.setXY(a, spark.light, 0.8);
       shine.push([spark.at.x, spark.at.y, spark.at.z, spark.light * 0.6]);
-      if (boat.visible) {
-        boat.userData.rower.update(dt);
-        boat.updateMatrixWorld();
-        v.set(0, 1.3, -2.5).applyMatrix4(boat.matrixWorld);
-        spots.setXYZ(b, v.x, v.y, v.z);
-        // The lantern on the bow shines on the one who rows
-        const { lampLight, lampAt } = boat.userData.rower.material.userData.dress;
-        lampLight.value = (boat.userData.light ?? 0) * 1.7;
-        lampAt.value.set(1.1, 1.35, 1.3).applyMatrix4(boat.matrixWorld);
-        shine.push([v.x, v.y, v.z, (boat.userData.light ?? 0) * 3]);
-      }
-      power.setXY(b, boat.visible ? (boat.userData.light ?? 0) * 1.3 : 0, 1.9);
       // The ground knows eight lights: those that burn closest to the eye.
       const eye = valley.camera.position;
       const far = ([x, y, z, w]) => (w > 0.001 ? (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2 : 1e12);

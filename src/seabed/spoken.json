@@ -1,0 +1,78 @@
+{
+ "en": {
+  "line": {
+   "line": "What is in your bank account? No notes and no coins. It is a line in the bank's book.",
+   "seconds": 5.91
+  },
+  "trust": {
+   "line": "Only the bank keeps that book. Most of the time that goes well. But you have to trust it.",
+   "seconds": 6.04
+  },
+  "idea": {
+   "line": "On the island of Yap, big stones have long counted as wealth. One of them, the story goes, sank into the sea. And it still counted, because everybody knew whose it was.",
+   "seconds": 11.17
+  },
+  "stepOne": {
+   "line": "So the stone doesn’t have to move. Everybody just has to know who owns it. Now imagine that everybody in the village writes that down, in a book of their own.",
+   "seconds": 10.17
+  },
+  "stepTwo": {
+   "line": "Somebody pays, and says so. The news goes from one to the next, and everybody checks: was it theirs to give?",
+   "seconds": 8.64
+  },
+  "stepThree": {
+   "line": "Then somebody lies. Everybody looks into their own book, and nobody accepts it.",
+   "seconds": 6.05
+  },
+  "name": {
+   "line": "That is how Bitcoin works, only without a stone: the book itself says who has how much. A bank has one book. Bitcoin has thousands of copies, on computers all over the world, and they all agree.",
+   "seconds": 14.24
+  },
+  "take": {
+   "line": "A book that everybody keeps, and nobody owns.",
+   "seconds": 2.9
+  },
+  "next": {
+   "line": "But what if somebody changes an old page, in secret?",
+   "seconds": 3.31
+  }
+ },
+ "de": {
+  "line": {
+   "line": "Was liegt eigentlich auf deinem Konto? Keine Scheine, keine Münzen. Nur eine Zeile im Buch der Bank.",
+   "seconds": 6.38
+  },
+  "trust": {
+   "line": "In dieses Buch schreibt nur die Bank. Meistens geht das gut. Aber du musst ihr vertrauen.",
+   "seconds": 5.22
+  },
+  "idea": {
+   "line": "Auf der Insel Yap gelten große Steine seit langer Zeit als Reichtum. Einer davon, so erzählt man, ist im Meer versunken. Und er zählte trotzdem, denn alle wussten, wem er gehört.",
+   "seconds": 9.75
+  },
+  "stepOne": {
+   "line": "Der Stein muss sich also gar nicht bewegen. Es reicht, wenn alle wissen, wem er gehört. Und jetzt stell dir vor, jeder im Dorf schreibt das auf, in ein eigenes Buch.",
+   "seconds": 8.7
+  },
+  "stepTwo": {
+   "line": "Jemand bezahlt und sagt es laut. Die Nachricht geht von einem zum nächsten, und jeder prüft: Durfte sie ihn überhaupt hergeben?",
+   "seconds": 7.48
+  },
+  "stepThree": {
+   "line": "Dann lügt jemand. Alle schauen in ihr eigenes Buch, und keiner nimmt es ihm ab.",
+   "seconds": 4.79
+  },
+  "name": {
+   "line": "Genau so funktioniert Bitcoin, nur ohne Stein: Das Buch selbst sagt, wer wie viel hat. Eine Bank hat ein einziges Buch. Von diesem gibt es Tausende Kopien, auf Computern in der ganzen Welt, und in allen steht dasselbe.",
+   "seconds": 13.79
+  },
+  "take": {
+   "line": "Ein Buch, das alle führen und das niemandem gehört.",
+   "seconds": 2.73
+  },
+  "next": {
+   "line": "Aber was ist, wenn jemand heimlich eine alte Seite ändert?",
+   "seconds": 2.85
+  }
+ }
+}

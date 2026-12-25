@@ -2,9 +2,11 @@
 import * as THREE from "three";
 
 /** `rest` is asked between the things, so that the page can breathe. */
-export async function loadToys(rest = () => {}) {
-  const squeezed = await (await fetch("toys.bin")).arrayBuffer();
-  const bytes = new Uint8Array(await new Response(new Blob([squeezed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+export async function loadToys(rest) {
+  return unpack(new Uint8Array(await new Response((await fetch("toys.bin")).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), rest);
+}
+/** `bytes`: what bake/ has packed. `userData.far` is the same thing with the fewest corners, for when it is small in the picture and for its shadow. */
+export async function unpack(bytes, rest = () => {}) {
   const long = new DataView(bytes.buffer).getUint32(0, true);
   const list = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + long)));
   let at = 4 + long;
@@ -24,8 +26,8 @@ export async function loadToys(rest = () => {}) {
     return out;
   };
   const toys = {};
-  for (const [name, count, size, corners] of list) {
-    const place = read(count, 3, 2), way = read(count, 3, 1), look = read(count, 6, 1), index = read(corners / 3, 3, 3);
+  for (const [name, count, size, corners, few = 0] of list) {
+    const place = read(count, 3, 2), way = read(count, 3, 1), look = read(count, 6, 1), index = read(corners / 3, 3, 3), far = read(few / 3, 3, 3);
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(place, (v) => (v / 8191) * size), 3));
     geometry.setAttribute("normal", new THREE.BufferAttribute(Int8Array.from({ length: count * 4 }, (_, i) => (i % 4 === 3 ? 0 : (way[((i / 4) | 0) * 3 + (i % 4)] - 64) * 2)), 4, true));
@@ -37,8 +39,15 @@ export async function loadToys(rest = () => {}) {
     }
     geometry.setAttribute("paint", new THREE.BufferAttribute(paint, 4, true));
     geometry.setAttribute("more", new THREE.BufferAttribute(more, 4, false));
-    geometry.setIndex(new THREE.BufferAttribute(count > 65535 ? Uint32Array.from(index) : Uint16Array.from(index), 1));
+    const corner = (list) => new THREE.BufferAttribute(count > 65535 ? Uint32Array.from(list) : Uint16Array.from(list), 1);
+    geometry.setIndex(corner(index));
     geometry.computeBoundingSphere();
+    if (few) {
+      const thin = (geometry.userData.far = new THREE.BufferGeometry());
+      for (const [key, attribute] of Object.entries(geometry.attributes)) thin.setAttribute(key, attribute);
+      thin.setIndex(corner(far));
+      thin.boundingSphere = geometry.boundingSphere;
+    }
     toys[name] = geometry;
     await rest();
   }

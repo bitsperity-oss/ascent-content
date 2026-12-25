@@ -1,117 +1,85 @@
 /**
- * Swaps with the mouse and with the keyboard, is told no, and lets the shell find its own way. Throws if a thing gets lost,
- * if anybody is made to swap, or if the end does not come.
+ * Plays the film as somebody who lets the two swap with a tap, and with MOMENT=idle as one who only watches. It throws when the tap did nothing,
+ * when anything was added, when somebody was made to swap, or when a line of the narrator never came.
  */
 export default async function ({ page, work, snap, size }) {
-  const film = (code, given) => work.evaluate(`((given) => { ${code} })(${JSON.stringify(given ?? null)})`);
-  const run = async (seconds) => (await film(`film.run(${seconds})`), page.waitForTimeout(80));
-  const now = () => film("return film.now");
+  const isIdle = process.env.MOMENT === "idle";
+  await work.waitForFunction(() => globalThis.film?.to, null, { timeout: 40000 });
+  const ask = (code) => work.evaluate(code);
   const must = (is, what) => { if (!is) throw new Error(what); };
-  const until = async (is, what, most = 40) => {
-    for (let t = 0; t < most; t += 0.5) {
-      if (is(await now())) return;
-      await run(0.5);
-    }
-    throw new Error(`${what}: ${JSON.stringify(await now())}`);
+  const run = async (seconds, what) => {
+    await work.evaluate((seconds) => film.run(seconds), seconds);
+    await page.waitForTimeout(700);
+    if (what) await snap(what);
   };
-  const bare = (isAll) => film(`for (const id of ["night", "star", ...(given ? ["sound"] : [])]) document.querySelector("#together-" + id)?.style.setProperty("display", "none")`, isAll);
-  const drag = async (thing, person, name) => {
-    const [a, b] = [await film("return film.thing(given)", thing), await film("return film.at(given)", person)];
-    await page.mouse.move(a.x, a.y);
-    await page.mouse.down();
-    await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2 - 20, { steps: 4 });
-    await run(0.2);
-    if (name) await snap(name);
-    const to = await film("return film.at(given)", person);
-    await page.mouse.move(to.x, to.y, { steps: 3 });
-    await run(0.25);
-    await page.mouse.up();
-    await run(0.1);
+  const when = async (test, most = 40) => {
+    if (!(await ask(`film.to(() => ${test}, ${most})`))) throw new Error(`This never came: ${test}. ${JSON.stringify(await ask("film.now"))}, line: ${await ask("film.line")}`);
   };
+  const says = (key) => `document.querySelector("#together-line.shown") && film.line === film.words.of("${key}")`;
+  const lie = (person, thing) => `film.now.holds.${person} === "${thing}" && film.items.every((one) => !one.flight)`;
+  const only = process.env.ONLY?.split(",");
+  const look = async (seconds, what) => (only && !only.some((one) => what.startsWith(one)) ? undefined : run(seconds, what));
+  await ask(`film.sharpen(${size === "sharp" ? 2 : 1})`);
 
-  await work.waitForFunction(() => globalThis.film?.go);
+  await work.waitForFunction(() => film.act !== "star", null, { timeout: 20000 });
+  // From here on only the tour moves the film, so that a slow machine takes the same pictures as a fast one.
+  await ask("void (globalThis.requestAnimationFrame = ((next) => (fn) => (fn.length ? 0 : next(fn)))(requestAnimationFrame.bind(globalThis)))");
+  await when(says("shoes"));
+  await look(2.6, "01-you");
+  await when("film.clouds[film.PEOPLE.indexOf('cobbler')].size > 0.9 && film.items[3].held");
   if (process.env.PREVIEW) {
-    await bare(true);
-    await film(`film.sharpen(${size === "sharp" ? 2 : 1}); film.go("clock")`);
-    await run(Number(process.env.PREVIEW));
-    await page.waitForTimeout(600);
-    return snap("preview");
+    await ask('for (const one of document.querySelectorAll("#together-line, #together-sound, .tag")) one.style.display = "none"');
+    return run(0.7, "preview");
   }
-  await run(1.5);
-  await snap("star");
-
-  await bare();
-  await film(`film.go("swap")`);
-  await run(1.4);
-  await snap("glance");
-  await run(1.2);
-  await snap("glance2");
-  await run(2.6);
-  const { grams } = await now();
-  await drag("jug", "baker", "carry");
-  await until((is) => is.swaps === 1, "The jug did not go to the baker", 4);
-  await run(0.8);
-  must((await now()).holds.potter === "loaf", "The potter has no loaf");
-  await snap("swapped");
-  await run(5);
-
-  // Nobody has to: the potter has her loaf and wants no hen.
-  const before = await now();
-  await drag("loaf", "farmer");
-  await run(1.2);
-  const after = await now();
-  must(after.noes > before.noes, "Nobody said no");
-  must(after.holds.potter === "loaf" && after.holds.farmer === "hen", "Somebody was made to swap");
-  await snap("no");
-
-  // With the keyboard: Ida's lamp to the fisherman.
-  await work.locator("#hands button").nth(6).focus();
-  await page.keyboard.press("Enter");
-  await run(0.6);
-  await work.locator("#hands button").nth(2).focus();
-  await page.keyboard.press("Enter");
-  await until((is) => is.holds.fisher === "lamp" && is.holds.ida === "fish", "The keyboard did not swap", 4);
-
-  // The rest goes on by itself.
-  await until((is) => is.act === "scale", "Nobody went on", 80);
-  await run(6.3);
-  const weighed = await now();
-  must(weighed.grams === grams && Math.abs(weighed.needle) < 0.01, "Something was added");
-  must(weighed.glad.filter((k) => k > 0.2).length === 7, "It is not seven people");
-  await snap("scale");
-  await run(7);
-  await snap("richer");
-  await until((is) => is.act === "stuck", "The scale held us up");
-  await run(6.6);
-  await snap("three");
-  await run(3.6);
-  must((await film("return film.barter()")) === 0, "Something still fits");
-  await snap("stuck");
-  await until((is) => is.act === "shell", "Being stuck never ended");
-  await run(7);
-  await snap("child");
-  await until((is) => is.takers >= 3, "Nobody took the shell", 60);
-  await run(0.5);
-  await snap("shell");
-  await until((is) => is.act === "clock", "The shell stopped");
-  const free = await now();
-  must(free.handed >= 10 && Object.values(free.holds).every((good, i) => good === "shell" || free.glad[i] > 0.85), `Not everybody got what they wanted: ${JSON.stringify(free)}`);
-  must(free.grams === grams, "Something was added on the way");
-  await run(3.4);
-  await snap("clock");
-  await run(9);
-  must((await now()).found > 60, "The other squares found nothing");
-  await until((is) => is.act === "horizon", "It never got late");
-  await run(6.8);
-  await snap("others");
-  await run(13);
-  await snap("horizon");
-  await until((is) => is.act === "end", "The hand never came");
-  await run(1);
-  await snap("hand");
-  await until((is) => is.isOver, "It never ended", 30);
-  await work.getByRole("button", { name: /What was real|Was echt war/ }).click();
-  await run(0.8);
-  await page.waitForTimeout(300);
-  await snap("real");
+  await look(0.7, "02-not-hungry");
+  await when("document.querySelector('#invite.shown')");
+  await look(1.6, "03-swap");
+  if (!isIdle) {
+    const button = work.locator("#invite");
+    await (size.startsWith("phone") ? button.tap() : button.click());
+    await when("film.act === 'swap' && film.items.some((one) => one.flight)", 1);
+  }
+  await when(lie("potter", "loaf"), isIdle ? 9 : 2);
+  must((await ask("film.now.holds.baker")) === "jug", "The baker has no jug");
+  await look(0.5, "04-swapped");
+  await when(says("richer"));
+  await look(3.4, "05-nothing-added");
+  const now = await ask("film.now");
+  must(now.grams === (await ask("film.grams")) && Math.abs(now.needle) < 0.03, `Something was added: ${JSON.stringify(now)}`);
+  must(now.glad.filter((k) => k > 0.5).length === 2, "It is not two who are happier");
+  await when(says("why"));
+  await look(7.8, "06-why");
+  await when(says("stepOne"));
+  await when(lie("fisher", "lamp"));
+  await look(0.3, "07-step-one");
+  await when(says("stepTwo"));
+  await look(2.4, "08-step-two");
+  await when("film.now.noes >= 4");
+  await look(0.6, "09-stuck");
+  must((await ask("film.square.open().filter((pair) => !pair.some((i) => film.square.holds[i] === 9)).length")) === 0, "Something still fits");
+  await when("film.act === 'shell' && document.querySelector('.tag')");
+  await look(0.6, "10-child");
+  await when(says("stepThree"));
+  await when(lie("farmer", "shell"));
+  await look(0.9, "11-step-three");
+  await when("film.now.holds.beekeeper === 'shell'");
+  await look(0.5, "12-the-others");
+  await when(lie("nora", "boots"));
+  await look(0.9, "13-your-shoes");
+  await when("film.act === 'clock'");
+  must((await ask("film.now.handed")) === 5, "The shell went another way");
+  await look(1.75, "14-it-moves");
+  await when(says("money"));
+  await look(1.2, "15-money");
+  await look(3.6, "16-everybody");
+  await when(says("good"));
+  await look(4.6, "17-good");
+  await when(says("take"));
+  await look(3.4, "18-take-home");
+  must((await ask("film.now.found")) > 60, "The other squares found nothing");
+  await when(says("next"));
+  await look(3.4, "19-more");
+  await when("film.words.isOver");
+  await run(0.3, "20-end");
+  console.log(`The whole film takes ${Math.round(await ask("film.time"))} seconds.`);
 }

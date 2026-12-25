@@ -3,9 +3,6 @@ import { dice } from "./dice.js";
 import { height, inland, normal } from "./land.js";
 
 export const SIZE = 2.2;
-/** Ida lives high under the clouds, Tomás down at the water. */
-export const IDA = 0;
-export const TOMAS = 1;
 
 const random = dice(2140);
 const home = (x, z, size = SIZE) => ({ x, z, y: height(x, z + 3) + 0.4, size, turn: 0, luck: random() });
@@ -30,7 +27,7 @@ settle(75, 46, () => home(-960 + random() * 560, 620 - random() * 800, 2), (one)
 /** Some are out on the water, with a lantern on the mast. */
 for (const [x, z] of [[-208, 592], [-92, 470], [44, 330], [196, 430], [-24, 176], [-360, 210], [-196, 318], [330, 250], [96, 545], [-372, -30], [150, 160], [-300, 452]]) homes.push({ x, z, y: 0, size: 2.1, turn: (random() - 0.5) * 1.5, luck: random(), isBoat: true });
 
-/** The front of a hut, where its box stands. */
+/** The front of a hut, where a payment comes and goes. */
 export const step = ({ x, y, z, size, isBoat }) => (isBoat ? { x, y: 3, z } : { x: x + 2.1 * size, y: y + 1.4 * size, z: z + 5.2 * size });
 
 /** Two are connected when nobody lives between them (Gabriel, 1969), and a few across the water. */

@@ -1,0 +1,94 @@
+{
+ "en": {
+  "shoes": {
+   "line": "You have bread, and you need shoes. The shoemaker has shoes, but he isn't hungry. What now?",
+   "seconds": 8.11
+  },
+  "swap": {
+   "line": "When two people swap because both of them want to, each one gets something they like better.",
+   "seconds": 5.43
+  },
+  "richer": {
+   "line": "Nothing was added. And still both are happier than before.",
+   "seconds": 4.09
+  },
+  "why": {
+   "line": "Because the same thing isn’t worth the same to everybody. The baker has twenty loaves. If you are hungry, one of them is worth a lot to you.",
+   "seconds": 8.44
+  },
+  "stepOne": {
+   "line": "So people swap whenever it suits both.",
+   "seconds": 2.33
+  },
+  "stepTwo": {
+   "line": "But most of the time it doesn't fit. What you have, the other one doesn't need.",
+   "seconds": 5.68
+  },
+  "stepThree": {
+   "line": "Until somebody shows a pretty shell. Even those who don't need it take it, because they know that somebody else will want it.",
+   "seconds": 7.5
+  },
+  "money": {
+   "line": "And that is money. It is simply the thing that everybody takes, because everybody else does.",
+   "seconds": 6.13
+  },
+  "good": {
+   "line": "It works best if it is rare, if it lasts, and if nobody can just make more of it.",
+   "seconds": 5.67
+  },
+  "take": {
+   "line": "People trade when both expect to be better off. Money makes that possible between strangers.",
+   "seconds": 6.01
+  },
+  "next": {
+   "line": "So what happens if somebody can make more of it?",
+   "seconds": 2.87
+  }
+ },
+ "de": {
+  "shoes": {
+   "line": "Du hast Brot und brauchst Schuhe. Der Schuster hat Schuhe, aber er ist satt. Und jetzt?",
+   "seconds": 5.87
+  },
+  "swap": {
+   "line": "Wenn zwei tauschen, weil beide es wollen, bekommt jeder etwas, das ihm lieber ist.",
+   "seconds": 3.97
+  },
+  "richer": {
+   "line": "Dazugekommen ist nichts. Und trotzdem sind beide froher als vorher.",
+   "seconds": 3.99
+  },
+  "why": {
+   "line": "Denn dasselbe Ding ist nicht jedem gleich viel wert. Der Bäcker hat zwanzig Brote. Wenn du Hunger hast, ist dir eins davon sehr viel wert.",
+   "seconds": 7.48
+  },
+  "stepOne": {
+   "line": "Also wird getauscht, sobald es beiden passt.",
+   "seconds": 2.15
+  },
+  "stepTwo": {
+   "line": "Nur passt es meistens nicht. Was du hast, braucht der andere gerade nicht.",
+   "seconds": 3.91
+  },
+  "stepThree": {
+   "line": "Bis jemand eine schöne Muschel zeigt. Auch wer sie nicht braucht, nimmt sie, denn man weiß: Irgendjemand will sie haben.",
+   "seconds": 6.38
+  },
+  "money": {
+   "line": "Und das ist Geld. Einfach das, was jeder nimmt, weil alle anderen es auch nehmen.",
+   "seconds": 4.37
+  },
+  "good": {
+   "line": "Am besten geht das mit etwas, das selten ist, das hält und von dem keiner einfach mehr machen kann.",
+   "seconds": 4.88
+  },
+  "take": {
+   "line": "Menschen tauschen, wenn beide glauben, dass sie danach besser dran sind. Mit Geld geht das auch unter Fremden.",
+   "seconds": 5.48
+  },
+  "next": {
+   "line": "Und was passiert, wenn doch jemand mehr davon machen kann?",
+   "seconds": 2.45
+  }
+ }
+}

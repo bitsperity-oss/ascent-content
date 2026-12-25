@@ -34,7 +34,8 @@ export const world = {
   sunSees: { value: new THREE.Matrix4() },
   sunWide: { value: 30 },
   shadow: { value: 1 },
-  dim: { value: 0 },
+  dusk: { value: 0 }, // 1: it is dark, and only those in a pool of light can be seen
+  pools: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 1, 0)) }, // where on the paper, how wide, how bright
   bright: { value: 1 },
   // The pencil as a rod, for the light it takes from the paper and the yellow it gives back: two ends, and how much of it is there.
   rodA: { value: new THREE.Vector4(-7, 0.4, 0, 0) },
@@ -46,7 +47,8 @@ export const world = {
 };
 
 export const GLSL = `
-uniform float dot1, time, curl, gather, whirl, ripple, front, far, sunWide, shadow, dim, bright, still;
+uniform float dot1, time, curl, gather, whirl, ripple, front, far, sunWide, shadow, dusk, bright, still;
+uniform vec4 pools[8];
 uniform vec3 eye, heart, axis;
 uniform vec2 frame;
 uniform mat4 sunSees;
@@ -63,6 +65,9 @@ float vary3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fbm(vec2 p){ return vary(p) * .5 + vary(p * 2.03 + 7.1) * .27 + vary(p * 4.1 + 3.7) * .15 + vary(p * 8.3) * .08; }
+// What the evening leaves of the light at a point of the paper.
+vec3 evening(vec2 q){ if (dusk < .002) return vec3(1.); float k = 0.; for (int i = 0; i < 8; i++) { float d = length(q - pools[i].xy) / pools[i].z; k = max(k, pools[i].w * (1. - smoothstep(.45, 1., d))); }
+  return mix(vec3(1.), mix(vec3(.078,.066,.062), vec3(1.10,1.02,.90), k), dusk); }
 mat2 turn(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 
 // The sheet curls up: a point at r on the paper lies at the angle r / R on the globe, whose top stays where it is.
@@ -163,14 +168,14 @@ vec3 lit(vec3 p, Skin s){
   float open = clamp(pow(nv + s.ao, 1.5) - 1. + s.ao, 0., 1.) * mix(.45, 1., sh);
   c += studio(r, s.rough) * (f0 * ab.x + ab.y) * open;
   if (s.coat > 0.) c += studio(r, .03) * (.04 + .96 * pow(1. - nv, 5.)) * s.coat * open;
-  c = c * bright + s.color * s.glow; return all(lessThan(c, vec3(1e4))) ? min(c, vec3(4.5)) : s.color;
+  c = c * bright * evening(p.xz) + s.color * s.glow; return all(lessThan(c, vec3(1e4))) ? min(c, vec3(4.5)) : s.color;
 }
 `;
 /** The room behind the paper, and the paper far away. */
 export const COVE = `
 vec3 cove(vec2 uv){
   float d = length((uv - vec2(.40, .62)) * vec2(.85, 1.));
-  return mix(vec3(.98,.905,.775), vec3(.70,.615,.49), smoothstep(.05, .95, d)) * bright;
+  return mix(vec3(.98,.905,.775), vec3(.70,.615,.49), smoothstep(.05, .95, d)) * bright * mix(vec3(1.), vec3(.078,.066,.062), dusk);
 }`;
 
 const materials = [];
@@ -362,14 +367,6 @@ export function onScreen(x, y, z) {
   toScreen.applyMatrix4(camera.projectionMatrix);
   return { x: (toScreen.x * 0.5 + 0.5) * W, y: (0.5 - toScreen.y * 0.5) * H, unit: H / (2 * deep * seen.value.y), deep };
 }
-const ray = new THREE.Vector3();
-/** The point of the paper (or of a height over it) under a pixel. */
-export function onPaper(px, py, y = 0) {
-  ray.set((px / W) * 2 - 1, 1 - (py / H) * 2, 0.5).unproject(camera).sub(camera.position);
-  const k = (y - camera.position.y) / Math.min(-1e-4, ray.y);
-  return { x: camera.position.x + ray.x * k, z: camera.position.z + ray.z * k };
-}
-
 export function draw(dt) {
   const things = scene.children;
   if (world.shadow.value > 0.01) {

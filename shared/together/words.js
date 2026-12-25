@@ -3,8 +3,8 @@
 import { closing } from "./star.js";
 
 const OWN = {
-  en: { soundOn: "Turn the sound on", soundOff: "Turn the sound off", truth: "What was real", again: "Once more", back: "Close" },
-  de: { soundOn: "Ton anschalten", soundOff: "Ton ausschalten", truth: "Was echt war", again: "Noch einmal", back: "Schließen" },
+  en: { soundOn: "Turn the sound on", soundOff: "Turn the sound off", tap: "Tap for sound", truth: "What was real", again: "Once more", back: "Close" },
+  de: { soundOn: "Ton anschalten", soundOff: "Ton ausschalten", tap: "Tippen für Ton", truth: "Was echt war", again: "Noch einmal", back: "Schließen" },
 };
 const element = (tag, id, set = {}) => Object.assign(document.createElement(tag), { id, ...set });
 
@@ -28,7 +28,16 @@ export function createWords(film, sound, spoken, onLanguage = () => {}) {
     speaker.setAttribute("aria-label", isLoud ? lines.soundOff : lines.soundOn);
     speaker.setAttribute("aria-pressed", String(isLoud));
   };
+  // Where the browser waits for a touch before it lets anything sound, say so, until there is sound.
+  const silent = setInterval(() => {
+    const waits = !sound.isAwake && isLoud && !document.hidden;
+    if (waits) speaker.dataset.tap = lines.tap;
+    else delete speaker.dataset.tap;
+    if (sound.isAwake) clearInterval(silent);
+  }, 1500);
   speaker.onclick = () => {
+    // The touch itself has just woken it.
+    if (speaker.dataset.tap) return void delete speaker.dataset.tap;
     sound.wake();
     isLoud = sound.toggle();
     label();

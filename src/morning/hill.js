@@ -52,15 +52,18 @@ export async function makeHill(valley, crowd, isTall) {
     ...cast, all, group, lamp, clay, seat, flames,
     /** 1: every lantern burns as in the night, 0: one hardly sees it any more. */
     glow: 1,
+    /** 0: nobody has a light of their own yet, 1: everybody has. */
+    given: 1,
     step(dt, time) {
       const shine = [];
-      const { glow } = this;
+      const { given } = this;
+      const glow = this.glow * given;
       all.forEach((one, i) => {
         if (!group.visible) return;
-        one.lantern.light = one.lit * (0.25 + 0.75 * glow);
+        one.lantern.light = one.lit * (0.25 * given + 0.75 * glow);
         one.update(dt);
         one.lantern.position(v);
-        const is = one.lantern.visible && one.group.visible ? one.lit * (0.12 + 0.88 * glow) : 0;
+        const is = one.lantern.visible && one.group.visible ? one.lit * (0.12 * given + 0.88 * glow) : 0;
         flames.set(i, v.x, v.y, v.z, is, 1.15);
         shine.push([v.x, v.y, v.z, is * 0.9 * glow * (1 + 0.05 * Math.sin(time * 9 + i * 3))]);
       });

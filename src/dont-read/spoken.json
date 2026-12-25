@@ -1,0 +1,166 @@
+{
+ "en": {
+  "page": {
+   "line": "This is a page from a schoolbook. Every word on it is true.",
+   "seconds": 4.4
+  },
+  "forget": {
+   "line": "But be honest. How much of it will you still know next week?",
+   "seconds": 3.65
+  },
+  "word": {
+   "line": "Let us take just one word.",
+   "seconds": 1.94
+  },
+  "flock": {
+   "line": "Starlings. No bird leads this flock. Each one only watches the seven or so that are next to it.",
+   "seconds": 7.87
+  },
+  "reach": {
+   "line": "Go on, reach in. They follow your hand.",
+   "seconds": 3.36
+  },
+  "better": {
+   "line": "That is easier to keep, because you have seen it happen.",
+   "seconds": 3.35
+  },
+  "more": {
+   "line": "It works for the sea, for a heart, for the pull of a planet. And today you don’t have to be a programmer to build it. You explain it, and an AI helps you.",
+   "seconds": 10.49
+  },
+  "nowhere": {
+   "line": "But where would you put it? The big networks are made for pictures and videos, not for things you can reach into.",
+   "seconds": 7.43
+  },
+  "ask": {
+   "line": "And you? What do you know that others would love to understand?",
+   "seconds": 4.16
+  },
+  "line": {
+   "line": "Every line here is something that somebody knows.",
+   "seconds": 2.87
+  },
+  "ascent": {
+   "line": "This is Ascent. Every light on this mountain is something that somebody made for others to try.",
+   "seconds": 6.22
+  },
+  "stepOne": {
+   "line": "Somebody builds a work, and signs it with their own key. So you can see who it comes from.",
+   "seconds": 6.2
+  },
+  "stepTwo": {
+   "line": "You open it and try it out. It runs sealed off, so it can’t touch anything of yours.",
+   "seconds": 5.58
+  },
+  "stepThree": {
+   "line": "If you like it, you give it a light, like a thumbs up. Or a little money, straight to the person who made it.",
+   "seconds": 6.64
+  },
+  "alone": {
+   "line": "And no company in the middle decides what may be here.",
+   "seconds": 3.51
+  },
+  "sky": {
+   "line": "It keeps growing, one work at a time.",
+   "seconds": 3.5
+  },
+  "dark": {
+   "line": "One place up here is still dark.",
+   "seconds": 1.92
+  },
+  "yours": {
+   "line": "It is waiting for something that only you know.",
+   "seconds": 2.65
+  },
+  "take": {
+   "line": "Knowledge you can touch, from one person to another.",
+   "seconds": 3.02
+  },
+  "next": {
+   "line": "One film is left. In it, the sun comes up, and you see how it all fits together.",
+   "seconds": 5.75
+  }
+ },
+ "de": {
+  "page": {
+   "line": "Das ist eine Seite aus einem Schulbuch. Jedes Wort darauf stimmt.",
+   "seconds": 3.66
+  },
+  "forget": {
+   "line": "Aber mal ehrlich: Wie viel davon weißt du nächste Woche noch?",
+   "seconds": 3.43
+  },
+  "word": {
+   "line": "Nehmen wir nur ein einziges Wort.",
+   "seconds": 1.58
+  },
+  "flock": {
+   "line": "Stare. Kein Vogel führt diesen Schwarm. Jeder achtet nur auf die etwa sieben, die ihm am nächsten sind.",
+   "seconds": 6.14
+  },
+  "reach": {
+   "line": "Greif ruhig hinein. Sie folgen deiner Hand.",
+   "seconds": 2.55
+  },
+  "better": {
+   "line": "Das behält man leichter, weil man gesehen hat, wie es passiert.",
+   "seconds": 2.75
+  },
+  "more": {
+   "line": "Das geht mit dem Meer, mit einem Herzen, mit der Anziehung eines Planeten. Und dafür musst du heute nicht programmieren können. Du erklärst es, und eine KI hilft dir.",
+   "seconds": 8.54
+  },
+  "nowhere": {
+   "line": "Aber wohin damit? Die großen Netzwerke sind für Bilder und Videos gemacht, nicht für Dinge, in die man hineingreifen kann.",
+   "seconds": 6.55
+  },
+  "ask": {
+   "line": "Und du? Was weißt du, das andere gern verstehen würden?",
+   "seconds": 3.2
+  },
+  "line": {
+   "line": "Jede Zeile hier ist etwas, das jemand weiß.",
+   "seconds": 3.07
+  },
+  "ascent": {
+   "line": "Das ist Ascent. Jedes Licht an diesem Berg hat jemand gemacht, damit andere es ausprobieren können.",
+   "seconds": 5.77
+  },
+  "stepOne": {
+   "line": "Jemand baut ein Werk und unterschreibt es mit dem eigenen Schlüssel. So siehst du, von wem es kommt.",
+   "seconds": 5.13
+  },
+  "stepTwo": {
+   "line": "Du öffnest es und probierst es aus. Es läuft abgeschottet und kommt an nichts heran, was dir gehört.",
+   "seconds": 5.35
+  },
+  "stepThree": {
+   "line": "Gefällt es dir, gibst du ihm ein Licht, so wie einen Daumen nach oben. Oder ein bisschen Geld, direkt an den Menschen, der es gemacht hat.",
+   "seconds": 7.46
+  },
+  "alone": {
+   "line": "Und keine Firma in der Mitte entscheidet, was hier sein darf.",
+   "seconds": 2.49
+  },
+  "sky": {
+   "line": "Es wächst weiter, Werk für Werk.",
+   "seconds": 2.44
+  },
+  "dark": {
+   "line": "Eine Stelle hier oben ist noch dunkel.",
+   "seconds": 1.62
+  },
+  "yours": {
+   "line": "Sie wartet auf etwas, das nur du weißt.",
+   "seconds": 2.0
+  },
+  "take": {
+   "line": "Wissen zum Anfassen, von Mensch zu Mensch.",
+   "seconds": 2.3
+  },
+  "next": {
+   "line": "Ein Film kommt noch. Darin geht die Sonne auf, und du siehst, wie das alles zusammengehört.",
+   "seconds": 4.48
+  }
+ }
+}

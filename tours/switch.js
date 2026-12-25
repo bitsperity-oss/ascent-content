@@ -1,167 +1,133 @@
 /**
- * Plays the film to its end. On a desktop with the mouse: pulls the cord, passes the light on, helps the boat, pulls again.
- * On a phone held sideways with the keyboard, and on a phone held upright nobody does anything, so the film has to lead itself.
+ * Plays the film: a person who passes the light on (with the mouse, a finger, or the keyboard on a phone held sideways),
+ * and with MOMENT=idle one who only watches. It throws when the touch did nothing or when something never came.
  */
-export default async function ({ page, work, snap, drag, size }) {
-  await work.waitForFunction(() => globalThis.stage);
-  const { width, height } = page.viewportSize();
-  const byHand = size === "desktop";
-  const byKey = size === "phone-side";
-  const now = () => work.evaluate(() => ({ act: stage.state.act, clicks: stage.state.clicks, strokes: stage.state.strokes, painted: stage.state.painted ?? 0, given: stage.state.given, lights: stage.valley.spread.count(), lamp: +stage.go.lamp.toFixed(2), time: +film.time.toFixed(1), line: document.getElementById("together-line").textContent }));
+export default async function ({ page, work, snap, size }) {
+  const isIdle = process.env.MOMENT === "idle";
+  await work.waitForFunction(() => globalThis.stage, null, { timeout: 30000 });
+  // On a busy machine a picture takes seconds. The film stands still for so long.
+  await work.evaluate(() => {
+    const next = requestAnimationFrame.bind(globalThis);
+    let held = [];
+    let isHeld = false;
+    globalThis.requestAnimationFrame = (fn) => (isHeld ? held.push(fn) : next((time) => (isHeld ? held.push(fn) : fn(time))));
+    globalThis.hold = (is) => {
+      isHeld = is;
+      if (!is) for (const fn of held.splice(0)) next(fn);
+    };
+  });
+  const now = () => work.evaluate(() => ({ act: stage.state.act, clicks: stage.state.clicks, given: stage.state.given, lights: stage.valley.spread.count(), lamp: +stage.go.lamp.toFixed(2), time: +film.time.toFixed(1), line: document.getElementById("together-line").textContent }));
   /** Runs the film ahead until something is so. */
-  const until = async (what, test, seconds, arg) => {
-    const isSo = await work.evaluate(`(async () => { const arg = ${JSON.stringify(arg)}; for (let t = 0; t < ${seconds}; t += 0.25) { if ((${test})()) return true; await film.run(0.25, 1 / 24); } return (${test})(); })()`);
+  const until = async (what, test, seconds = 30) => {
+    const isSo = await work.evaluate(`(async () => { film.isBlind = true; let is = false; for (let t = 0; t < ${seconds} && !(is = Boolean(${test})); t += 0.1) await film.run(0.1, 1 / 15); film.isBlind = false; return is; })()`);
     if (!isSo) throw new Error(`${what} did not happen: ${JSON.stringify(await now())}`);
   };
-  const ahead = (seconds) => work.evaluate((s) => film.run(s, 1 / 24), seconds);
-  const must = async (what, test) => {
-    const state = await now();
-    if (!test(state)) throw new Error(`${what}: ${JSON.stringify(state)}`);
-  };
+  const ahead = (seconds) => work.evaluate((s) => film.run(s, 1 / 15), seconds);
   const look = async (name) => {
-    await page.waitForTimeout(180);
+    // Labels and lines fade by the clock, not by the film.
+    await work.waitForFunction(() => [...document.querySelectorAll(".label:not(.gone)")].every((one) => one.classList.contains("shown")));
+    await work.evaluate(() => hold(true));
+    await page.waitForTimeout(560);
     await snap(name);
+    await work.evaluate(() => hold(false));
   };
-  const press = async (id) => {
-    await work.locator(`#${id}`).focus();
-    await page.keyboard.press("Enter");
-  };
-  const pull = async (midway) => {
-    if (byKey) return press("cord");
-    const bead = await work.evaluate(() => stage.bead());
-    await drag(bead, { x: bead.x + 6, y: Math.min(height - 8, bead.y + height * 0.36) }, async () => {
-      await page.waitForTimeout(700);
-      await midway?.();
-    });
-  };
-  if (size !== "phone" && size !== "phone-side") await work.evaluate((ratio) => film.sharpen(ratio), size === "sharp" ? 0.4 : 1);
+  const act = (name) => `stage.state.act === '${name}'`;
+  const label = (key) => `[...document.querySelectorAll('.label:not(.gone)')].some((one) => one.textContent.includes(stage.words.of('${key}')))`;
+  if (!size.startsWith("phone")) await work.evaluate((ratio) => film.sharpen(ratio), size === "sharp" ? 0.4 : 1);
 
-  if (size === "sharp") await until("The beginning", "() => film.time > 4", 6);
-  await until("The star", "() => film.time > 1.7", 3);
-  await look("01-star");
-  await until("The valley", "() => stage.state.act === 'evening'", 5);
-  await look("02-evening");
-  await ahead(3);
-  await look("03-evening");
+  await until("The valley", act("outage"), 6);
   if (size === "sharp") {
-    // The preview: everything burns, everybody sings
-    await until("The song", "() => stage.state.act === 'song'", 220);
-    await ahead(9.5);
-    await work.evaluate(() => stage.words.hush());
-    await ahead(1.2);
-    await work.evaluate(() => film.sharpen(1.6));
-    await page.waitForTimeout(900);
-    return void (await snap("preview", { style: "p, button { visibility: hidden }" }));
+    // The preview: the three pictures over a valley full of lamps
+    await until("The name", act("name"), 120);
+    await ahead(1.6);
+    await work.evaluate(() => (film.sharpen(1.3), film.run(0.05), hold(true)));
+    await page.waitForTimeout(700);
+    return void (await snap("preview", { style: ".label, #together-line, #together-steps, #together-sound { visibility: hidden !important }" }));
   }
-
-  if (byHand || byKey) await pull();
-  await until("The click", "() => stage.state.clicks === 1", 14);
-  await work.evaluate(() => film.run(0.35, 1 / 60));
-  await snap("04-going");
-  await until("The dark", "() => stage.state.isDark", 4);
-  await must("The lamp still burns", ({ lamp }) => lamp === 0);
-  await ahead(2.2);
-  await look("05-hand");
-  await until("The sky", "() => stage.go.stars > 0.94", 20);
-  await ahead(2);
-  await look("06-sky");
-
-  await until("The two of them", "() => stage.state.act === 'light'", 30);
-  await look("07-meadow");
-  if (byHand) await page.mouse.click(...Object.values(await work.evaluate(() => stage.lantern("nora"))).slice(0, 2));
-  if (byKey) await press("lantern");
-  await until("The first lantern", "() => stage.state.isLit", 12);
-  await until("The offer", "() => stage.state.act === 'give'", 5);
-  await look("08-one");
-  if (byHand) {
-    const [from, to] = await work.evaluate(() => [stage.lantern("nora"), stage.lantern("amara")]);
-    await drag(from, to, () => snap("09-carried"));
-    await must("The light was not passed on", ({ given }) => given >= 1);
-  }
-  if (byKey) await press("lantern");
-  await until("The second lantern", "() => stage.cast.amara.wanted === 1", 12);
-  await ahead(3);
-  await look("10-two");
-  await until("The row along the wall", "() => stage.state.act === 'hands'", 12);
-  await until("The first of the row", "() => stage.cast.row[0].wanted === 1", 8);
-  await ahead(0.3);
-  await look("10-hands");
-  await until("The small one on the wall", "() => stage.cast.row[2].wanted === 1", 8);
-  await ahead(0.3);
-  await look("10-hands-on");
-  await until("The path", "() => stage.valley.now > 5", 30);
-  await look("11-path");
-  if (byHand) {
-    // Ahead of the river of light, with the bare hand over the dark village
-    await until("The view of the village", "() => stage.valley.now > 10", 30);
-    for (let i = 0; i < 9 && (await now()).painted === 0; i++) {
-      // Somebody in the dark, close to the edge of the light
-      const at = await work.evaluate(() => {
-        const { spread, now } = stage.valley;
-        const all = spread.people.map((one, i) => ({ ...one, at: spread.at[i], ...stage.valley.project(one.x, one.y + 1, one.z) }));
-        const lit = all.filter((one) => one.at <= now);
-        return all.filter((one) => one.at > now + 0.6 && one.x > 40 && one.x < innerWidth - 40 && one.y > 40 && one.y < innerHeight - 40 && lit.some((other) => Math.hypot(other.x - one.x, other.y - one.y) < 60))[0];
-      });
-      if (at) await page.mouse.move(at.x, at.y, { steps: 3 });
-      await page.waitForTimeout(200);
-      if (!at) await ahead(0.5);
-    }
-    await must("The hand lit nobody", ({ painted }) => painted > 0);
-    await look("12-painted");
-  }
-  await until("The first village", "() => stage.valley.now > 14.5", 30);
-  await look("12-village");
-  await until("The boat", "() => stage.cast.boat.visible", 40);
-  await ahead(2.5);
-  await look("13-bridge");
-  await until("The rowing", "() => stage.state.act === 'row'", 10);
-  await ahead(1.5);
-  await look("14-boat");
-  if (byHand) for (let i = 0; i < 3; i++) await page.mouse.click(width * 0.5, height * 0.7), await page.waitForTimeout(250);
-  if (byKey) await press("lantern");
-  if (byHand || byKey) await must("Nobody rowed", ({ strokes }) => strokes >= 1);
-  await until("The other shore", "() => stage.state.act === 'landing'", 40);
-  await ahead(3);
-  await look("15-shore");
-  await until("The other village", "() => stage.state.act === 'spread' && stage.valley.spread.count() > 3000", 40);
-  await look("16-both");
-
-  await until("The cord", "() => stage.state.act === 'again'", 40);
-  await ahead(1);
-  await look("17-cord");
-  const before = await now();
-  if (byHand || byKey) await pull();
-  await until("The second pull", "() => stage.state.clicks === 2", 14);
-  await ahead(1.4);
-  await look("18-nothing");
-  await until("Harder", "() => document.getElementById('together-line').textContent.length > 0 && document.getElementById('together-line').classList.contains('shown')", 8);
-  if (byHand || byKey) await pull();
-  await until("The third pull", "() => stage.state.clicks === 3", 12);
-  const after = await now();
-  if (after.lights < before.lights || after.lights < 3000) throw new Error(`Lights went out: ${before.lights}, then ${after.lights}`);
-  await work.evaluate(() => film.run(0.8, 1 / 60));
-  await look("19-off");
-  await until("The song", "() => stage.state.act === 'song'", 12);
   await ahead(6.5);
-  await look("20-song");
-  await until("The last line", "() => document.getElementById('together-line').textContent === 'bitsperity.' && document.getElementById('together-line').classList.contains('shown')", 30);
-  await ahead(1.4);
-  await look("21-name");
-  await until("The lights leaving", "() => stage.gather.mesh.visible", 40);
+  await look("01-outage");
+  await until("The wrong command", label("wrong"), 12);
+  await ahead(1);
+  await look("02-command");
+  await until("The click", "stage.state.clicks === 1", 14);
+  await until("The dark", "stage.state.isDark", 4);
+  await ahead(0.5);
+  await look("03-dark");
+  await until("What hangs on it", act("hang"), 6);
+  await ahead(4.2);
+  await look("04-hang");
+  await until("Whose cord it is", label("somebody"), 8);
+  await ahead(0.8);
+  await look("05-cord");
+  await until("One's own lamp", label("yours"), 12);
+  await ahead(0.7);
+  await look("06-own");
+  await until("The invitation", act("pass"), 6);
+  if (!isIdle) {
+    const button = work.locator("#pass");
+    await until("The invitation in words", "document.getElementById('together-line').textContent === stage.words.of('pass')", 8);
+    await look("07-pass");
+    if ((await now()).given) throw new Error("It passed itself on before anybody could");
+    if (size === "phone-side") {
+      await button.focus();
+      await page.keyboard.press("Enter");
+    } else await (size === "phone" ? button.tap({ force: true }) : button.click({ force: true }));
+    if (!(await work.evaluate(() => stage.state.isPassed))) throw new Error("The touch did nothing");
+  }
+  await until("The second lamp", label("neighbour"), 12);
+  await ahead(0.8);
+  await look("08-two");
+  await until("From hand to hand", "stage.cast.row[1].wanted === 1", 12);
+  await look("09-hands");
+  await until("One that goes out", label("out"), 12);
+  await ahead(0.7);
+  await look("10-out");
+  await until("The three", act("three"), 12);
+  await ahead(4);
+  await look("11-three");
+  for (const [i, key] of ["stepOne", "stepTwo", "stepThree"].entries()) {
+    await until(key, act(key), 12);
+    await ahead(3.3);
+    await look(`${12 + i}-${key}`);
+  }
+  const { lights } = await now();
+  if (lights < 2000) throw new Error(`The valley stayed dark: ${lights}`);
+  await until("The name", act("name"), 12);
   await ahead(1.9);
+  await look("15-name");
+  await until("The computer", label("computer"), 8);
+  await ahead(0.8);
+  await look("16-computer");
+  await until("Open ground", act("net"), 10);
+  await ahead(4);
+  await look("17-net");
+  await until("The cord again", label("again_"), 14);
+  await ahead(0.7);
+  await look("18-again");
+  const before = (await now()).lights;
+  await until("The second click", "stage.state.clicks === 2", 8);
+  await ahead(1);
+  await look("19-nothing");
+  if ((await now()).lights < before) throw new Error("Lights went out");
+  await until("The sentence to take home", act("take"), 8);
+  await ahead(4);
+  await look("20-take");
+  await until("The question", label("account"), 14);
+  await ahead(0.7);
+  await look("21-next");
+  await until("The lights leaving", "stage.gather.mesh.visible", 12);
+  await ahead(3);
   await look("22-leaving");
-  await ahead(2.6);
-  await look("22-leaving-on");
-  await until("The end", "() => Boolean(document.getElementById('together-end'))", 40);
+  await until("The end", "Boolean(document.getElementById('together-end'))", 30);
   await ahead(1);
   console.log(JSON.stringify(await now()));
   await look("23-end");
   await work.locator("#together-end button").first().click();
-  await page.waitForTimeout(300);
   await look("24-truth");
   const text = await work.locator("#together-truth").innerText();
   if (!/\d,?\.?\d{3}/.test(text) || text.includes("=>")) throw new Error(`The last page is wrong: ${text}`);
   await work.locator("#together-truth button").click();
-  await page.waitForTimeout(400);
-  await until("The film being over", "() => stage.words.isOver", 12);
+  // The page tells by an event that it is closed, and events come only between the steps.
+  await work.evaluate(() => new Promise((done) => setTimeout(done, 600)));
+  await until("The film being over", "stage.words.isOver", 14);
 }

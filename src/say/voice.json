@@ -1,0 +1,26 @@
+{
+ "en": {
+  "fake": 7.85,
+  "trust": 5.7,
+  "idea": 3.65,
+  "stepOne": 7.95,
+  "stepTwo": 5.06,
+  "why": 6.66,
+  "stepThree": 7.3,
+  "name": 11.67,
+  "take": 5.28,
+  "next": 2.72
+ },
+ "de": {
+  "fake": 5.74,
+  "trust": 5.43,
+  "idea": 3.09,
+  "stepOne": 7.79,
+  "stepTwo": 4.53,
+  "why": 5.03,
+  "stepThree": 6.56,
+  "name": 12.09,
+  "take": 5.0,
+  "next": 2.42
+ }
+}

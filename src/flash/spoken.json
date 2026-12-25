@@ -1,0 +1,86 @@
+{
+ "en": {
+  "slow": {
+   "line": "You want to buy bread with bitcoin. The next page of the book comes in about ten minutes, and it has room for only a few thousand payments. For the whole world.",
+   "seconds": 9.95
+  },
+  "idea": {
+   "line": "So small payments are passed along from hand to hand, between people who have set some bitcoin aside for it. Only much later is it written into the book. That is called Lightning.",
+   "seconds": 11.14
+  },
+  "problem": {
+   "line": "But the people in between are strangers. What if one of them simply keeps the money?",
+   "seconds": 4.92
+  },
+  "stepOne": {
+   "line": "Tomás, the baker, thinks of a secret word. And he hands out a lock that only this word can open.",
+   "seconds": 6.72
+  },
+  "stepTwo": {
+   "line": "Ida puts the money for the bread into a box with that lock. The next one does the same with a box of their own, all the way to Tomás.",
+   "seconds": 8.17
+  },
+  "stepThree": {
+   "line": "Tomás opens the last box with his word, and is paid. Now the one before him knows the word too, opens the next box, and so on, back to Ida.",
+   "seconds": 10.8
+  },
+  "safe": {
+   "line": "Without the word, no box opens. So nobody can run off with the money. And if somebody drops out, each box goes back to whoever filled it.",
+   "seconds": 9.06
+  },
+  "quick": {
+   "line": "You notice nothing of all this. You scan, a few seconds, and it is paid.",
+   "seconds": 4.67
+  },
+  "take": {
+   "line": "You can pay through strangers without having to trust them.",
+   "seconds": 2.97
+  },
+  "next": {
+   "line": "And who gets to see what you buy?",
+   "seconds": 2.21
+  }
+ },
+ "de": {
+  "slow": {
+   "line": "Du willst Brot mit Bitcoin bezahlen. Die nächste Seite im Buch kommt in etwa zehn Minuten, und auf sie passen nur ein paar Tausend Zahlungen. Für die ganze Welt.",
+   "seconds": 8.39
+  },
+  "idea": {
+   "line": "Kleine Zahlungen gehen deshalb von Hand zu Hand, über Leute, die dafür etwas Bitcoin beiseitegelegt haben. Ins Buch geschrieben wird erst viel später. Das Ganze heißt Lightning.",
+   "seconds": 9.11
+  },
+  "problem": {
+   "line": "Nur sind die Leute dazwischen Fremde. Was, wenn einer von ihnen das Geld einfach behält?",
+   "seconds": 4.61
+  },
+  "stepOne": {
+   "line": "Tomás, der Bäcker, denkt sich ein geheimes Wort aus. Und er verteilt ein Schloss, das nur dieses Wort öffnet.",
+   "seconds": 5.9
+  },
+  "stepTwo": {
+   "line": "Ida legt das Geld für das Brot in eine Kiste mit diesem Schloss. Der Nächste macht dasselbe mit einer eigenen Kiste, bis hin zu Tomás.",
+   "seconds": 6.66
+  },
+  "stepThree": {
+   "line": "Tomás öffnet die letzte Kiste mit seinem Wort und bekommt sein Geld. Jetzt kennt auch der vor ihm das Wort, öffnet die nächste Kiste, und so weiter, zurück bis zu Ida.",
+   "seconds": 9.35
+  },
+  "safe": {
+   "line": "Ohne das Wort geht keine Kiste auf. Also kann auch keiner mit dem Geld abhauen. Und steigt einer aus, geht jede Kiste an den zurück, der sie gefüllt hat.",
+   "seconds": 7.71
+  },
+  "quick": {
+   "line": "Du merkst von alldem nichts. Du scannst, ein paar Sekunden, und es ist bezahlt.",
+   "seconds": 4.3
+  },
+  "take": {
+   "line": "Du kannst über Fremde bezahlen, ohne ihnen vertrauen zu müssen.",
+   "seconds": 3.03
+  },
+  "next": {
+   "line": "Und wer bekommt zu sehen, was du kaufst?",
+   "seconds": 1.95
+  }
+ }
+}

@@ -2,8 +2,8 @@
 // What a thing is worth stands nowhere in here. There is only the order each of them has, and the orders are never compared or added up.
 
 /** Everything on the table, and what each thing weighs in grams. Nothing ever joins this list. */
-export const GOODS = ["jug", "loaf", "fish", "stool", "boots", "honey", "lamp", "fiddle", "hen", "shell"];
-export const GRAMS = { jug: 940, loaf: 1010, fish: 780, stool: 2300, boots: 1450, honey: 650, lamp: 1200, fiddle: 430, hen: 1900, shell: 24 };
+export const GOODS = ["jug", "loaf", "fish", "bread", "boots", "honey", "lamp", "fiddle", "hen", "shell"];
+export const GRAMS = { jug: 940, loaf: 1010, fish: 780, bread: 960, boots: 1450, honey: 650, lamp: 1200, fiddle: 430, hen: 1900, shell: 24 };
 export const PEOPLE = ["potter", "baker", "fisher", "nora", "cobbler", "beekeeper", "ida", "amara", "farmer", "child"];
 export const SHELL = GOODS.indexOf("shell");
 
@@ -71,22 +71,22 @@ export function nextHand(square) {
   return { from, to };
 }
 
-/** The wishes the ten people come with. Found by bake/search.mjs among millions; from here on nobody interferes. */
-export const EVENING = {
-  orders: [
-    [6, 2, 1, 8, 7, 4, 0, 3, 5, 9],
-    [2, 6, 0, 7, 1, 5, 4, 3, 8, 9],
-    [3, 5, 4, 6, 7, 8, 2, 0, 1, 9],
-    [0, 5, 7, 1, 3, 2, 8, 6, 4, 9],
-    [5, 6, 3, 1, 4, 0, 2, 7, 8, 9],
-    [1, 3, 8, 7, 5, 2, 0, 6, 4, 9],
-    [8, 3, 2, 4, 6, 1, 7, 0, 5, 9],
-    [4, 9, 7, 2, 0, 5, 6, 3, 8, 1],
-    [7, 8, 5, 4, 1, 0, 2, 3, 6, 9],
-    [8, 9, 5, 2, 1, 0, 7, 6, 3, 4],
-  ],
-  caution: [2, 2, 2, 3, 2, 4, 4, 2, 4, 3],
+const people = (names) => names.split(" ").map((name) => PEOPLE.indexOf(name));
+/** An order of wishes: the best first, and everything that is not named comes after, the shell last. */
+const wishes = (names) => {
+  const first = names.split(" ").map((name) => GOODS.indexOf(name));
+  return [...first, ...GOODS.map((_, i) => i).filter((i) => !first.includes(i))];
 };
+/**
+ * The wishes the ten people come with. Two swaps fit, and then none does. Only the singer likes shells for their own sake, and that is enough for a
+ * first one to take it. From here on nobody interferes: who takes the shell from whom is up to the rules above.
+ */
+export const EVENING = {
+  orders: ["loaf bread jug", "jug loaf", "lamp fish", "boots bread", "fiddle boots honey hen", "bread loaf honey", "fish lamp", "lamp shell honey fish jug loaf fiddle", "honey fiddle hen", "hen shell"].map(wishes),
+  caution: [2, 2, 2, 2, 3, 1, 4, 2, 4, 3],
+};
+/** The swaps that fit without a shell, in the order in which we show them. */
+export const SWAPS = [people("potter baker"), people("fisher ida")];
 
 export function dice(seed) {
   let a = seed >>> 0;
@@ -177,7 +177,7 @@ export function createMarket(seed) {
  * The days after: the same ten things, but wishes do not stand still. Who has had the best on their list for a while has had enough of it
  * and would rather have something else. Nothing new comes to the table.
  */
-export function createDays(square, orders, seed = 3) {
+export function createDays(square, orders, seed = 965) {
   const random = dice(seed);
   const joy = orders.map(() => 2 + Math.floor(random() * 3));
   return {

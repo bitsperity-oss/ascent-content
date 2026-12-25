@@ -194,9 +194,15 @@ export function newSet({ air, key, uniforms: own = {}, glow = [0.35, 0.6, 0.8] }
     return material;
   };
   let isTranslated = false;
+  let seen = [];
+  let rest = 0;
+  let made = 0;
+  // Once in a picture is enough, see shadows().
+  scene.matrixWorldAutoUpdate = false;
   const set = {
     scene, camera, uniforms, key, glow,
-    lens: { focus: 10, open: 0.4, exposure: 1 },
+    /** lift: how far the picture stands above the middle, in halves of its height. Below it is room for the narrator's line. */
+    lens: { focus: 10, open: 0.4, lift: 0 },
     air,
     /** surface: GLSL that fills `s` (a Stuff) from P (place), N (normal), L (place in the thing itself) and U (uv). shape: moves `p` and `n`, or sets `m`. */
     stuff({ surface = "", ...recipe }) {
@@ -283,9 +289,26 @@ void main(){
       uniforms.lightAt.value[i].set(...at);
       uniforms.lightIs.value[i].set(...is);
     },
+    /** Whether anything that throws a shadow has moved since the last shadows. Most of the time nothing has, and the old ones are as good as new. */
+    hasMoved() {
+      const now = [...key.camera.position.toArray(), scene.id];
+      scene.traverseVisible((one) => {
+        if (!one.isMesh || !one.layers.isEnabled(1)) return;
+        const { elements: e } = one.matrixWorld;
+        now.push(one.id, e[0], e[1], e[2], e[5], e[8], e[12], e[13], e[14]);
+        for (const name of ["amount", "press", "bend"]) if (one.material.uniforms?.[name]) now.push(one.material.uniforms[name].value);
+      });
+      const isNew = now.length !== seen.length || now.some((value, i) => Math.abs(value - seen[i]) > 0.0015);
+      if (isNew) seen = now;
+      // People breathe, but slowly.
+      return isNew || (++rest % 4 === 0 && (set.guests ?? []).some((one) => one.group.visible));
+    },
     shadows() {
       const lamp = key.camera;
       if (key.aim) key.aim(lamp);
+      // A slow card makes new ones for every other picture at most.
+      if ((isPlain && performance.now() - made < 45) || !set.hasMoved()) return;
+      made = performance.now();
       lamp.updateMatrixWorld();
       uniforms.keyView.value.multiplyMatrices(lamp.projectionMatrix, lamp.matrixWorldInverse);
       const swapped = [];
@@ -397,13 +420,18 @@ const pass = (material, to) => {
   renderer.setRenderTarget(to);
   renderer.render(quad, flat);
 };
-let frames = 0;
-function shoot(set, to) {
-  const { camera, lens } = set;
+/** Brings the camera of a set up to date, so that onScreen knows where things are. */
+export function aim({ camera, lens }) {
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
+  camera.projectionMatrix.elements[9] -= lens.lift;
   camera.updateMatrixWorld();
-  if (!isPlain || frames++ % 2 === 0) set.shadows();
+}
+function shoot(set, to) {
+  const { camera, lens } = set;
+  aim(set);
+  set.scene.updateMatrixWorld();
+  set.shadows();
   set.before?.();
   renderer.setRenderTarget(raw);
   renderer.render(set.scene, camera);
@@ -440,6 +468,7 @@ export function still(set, camera, width, height) {
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
+      set.scene.updateMatrixWorld();
       set.shadows();
       renderer.setRenderTarget(into);
       renderer.render(set.scene, camera);
@@ -452,12 +481,4 @@ const spot = new THREE.Vector3();
 export function onScreen(set, x, y, z) {
   spot.set(x, y, z).project(set.camera);
   return { x: ((spot.x + 1) / 2) * W, y: ((1 - spot.y) / 2) * H, isBehind: spot.z > 1 };
-}
-const ray = new THREE.Raycaster();
-const plane = new THREE.Plane();
-/** Which place at the height y lies under a point of the screen. */
-export function onGround(set, x, y, high = 0) {
-  ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), set.camera);
-  plane.set(new THREE.Vector3(0, 1, 0), -high);
-  return ray.ray.intersectPlane(plane, new THREE.Vector3());
 }

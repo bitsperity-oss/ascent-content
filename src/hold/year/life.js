@@ -1,8 +1,8 @@
 // What happens around the hand while somebody holds: the seasons, the two who gave you the coin, the runners, the trees and the bridge.
-import { clamp, follow, isCalm, mix, smooth } from "../../../shared/together/film.js";
-import { footAt, palmAt, pond, snowAt } from "./hand.js";
+import { clamp, follow, mix, smooth } from "../../../shared/together/film.js";
+import { footAt, snowAt } from "./hand.js";
 import { crowd, folk } from "./people.js";
-import { THREE, world } from "./stage.js";
+import { world } from "./stage.js";
 import { air, ARCHES, BENCH, bridgeYaw, buildBridge, buildMarket, DECK, drops, onBridge, STALLS, works } from "./things.js";
 import { buildTree, seasons } from "./tree.js";
 
@@ -14,20 +14,13 @@ export const life = {
   ice: 0,
   kept: 0,
   isKept: false,
-  /** 0 nobody hurries, 1 everybody does. */
-  hurry: 0,
   /** How many of the runners have come. */
   runners: 0,
-  hose: 0,
   /** The two at the hand: there or not, and the way of the grown one onto the palm, from 0 to 1. */
   pair: 1,
   visit: 0,
   ida: 1,
-  saw: 0,
-  /** The hole is open, and how large the pond is. */
-  open: 0,
-  pond: 0,
-  sawing: 0,
+  family: 0,
   time: 0,
   /** How fast the world goes. 0 stands still: nothing is lost. */
   flow: 1,
@@ -73,7 +66,7 @@ function meetRunners() {
     const tone = next();
     const home = i % 3 === 0 ? grovePlaces[i] : { x: next() * 16 - 9, z: -7.4 - next() * 4.6 };
     runners.push({
-      x, z, yaw: next() * 6, to: spot(), spot, phase: next() * 6, wait: next() * 2, fallen: 0, quick: 0.8 + next() * 0.5, coin: next() < 0.6 ? 1 : 0,
+      x, z, yaw: next() * 6, to: spot(), spot, phase: next() * 6, wait: next() * 2, quick: 0.8 + next() * 0.5, coin: next() < 0.6 ? 1 : 0,
       look: { tone, height: 0.68 + next() * 0.1, skin: next() * 0.9, skirt: next() < 0.45 ? 0.6 : 0, hair: next() < 0.5 ? -1 : next() < 0.6 ? 1 : 0, grey: next() < 0.12 ? 0.8 : 0 },
       rest: [home.x + (next() - 0.5) * 1.3, home.z + 0.75 + next() * 0.5], sits: next() < 0.3 ? 1 : 0, stride: 0, sit: 0, far: next() * 6.28, next,
     });
@@ -107,12 +100,10 @@ export function onWay(t) {
   return [0, 1].map((n) => 0.5 * (2 * b[n] + (c[n] - a[n]) * k + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * k * k + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * k ** 3));
 }
 
-export const ages = [];
 const tall = (age) => (age < 17 ? mix(0.23, 0.655, clamp(age / 17) ** 0.72) : 0.655);
 const childish = (age) => clamp((15 - age) / 11);
 
 function two() {
-  ages.length = 0;
   const y = life.isKept ? life.kept : life.ice;
   if (life.pair < 0.01) return;
   const t = life.time;
@@ -169,7 +160,6 @@ function two() {
   const ground = footAt(x, z);
   const given = life.isKept ? smooth((y - 33) / 0.4) : 0;
   crowd.add(x, ground + sit * rest * 0.075, z, yaw, { height: high, child: childish(age), tone: 0.42, skin: 0.12, scarf: 1 - given, skirt: 0.75, hair: 1, stoop, nod, stride, phase, sit, left: life.isKept ? 0 : 0.1, dyed: 0.9 });
-  ages.push({ key: "girl", at: new THREE.Vector3(x, ground + high * (1.05 + 0.12 * childish(age)) + 0.10 - rest * 0.1, z), age: Math.floor(age), show: life.pair * (1 - smooth(life.visit * 3 - 2) * (life.isKept ? 1 : 0)) });
 
   // Ida
   const old = 68 + y;
@@ -181,7 +171,6 @@ function two() {
     const g = footAt(ix, iz);
     // She gets light, like breath in the cold, and is gone.
     crowd.add(ix, g + sits * 0.075, iz, life.isKept ? mix(0.5, BENCH[2], sits) : -1.1, { height: 0.6 * mix(1, 0.94, bent), gone: 1 - here, stoop: 0.1 + bent * (sits > 0.5 ? 0.16 : 0.42), grey: 1, skin: 0.1, tone: 0.72, skirt: 1.15, hair: 2, nod: 0.05, sit: sits, dyed: 0.8 });
-    ages.push({ key: "ida", at: new THREE.Vector3(ix, g + 0.60 - sits * 0.08 - bent * 0.05 + 0.14, iz), age: Math.floor(old), show: life.pair * here });
   }
   // The next one: comes in spring, learns to walk beside the bench, and wears the scarf.
   if (life.isKept && y > 28) {
@@ -208,7 +197,6 @@ function two() {
     }
     const g2 = footAt(cx, cz);
     crowd.add(cx, g2, cz, cy, { height: h * smooth(small * 4 + 0.05), child: childish(small), tone: 0.2, skin: 0.3, scarf: given, skirt: 0.5, hair: 1, stride: cs, phase: cp, nod: 0.25 * smooth((life.visit - 0.9) * 10), left: life.visit > 0.98 ? 0.9 : 0, right: life.visit > 0.98 ? 0.9 : 0, dyed: 1 });
-    ages.push({ key: "small", at: new THREE.Vector3(cx, g2 + h * 1.17 + 0.10, cz), age: Math.floor(small + 1e-6), show: life.pair });
   }
 }
 
@@ -216,27 +204,21 @@ function crowdStep(dt) {
   const y = life.kept;
   const still = life.isKept;
   const many = Math.round(life.runners * RUN);
-  const fast = still ? 0 : life.hurry;
   runners.forEach((one, i) => {
     if (i >= many) return;
     const calm = still ? 1 : 0;
     const goal = calm && y > 0.6 + (i % 9) * 0.25 ? one.rest : one.to;
     const [dx, dz] = [goal[0] - one.x, goal[1] - one.z];
     const far = Math.hypot(dx, dz);
-    let speed = calm ? (y > 0.6 ? 0.8 : 0) : (0.7 + fast * 3.1) * one.quick;
-    if (one.fallen > 0) {
-      one.fallen -= dt;
-      speed = 0;
-    }
+    let speed = calm ? (y > 0.6 ? 0.8 : 0) : 0.7 * one.quick;
     if (far < 0.22) {
       speed = 0;
       if (!calm) {
-        one.wait -= dt * (1 + fast * 2);
+        one.wait -= dt;
         if (one.wait < 0) {
           one.to = one.spot();
           one.wait = 0.25 + one.next() * 0.5;
           one.coin = one.coin ? 0 : 1;
-          if (one.next() < 0.10 * fast && !isCalm) one.fallen = 0.9;
         }
       }
     }
@@ -251,7 +233,7 @@ function crowdStep(dt) {
       one.phase += s * 7.2;
     } else if (calm) one.yaw = follow(one.yaw, Math.atan2(1.5 - one.x, -2 - one.z), dt, 1.2);
     one.stride = follow(one.stride, speed > 0 ? Math.min(1.05, 0.28 + speed * 0.26) : 0, dt, 9);
-    one.sit = follow(one.sit, one.fallen > 0 || (calm && one.sits && far < 0.3) ? 1 : 0, dt, one.fallen > 0 ? 14 : 2.5);
+    one.sit = follow(one.sit, calm && one.sits && far < 0.3 ? 1 : 0, dt, 2.5);
   });
 }
 function crowdDraw() {
@@ -260,7 +242,7 @@ function crowdDraw() {
   runners.forEach((one, i) => {
     if (i >= many) return;
     const g = footAt(one.x, one.z);
-    const up = one.coin && !life.isKept && one.fallen <= 0 ? 2.5 : one.fallen > 0 ? 2.2 : 0;
+    const up = one.coin && !life.isKept ? 2.5 : 0;
     // Look up at first, when it gets quiet.
     const wonder = life.isKept ? bump(0, 0.2, 2.2, 4, y) : 0;
     crowd.add(one.x, g, one.z, one.yaw, { ...one.look, stride: one.stride, phase: one.phase, sit: one.sit, skirt: one.look.skirt * (1 - one.sit), left: up, right: up, nod: -0.45 * wonder, stoop: one.sit * 0.1 });
@@ -268,57 +250,22 @@ function crowdDraw() {
   });
 }
 
-/** The friendly one with the hose, those who stand near him, and the arc of water. */
-const HOSE = [-7.4, -6.7];
-function hose() {
-  if (life.hose < 0.01) return;
+/** Those one saves for: a child in front of the house, and somebody who has grown old. */
+export const CHILD = [2.5, -0.1];
+export const OLD = [3.55, 0.45];
+function family() {
+  if (life.family < 0.01) return;
   const t = life.time;
-  const [x, z] = HOSE;
-  const g = snowAt(x, z);
-  const yaw = 0.95 + Math.sin(t * 0.6) * 0.35;
-  crowd.add(x, g, z, yaw, { height: 0.7 * smooth(life.hose * 4), tone: 0.55, skin: 0.15, hair: -1, left: 1.35, right: 1.2 + 0.9 * bump(0.55, 0.65, 0.85, 0.95, (t * 0.23) % 1), stoop: -0.06 });
-  const n = Math.round(260 * life.hose);
-  for (let i = 0; i < n; i++) {
-    const k = (i * 0.61803 + t * (0.85 + ((i * 0.37) % 0.13))) % 1;
-    const s = k * 1.05;
-    const wide = ((i * 0.7548) % 1) - 0.5;
-    const a = yaw - 0.1 + wide * 0.26 * (0.3 + k);
-    const d = 0.35 + s * 3.0;
-    const h = g + 0.55 + s * (1.75 + 0.5 * (((i * 0.5698) % 1) - 0.5) * k) - s * s * 2.35;
-    if (h < g) continue;
-    air.add(2, x + Math.sin(a) * d, h, z + Math.cos(a) * d, 0.035 + 0.04 * ((i * 0.31) % 1), 0, i);
-  }
-  [[0.7, 0.5], [0.1, 1.05], [-0.7, 0.75], [1.05, -0.35]].forEach(([dx, dz], i) => {
-    const hop = Math.abs(Math.sin(t * 3 + i)) * 0.05;
-    const y = snowAt(x + dx, z + dz) + hop;
-    crowd.add(x + dx, y, z + dz, Math.atan2(-dx, -dz), { height: 0.62 * smooth(life.hose * 4 - 0.4 * i), tone: 0.1 + i * 0.22, skin: i * 0.25, skirt: i % 2 ? 0.6 : 0, hair: i % 2 ? 1 : -1, left: 2.6, right: 2.6 });
-    drops.add(x + dx, y + 0.85, z + dz, 0.24 * smooth(life.hose * 4 - 0.4 * i), [1, 0.25, 1], 1);
-  });
-}
-
-/** Whoever works for a coin: walks around it with the saw. */
-export const HOLE = [-3.75, -5.1];
-function cutter() {
-  if (life.sawing < 0.01) return;
-  const a = -1.9 + life.saw * Math.PI * 2;
-  const r = 1.02;
-  const [x, z] = [HOLE[0] + Math.cos(a) * r, HOLE[1] + Math.sin(a) * r];
-  const pull = Math.sin(life.time * 11) * life.flow;
-  const yaw = Math.atan2(-Math.cos(a) * 0.5 - Math.sin(a), -Math.sin(a) * 0.5 + Math.cos(a));
-  const g = snowAt(x, z);
-  crowd.add(x, g, z, yaw, { height: 0.66 * smooth(life.sawing * 3), tone: 0.3, skin: 0.45, hair: -1, stoop: 0.62 + pull * 0.08, left: 0.45 + pull * 0.3, right: 0.45 + pull * 0.3, stride: 0.16, phase: life.time * 2 });
-  for (let i = 0; i < 22 * life.flow; i++) {
-    const k = (life.time * 1.9 + i / 22) % 1;
-    const b = i * 2.4 + Math.floor(life.time * 1.9 + i / 22);
-    air.add(3, HOLE[0] + Math.cos(a + 0.25) * 0.74 + Math.cos(b) * k * 0.4, g + 0.1 + k * 0.75 - k * k * 1.1, HOLE[1] + Math.sin(a + 0.25) * 0.74 + Math.sin(b) * k * 0.4, 0.045 * (1 - k * 0.6), 0, i);
-  }
+  const k = smooth(life.family);
+  const [cx, cz] = CHILD;
+  crowd.add(cx, footAt(cx, cz) + Math.abs(Math.sin(t * 2.4)) * 0.03, cz, -1.2 + Math.sin(t * 0.8) * 0.3, { height: 0.42 * k, child: 0.8, tone: 0.2, skin: 0.3, scarf: 1, skirt: 0.6, hair: 1, left: 0.5 + 0.4 * Math.sin(t * 2.4), right: 0.3, nod: -0.1, dyed: 1 });
+  const [ox, oz] = OLD;
+  crowd.add(ox, footAt(ox, oz), oz, -1.2, { height: 0.6 * k, stoop: 0.42, grey: 1, skin: 0.1, tone: 0.72, skirt: 1.15, hair: 2, nod: 0.05, dyed: 0.8 });
 }
 
 export function stepLife(dt) {
   life.time += dt * life.flow;
   const slow = dt * life.flow;
-  pond.hole.value.set(...HOLE, life.saw, life.open);
-  pond.much.value = life.isKept ? 0 : life.pond;
   works.pace.value = life.isKept ? 14 : 400;
   crowdStep(slow);
   const y = life.kept;
@@ -348,13 +295,13 @@ export function stepLife(dt) {
   life.season = { snow, bloom, leaf, gold };
 }
 
-export function drawLife() {
+export function drawLife(more) {
   crowd.begin();
   air.begin();
   two();
   crowdDraw();
-  hose();
-  cutter();
+  family();
+  more?.(life.time);
   const y = life.kept;
   const t = life.time;
   if (life.isKept) {
@@ -400,4 +347,3 @@ export function drawLife() {
   crowd.end();
   air.end();
 }
-export { palmAt };

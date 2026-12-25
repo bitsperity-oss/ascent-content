@@ -1,0 +1,86 @@
+{
+ "en": {
+  "pencil": {
+   "line": "A pencil. It costs next to nothing. And nobody on Earth knows how to make everything that is in it.",
+   "seconds": 6.27
+  },
+  "apart": {
+   "line": "Somebody fells the tree. Somebody digs the graphite. Somebody boils the glue. And somebody made the saw, and the ship, and the coffee for the crew.",
+   "seconds": 9.61
+  },
+  "who": {
+   "line": "Thousands of people, and most of them have never met. So who planned it all?",
+   "seconds": 5.16
+  },
+  "nobody": {
+   "line": "Nobody. The factory has a boss, but nobody is the boss of the whole pencil.",
+   "seconds": 5.5
+  },
+  "stepOne": {
+   "line": "Everybody knows only their own small piece.",
+   "seconds": 3.27
+  },
+  "stepTwo": {
+   "line": "When something gets scarce, its price goes up.",
+   "seconds": 3.0
+  },
+  "stepThree": {
+   "line": "Everybody sees the price and adapts. Some use less, others make more. Nobody has to explain to them why.",
+   "seconds": 9.15
+  },
+  "prices": {
+   "line": "So a price is a message. It reaches people who will never talk to each other.",
+   "seconds": 4.85
+  },
+  "take": {
+   "line": "Strangers can build something together without anybody planning it all. The price tells them what is needed.",
+   "seconds": 6.85
+  },
+  "next": {
+   "line": "But how do you find the right people for your own idea?",
+   "seconds": 3.04
+  }
+ },
+ "de": {
+  "pencil": {
+   "line": "Ein Bleistift. Er kostet fast nichts. Und niemand auf der Welt weiß, wie man alles herstellt, was in ihm steckt.",
+   "seconds": 5.94
+  },
+  "apart": {
+   "line": "Jemand fällt den Baum. Jemand gräbt Graphit. Jemand kocht Leim. Und jemand macht die Säge, das Schiff und den Kaffee für die Crew.",
+   "seconds": 7.6
+  },
+  "who": {
+   "line": "Tausende Menschen, und die meisten sind sich nie begegnet. Wer hat das alles geplant?",
+   "seconds": 4.83
+  },
+  "nobody": {
+   "line": "Niemand. Die Fabrik hat einen Chef, aber der ganze Bleistift hat keinen.",
+   "seconds": 4.07
+  },
+  "stepOne": {
+   "line": "Jeder kennt nur sein eigenes kleines Stück.",
+   "seconds": 2.38
+  },
+  "stepTwo": {
+   "line": "Wenn etwas knapp wird, steigt sein Preis.",
+   "seconds": 2.53
+  },
+  "stepThree": {
+   "line": "Alle sehen den Preis und richten sich danach. Die einen verbrauchen weniger, die anderen fördern mehr. Warum, muss ihnen niemand erklären.",
+   "seconds": 8.87
+  },
+  "prices": {
+   "line": "Ein Preis ist also eine Nachricht. Er erreicht Leute, die nie miteinander reden werden.",
+   "seconds": 4.49
+  },
+  "take": {
+   "line": "Fremde können zusammen etwas bauen, ohne dass einer alles plant. Der Preis sagt ihnen, was gebraucht wird.",
+   "seconds": 6.12
+  },
+  "next": {
+   "line": "Aber wie findest du die richtigen Leute für deine eigene Idee?",
+   "seconds": 2.75
+  }
+ }
+}

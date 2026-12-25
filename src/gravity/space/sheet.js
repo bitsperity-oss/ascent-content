@@ -74,21 +74,3 @@ void main(){
   }),
 );
 paper.frustumCulled = false;
-/** The light at the heart of the ring, that the sheet turns into. */
-export const heart = { light: { value: 0 }, screen: { value: 1.6 }, size: { value: 1 } };
-export const core = new THREE.Mesh(
-  new THREE.PlaneGeometry(2, 2),
-  new THREE.ShaderMaterial({
-    uniforms: heart,
-    transparent: true,
-    depthTest: false,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    vertexShader: "varying vec2 at; uniform float size; void main(){ at = position.xy; vec4 c = modelViewMatrix * vec4(0., 0., 0., 1.); c.xy += position.xy * 5. * size; gl_Position = projectionMatrix * c; }",
-    fragmentShader: `varying vec2 at; uniform float light; void main(){ float r = length(at); if (r > 1. || light < .003) discard;
-  float rays = exp(-abs(at.x) * 90.) * exp(-abs(at.y) * 9.) + exp(-abs(at.y) * 90.) * exp(-abs(at.x) * 9.);
-  vec3 c = vec3(1., .90, .72) * exp(-r * r * 900.) * 8. + vec3(1., .62, .26) * (exp(-r * 17.) * 1.3 + rays * .9) + vec3(1., .36, .08) * exp(-r * 6.) * .16;
-  gl_FragColor = vec4(c * light * (1. - r), 1.); }`,
-  }),
-);
-core.frustumCulled = false;

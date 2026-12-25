@@ -228,7 +228,7 @@ void main(){
   });
 
 /** A tube that a shader lays along a line: x goes along it from 0 to 1, y around it, z counts the strands. */
-function hose(long, round, strands = 1) {
+export function hose(long, round, strands = 1) {
   const [spots, index] = [[], []];
   for (let s = 0; s < strands; s++) {
     const first = spots.length / 3;
@@ -246,7 +246,7 @@ function hose(long, round, strands = 1) {
   return geometry;
 }
 const threads = hose(560, 6, STRANDS);
-const GOLD = `
+export const GOLD = `
 vec3 gold(vec3 n, vec3 v, float twist, float pale, float shine, vec3 at){
   float fine = 1. - smoothstep(.7, 2.6, fwidth(twist));
   float ply = mix(.72, .60 + .40 * sin(twist), fine);
@@ -333,8 +333,11 @@ void main(){
 }`;
 
 export const HAND = "Marck";
-/** Breaks words into lines and sets them as large as the paper allows. Gives every letter its place in pixels. */
-export function setLetters(context, cells, { hand = HAND, most = 190, wide = 890, high = 640, size: page = PIXELS, middle = 0.5, spread = 0.98 } = {}) {
+/**
+ * Breaks words into lines and sets them as large as the paper allows. Gives every letter its place in pixels.
+ * With `like`, an earlier setting, size and lines stay as they were, or one other letter would look as if everything had changed.
+ */
+export function setLetters(context, cells, { hand = HAND, most = 190, wide = 890, high = 640, size: page = PIXELS, middle = 0.5, spread = 0.98, like } = {}) {
   const words = [];
   cells.forEach((cell, i) => {
     if (cell === " ") return void words.push(undefined);
@@ -342,23 +345,23 @@ export function setLetters(context, cells, { hand = HAND, most = 190, wide = 890
     words.at(-1).to = i + 1;
   });
   const real = words.filter(Boolean);
-  for (let size = most; ; size *= 0.94) {
+  for (let size = like?.size ?? most; ; size *= 0.94) {
     context.font = `${size}px "${hand}", Fraunces, serif`;
     const wideOf = (from, to) => context.measureText(cells.slice(from, to).join("")).width;
     const space = context.measureText(" ").width * (hand === HAND ? 0.72 : 1.1);
     const lines = [];
     let isTooWide = false;
-    for (const word of real) {
+    for (const [n, word] of real.entries()) {
       const w = wideOf(word.from, word.to);
       if (w > wide) isTooWide = true;
       const line = lines.at(-1);
-      if (line && line.wide + space + w <= wide) line.words.push(word), (line.wide += space + w);
+      if (line && (like ? like.rows[n] === like.rows[n - 1] : line.wide + space + w <= wide)) line.words.push(word), (line.wide += space + w);
       else lines.push({ words: [word], wide: w });
     }
     const step = size * spread;
-    if ((isTooWide || lines.length * step > high) && size > 24) continue;
+    if (!like && (isTooWide || lines.length * step > high) && size > 24) continue;
     // Nothing looks lonelier than one short word on the last line.
-    if (lines.length > 1 && lines.at(-1).wide < lines[0].wide * 0.34 && size > most * 0.62) continue;
+    if (!like && lines.length > 1 && lines.at(-1).wide < lines[0].wide * 0.34 && size > most * 0.62) continue;
     const places = Array.from({ length: cells.length });
     lines.forEach((line, k) => {
       let x = page / 2 - line.wide / 2;
@@ -374,7 +377,7 @@ export function setLetters(context, cells, { hand = HAND, most = 190, wide = 890
       }
     });
     const last = lines.at(-1);
-    return { size, places, end: { x: page / 2 + (last?.wide ?? 0) / 2, y: page * middle + ((Math.max(1, lines.length) - 1) / 2) * step + size * 0.3 } };
+    return { size, places, rows: lines.flatMap((line, k) => line.words.map(() => k)), end: { x: page / 2 + (last?.wide ?? 0) / 2, y: page * middle + ((Math.max(1, lines.length) - 1) / 2) * step + size * 0.3 } };
   }
 }
 export function writeLetters(context, cells, set, hand = HAND) {
@@ -408,7 +411,7 @@ export class Lantern {
     for (const turn of [0, Math.PI / 2]) this.group.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, WIDE * 1.72, 5).rotateZ(Math.PI / 2).rotateY(turn).translate(0, 0.006, 0), reed));
     this.group.add(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.038, 0.05, 16).translate(0, 0.03, 0), simple({ power }, "varying vec3 at_; void main(){ at_ = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(at_, 1.); }", `varying vec3 at_; uniform float power; ${GLSL} void main(){ ${CLIP} gl_FragColor = vec4(vec3(1.,.5,.18) * (.03 + power * 1.3), 1.); }`)));
 
-    // Two ends hang from the knot, with a wooden bead at the one that a hand can take.
+    // Two ends hang from the knot, with a wooden bead at the one that is drawn tight.
     this.tails = [0, 1].map((k) => {
       const points = Array.from({ length: TAIL }, () => new THREE.Vector3());
       const mesh = new THREE.Mesh(tailShape, simple({ shine, points: { value: points } }, TAIL_VERTEX, `varying vec3 at_, n_; varying float k_; uniform float shine; ${GLSL} ${GOLD} void main(){ ${CLIP} gl_FragColor = vec4(gold(normalize(n_), normalize(cameraPosition - at_), k_, .1, shine * .7, at_), 1.); }`));
@@ -456,8 +459,8 @@ export class Lantern {
     for (const one of [this.group, this.bead, ...this.tails.map((tail) => tail.mesh)]) one.visible = isShown;
   }
 
-  /** Writes the words. `soak` lets the change of one letter be seen, `caret` draws the pen where the next letter comes, `by` is a name below. */
-  write(cells, { hand = this.hand ?? HAND, by = this.by ?? "", soak, caret } = {}) {
+  /** Writes the words. `soak` lets the change of one letter be seen, `by` is a name below. */
+  write(cells, { hand = this.hand ?? HAND, by = this.by ?? "", soak } = {}) {
     Object.assign(this, { hand, by, cells });
     this.pages.reverse();
     const [now, old] = this.pages;
@@ -467,18 +470,13 @@ export class Lantern {
     context.fillRect(0, 0, PIXELS, PIXELS);
     context.fillStyle = "#fff";
     const isTyped = hand === "Plex Mono";
-    this.set = setLetters(context, cells, { hand, high: by ? 560 : 640, middle: by ? 0.5 : 0.53, most: isTyped ? 104 : 190, spread: isTyped ? 1.25 : 0.98 });
+    this.set = setLetters(context, cells, { hand, high: by ? 560 : 640, middle: by ? 0.5 : 0.53, like: soak === undefined ? undefined : this.set, most: isTyped ? 104 : 190, spread: isTyped ? 1.25 : 0.98 });
     writeLetters(context, cells, this.set, hand);
     if (by) {
       const isKey = by.startsWith("npub");
       context.font = isKey ? '46px "Plex Mono"' : `58px "${hand}", serif`;
       context.globalAlpha = 0.8;
       context.fillText(by, (PIXELS - context.measureText(by).width) / 2, 905);
-    }
-    if (caret !== undefined) {
-      const { x, y } = this.set.places[caret] ?? this.set.end;
-      context.globalAlpha = 0.75;
-      context.fillRect(x + 3, y - this.set.size * 0.62, 6, this.set.size * 0.8);
     }
     now.texture.needsUpdate = true;
     this.uniforms.after.value = now.texture;

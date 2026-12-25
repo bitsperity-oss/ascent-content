@@ -1,4 +1,4 @@
-// What comes after the Earth: balls of sand, a galaxy whose stars they are, galaxies without end, and all of it as one ball.
+// What comes after the Earth: balls of sand, a galaxy whose stars they are, and galaxies without end.
 import * as THREE from "three";
 import { randomFrom } from "./heap.js";
 import { EARTH, earth } from "./ground.js";
@@ -290,7 +290,6 @@ export function sow() {
 
 // ---- galaxies without end
 const MANY = isSmall ? 2200 : 4200;
-export const EDGE = 1500; // where what can be seen ends, in galaxies
 export const field = { ...galaxyKnows, shine: { value: 1 }, eyeAt: { value: new THREE.Vector3() } };
 export const fieldScene = new THREE.Scene();
 {
@@ -353,38 +352,4 @@ void main(){
 }` }));
   mesh.frustumCulled = false;
   fieldScene.add(mesh);
-}
-
-// ---- threads of galaxies up to the edge
-const knots = Array.from({ length: 270 }, () => direction().multiplyScalar(EDGE * 0.97 * Math.cbrt(0.004 + 0.996 * random())));
-const threads = knots.flatMap((a, i) => knots.map((b, k) => [a.distanceTo(b), k]).sort((p, q) => p[0] - q[0]).slice(1, 4).filter(([, k]) => k > i || random() < 0.4).map(([, k]) => [a, knots[k], direction()]));
-export const web = createPoints(isSmall ? 40000 : 110000, (i, at, tone) => {
-  const [a, b, c] = threads[Math.floor(random() * threads.length)];
-  const isKnot = random() < 0.26, t = isKnot ? 0 : random();
-  const wide = EDGE * (isKnot ? 0.013 : 0.005 + 0.004 * Math.sin(t * Math.PI));
-  v.lerpVectors(a, b, t).addScaledVector(c, Math.sin(t * Math.PI) * a.distanceTo(b) * 0.14);
-  v.x += normal() * wide; v.y += normal() * wide; v.z += normal() * wide;
-  if (v.length() > EDGE) v.setLength(EDGE * (0.97 + 0.03 * random()));
-  v.toArray(at, i * 3);
-  const hue = random(), strong = isKnot ? 1 : 0.45;
-  const [r, g, bl] = isKnot ? [1, 0.72, 0.42] : hue < 0.55 ? [0.42, 0.58, 1.05] : hue < 0.8 ? [0.8, 0.42, 0.95] : [0.95, 0.8, 0.7];
-  tone.set([r * strong, g * strong, bl * strong, EDGE * 0.0011 * (0.6 + 1.6 * random() ** 5)], i * 4);
-});
-export const webScene = new THREE.Scene();
-webScene.add(web.points);
-
-// ---- a photograph of the galaxies, which every grain of the last beach carries inside
-export const deep = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping });
-export function photograph() {
-  const eye = new THREE.PerspectiveCamera(48, 1, 0.1, 5000);
-  eye.position.set(3, 14, 26);
-  eye.lookAt(0, 0, 0);
-  const before = world.high.value;
-  world.high.value = 1024;
-  field.shine.value = 1.6;
-  renderer.setRenderTarget(deep);
-  renderer.clear();
-  renderer.render(fieldScene, eye);
-  field.shine.value = 1;
-  world.high.value = before;
 }

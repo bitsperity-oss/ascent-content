@@ -1,11 +1,9 @@
 // The hand: a surface out of hand.bin that bends around its bones, made of something between marble and skin. And the snow it lies in.
 import { HANDS } from "./bones.js";
-import { GLSL, scene, solid, THREE, world } from "./stage.js";
+import { scene, solid, THREE } from "./stage.js";
 
 const LOW = [-4.5, -6.7];
 const WIDE = [7.2, 11.6];
-/** The pond: the hole that is being cut (where, how far around, how open) and how much of it there is. */
-export const pond = { hole: { value: new THREE.Vector4(-3.75, -5.1, 0, 0) }, much: { value: 0 } };
 export const hand = { curl: { value: 0 }, water: { value: -9 }, wetAt: { value: new THREE.Vector4(0, 0, 0, 0) }, wetWide: { value: 1.4 }, ring: { value: new THREE.Vector4(0, 0, 9, 0) } };
 
 const axes = HANDS.map(({ joints }, f) => {
@@ -184,7 +182,7 @@ void main(){
   ground.setIndex(faces);
   const snow = new THREE.Mesh(ground, solid(
     "varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }",
-    `${SNOW} uniform sampler2D shade; uniform vec4 hole; uniform float much; varying vec3 p;
+    `${SNOW} uniform sampler2D shade; varying vec3 p;
 void main(){
   vec2 q = p.xz; float far = length(p - eye);
   vec2 e = vec2(.03 + far * .002, 0.);
@@ -202,27 +200,6 @@ void main(){
   col += white * (1. - s) * vec3(.0, .012, .04);
   float spark = step(.9965, hash(floor(q * 95.))) * pow(max(hash(floor(q * 95.) + floor(v.xz * 34.)), 0.), 7.);
   col += spark * s * sunIs * 2.6 * exp(-far * .11);
-  // The pond, and what is cut out of it.
-  if (much > .001 && q.y < -2.) {
-    vec2 o = (q - vec2(-4.7, -5.3)) / (vec2(2.75, 1.75) * sqrt(much));
-    float rim = 1. - length(o) + (texture2D(noise, q * .09).r - .5) * .5, is = smoothstep(-.02, .05, rim);
-    if (is > 0.) {
-      vec3 flat_ = normalize(vec3((texture2D(noise, q * .16).g - .5) * .05, 1., (texture2D(noise, q * .16 + .5).g - .5) * .05));
-      float fr = .05 + .95 * edgeOn(dot(flat_, v)), net = abs(texture2D(noise, q * .13).g - .5), fine = abs(texture2D(noise, q * .41 + .2).r - .5);
-      vec3 blue = mix(vec3(.16, .46, .58), vec3(.52, .78, .85), smoothstep(.0, .5, texture2D(noise, q * .22).b)) ;
-      blue += vec3(.55, .62, .64) * (smoothstep(.022, .0, net) + .5 * smoothstep(.018, .0, fine));
-      vec2 r = q - hole.xy; float l = length(r), a = mod(atan(r.y, r.x) + 1.9, 6.2832) / 6.2832;
-      float cut = exp(-pow((l - .72) / .022, 2.)) * step(a, hole.z);
-      blue = mix(blue, vec3(.02, .10, .14), cut * .95);
-      blue += vec3(.8) * exp(-pow((l - .77) / .03, 2.)) * step(a, hole.z) * .7;
-      float wat = smoothstep(.73, .715, l + (texture2D(noise, q * .8).b - .5) * .012) * hole.w;
-      vec3 o2 = normalize(vec3((texture2D(noise, q * .4 + time * .05).r - .5) * .3, 1., (texture2D(noise, q * .4 - time * .04).g - .5) * .3));
-      blue = mix(blue, vec3(.012, .075, .105) + vec3(.05, .16, .19) * smoothstep(.45, .72, l), wat);
-      flat_ = normalize(mix(flat_, o2, wat));
-      vec3 c_ = blue * (sunIs * s * .72 + .45) * (1. - fr) + skyAt(reflect(-v, flat_)) * fr + sunIs * s * pow(max(dot(flat_, normalize(sun + v)), 0.), mix(160., 500., wat)) * mix(.9, 5., wat);
-      col = mix(col, c_, is);
-    }
-  }
   // Grass
   float blades = texture2D(noise, q * .62).a * .5 + texture2D(noise, q.yx * 2.1).b * .5, field = texture2D(noise, q * .023).r;
   vec3 young = mix(vec3(.36, .45, .20), vec3(.56, .60, .32), field), gold = mix(vec3(.66, .50, .24), vec3(.80, .69, .42), field);
@@ -252,7 +229,7 @@ void main(){
   }
   gl_FragColor = vec4(mist(col, p), 1.);
 }`,
-    { shade: { value: shade }, ...pond },
+    { shade: { value: shade } },
   ));
   snow.userData.noShadow = true;
   snow.frustumCulled = false;

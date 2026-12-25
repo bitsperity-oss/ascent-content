@@ -259,11 +259,6 @@ export const voices = {
     sound.air({ from: 5200, to: 1500, seconds: 0.35, loud: 0.11, q: 0.7, attack: 0.012, wet: 0.3 });
     sound.air({ from: 700, to: 300, seconds: 0.5, loud: 0.05, q: 0.8, attack: 0.05, late: 0.06 });
   },
-  oar(pan = 0) {
-    sound.air({ from: 380, to: 1300, seconds: 0.42, loud: 0.075, q: 0.8, attack: 0.09, pan, wet: 0.5 });
-    sound.air({ from: 1500, to: 2600, seconds: 0.2, loud: 0.018, q: 1.4, attack: 0.05, late: 0.5, pan, wet: 0.6 });
-    sound.note("wood", 40, { loud: 0.06, pan, wet: 0.5 });
-  },
   /** Everybody: she begins, then more and more join in, in four parts. */
   choir({ beat = 0.86, loud = 1 } = {}) {
     if (!sound.isAwake) return 0;

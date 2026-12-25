@@ -28,7 +28,7 @@ export const hear = {
     sound.note("glass", [74, 78, 81, 86][Math.floor(Math.random() * 4)], { loud: 0.045 * strong, pan, wet: 0.9 });
     sound.air({ from: 500, to: 1500, seconds: 0.1, loud: 0.03 * strong, pan });
   },
-  /** The thread creaks under the hand. */
+  /** The thread creaks while it is drawn tight. */
   pull: (k, speed) => pull.set({ loud: Math.min(0.09, speed * 0.05) * (0.3 + k), frequency: 380 + 900 * k }, 0.04),
   strand: (i, isClosing) => sound.note(isClosing ? "pluck" : "paper", isClosing ? [50, 57, 62, 66, 69, 74][i] : [69, 66, 63, 60, 56, 49][i], { loud: isClosing ? 0.2 : 0.26, pan: (i - 2.5) * 0.16, wet: 0.5 }),
   closed() {
@@ -41,7 +41,6 @@ export const hear = {
     sound.air({ from: 900, to: 110, seconds: 0.8, loud: 0.13, type: "lowpass" });
     sound.thump({ note: 31, loud: 0.34, seconds: 0.9 });
   },
-  wrong: (loud = 0.05) => sound.note("wood", 49 + Math.floor(Math.random() * 4) * 3, { loud, wet: 0.2, pan: Math.random() - 0.5 }),
   slip: (late = 0) => sound.air({ from: 1800, to: 900, seconds: 0.18, loud: 0.035, late }),
   /** One lantern after another wakes: a rain of soft strings from near to far. */
   many(seconds) {

@@ -1,10 +1,21 @@
 // Amara Diallo, who sings, and the child who listens. Both are glued together from some dozens of pieces of card.
 import { circle, cut, glue } from "./cut.js";
-import { plainPaper, scene, THREE } from "./stage.js";
+import { paper, plainPaper, scene, THREE } from "./stage.js";
 import { strip, tree } from "./valley.js";
 
-const mesh = (pieces, to) => {
-  const one = new THREE.Mesh(glue(pieces), plainPaper);
+/** How much of Amara can be seen: 1 all of her, near 0 only a dark shape. */
+const seen = { value: 1 };
+const herPaper = paper({
+  uniforms: { seen },
+  vertex: `attribute vec3 tint; attribute vec4 extra; uniform float seen;
+void main(){
+  vec4 at = modelMatrix * vec4(position, 1.);
+  P = at.xyz; N = mat3(modelMatrix) * normal; A = tint * seen; E = extra; L = uv;
+  gl_Position = projectionMatrix * viewMatrix * at;
+}`,
+});
+const mesh = (pieces, to, material = plainPaper) => {
+  const one = new THREE.Mesh(glue(pieces), material);
   one.frustumCulled = false;
   to?.add(one);
   return one;
@@ -43,7 +54,7 @@ export function createAmara() {
     pieces.push(cut("M -1.72 1.0 C -1.95 .3 -1.86 -.65 -1.56 -1.36 L -1.38 -1.14 C -1.62 -.5 -1.68 .3 -1.5 .9 Z", isBack ? "wine" : "ember", { z: z + 0.22, edge: 0.02, thick: 0.05 }));
     return pieces;
   };
-  mesh(arm(-0.55, true), back);
+  mesh(arm(-0.55, true), back, herPaper);
   back.position.set(0.55, 6.75, 0);
   whole.add(back);
 
@@ -61,7 +72,7 @@ export function createAmara() {
     dress.push(cut(`M ${x} .3 L ${x + 0.21} .8 L ${x + 0.42} .3 Z`, k % 2 ? "wine" : "ember", { z: 0.16, edge: 0.02, thick: 0.04, fine: 2 }));
     if (k % 2 && k < 13) dress.push(cut(circle(x + 0.2, 1.25, 0.1), "cream", { z: 0.16, edge: 0.015, thick: 0.04, fine: 6 }));
   }
-  mesh(dress, whole);
+  mesh(dress, whole, herPaper);
 
   const throat = [cut("M -.3 6.95 C -.22 7.4 -.3 7.7 -.35 8.1 L .55 8.1 C .5 7.7 .6 7.3 .72 6.95 Q .2 6.55 -.3 6.95 Z", SHADE, { z: 0.2, ...E })];
   for (const [y, r, ink] of [[7.12, 0.62, PALE], [6.98, 0.72, "cream"], [6.82, 0.82, "ember"]]) {
@@ -70,7 +81,7 @@ export function createAmara() {
       throat.push(cut(circle(0.2 + Math.cos(a) * r, y + 0.42 + Math.sin(a) * r * 0.72, 0.062), ink, { z: 0.3, edge: 0.015, thick: 0.05, fine: 5 }));
     }
   }
-  mesh(throat, whole);
+  mesh(throat, whole, herPaper);
 
   // The head turns on the neck.
   const H = { edge: 0.03, thick: 0.08, white: 0.05 };
@@ -109,14 +120,14 @@ export function createAmara() {
   const ring = circle(0.78, 7.55, 0.34);
   ring.holes.push(circle(0.78, 7.47, 0.15));
   const jewel = [cut(ring, PALE, { z: 0.62, edge: 0.04, thick: 0.08, fine: 14 }), cut(circle(0.78, 7.96, 0.06), "cream", { z: 0.6, edge: 0.02, thick: 0.05, fine: 6 })];
-  mesh(face, head);
-  mesh(wrap, head);
-  const earring = mesh(jewel, new THREE.Group());
+  mesh(face, head, herPaper);
+  mesh(wrap, head, herPaper);
+  const earring = mesh(jewel, new THREE.Group(), herPaper);
   earring.geometry.translate(-0.78, -8.0, 0);
   earring.position.set(0.78, 8.0, 0);
   head.add(earring);
   const mouth = new THREE.Group();
-  mesh([cut(circle(0, 0, 0.27, 0.3), RED, { z: 0, edge: 0.04, thick: 0.05, fine: 14 }), cut(circle(0, -0.01, 0.18, 0.21), "#2a0d14", { z: 0.07, edge: 0, thick: 0.02, fine: 14 }), cut("M -.13 .13 Q 0 .23 .13 .13 L .12 .08 Q 0 .13 -.12 .08 Z", "white", { z: 0.09, edge: 0, thick: 0.01, fine: 6 }), cut(circle(0, -0.13, 0.1, 0.06), "#b33a3a", { z: 0.09, edge: 0, thick: 0.01, fine: 8 })], mouth);
+  mesh([cut(circle(0, 0, 0.27, 0.3), RED, { z: 0, edge: 0.04, thick: 0.05, fine: 14 }), cut(circle(0, -0.01, 0.18, 0.21), "#2a0d14", { z: 0.07, edge: 0, thick: 0.02, fine: 14 }), cut("M -.13 .13 Q 0 .23 .13 .13 L .12 .08 Q 0 .13 -.12 .08 Z", "white", { z: 0.09, edge: 0, thick: 0.01, fine: 6 }), cut(circle(0, -0.13, 0.1, 0.06), "#b33a3a", { z: 0.09, edge: 0, thick: 0.01, fine: 8 })], mouth, herPaper);
   mouth.position.set(-0.55, 7.78, 0.52);
   head.add(mouth);
   const neckAt = [0.15, 7.6];
@@ -124,7 +135,18 @@ export function createAmara() {
   head.position.set(neckAt[0], neckAt[1], 0);
   whole.add(head);
 
-  mesh(arm(0.72, false), front);
+  mesh(arm(0.72, false), front, herPaper);
+  // Her phone, in the hand she holds up. What she sings goes out from here.
+  const phone = new THREE.Group();
+  mesh([
+    cut("M -.36 -.62 L .36 -.62 Q .44 -.62 .44 -.54 L .44 .54 Q .44 .62 .36 .62 L -.36 .62 Q -.44 .62 -.44 .54 L -.44 -.54 Q -.44 -.62 -.36 -.62 Z", "night", { z: 0, thick: 0.08, edge: 0.025, fine: 4 }),
+    cut(box(-0.35, -0.5, 0.35, 0.5), "#ffe0a0", { z: 0.05, thick: 0.02, edge: 0, shines: 1, shade: () => 1.3 }),
+    cut(circle(-0.08, -0.17, 0.12, 0.09), "ember", { z: 0.07, thick: 0.01, edge: 0, fine: 6, shines: 0.6 }),
+    cut("M -.02 -.16 L -.02 .22 L .2 .13 L .2 .03 L .05 .09 L .05 -.16 Z", "ember", { z: 0.07, thick: 0.01, edge: 0, fine: 1, shines: 0.6 }),
+  ], phone, herPaper);
+  phone.position.set(-3.3, 1.98, 1.0);
+  phone.rotation.z = 0.32;
+  front.add(phone);
   front.position.set(-0.55, 6.7, 0);
   whole.add(front);
   whole.traverse((one) => ((one.frustumCulled = false), (one.renderOrder = -20)));
@@ -150,7 +172,11 @@ export function createAmara() {
   scene.add(rock);
 
   return {
-    whole, rock,
+    whole, rock, seen,
+    /** Where her phone is in the world. */
+    phone(to = new THREE.Vector3()) {
+      return phone.getWorldPosition(to);
+    },
     /** Where her mouth is in the world. */
     mouth(to = new THREE.Vector3()) {
       return mouth.getWorldPosition(to);

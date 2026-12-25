@@ -30,13 +30,15 @@ export function aim(time) {
   space.eye.value.copy(camera.position);
   bend(far, space.heavy.value);
 }
-export function drawSpace() {
+/** `before` is drawn over the space while it is still light: the people in front of it. */
+export function drawSpace(before = () => {}) {
   const e = camera.matrixWorld.elements;
   hole.turn.value.set(e[0], e[4], -e[8], e[1], e[5], -e[9], e[2], e[6], -e[10]);
   const t = Math.tan((camera.fov * Math.PI) / 360);
   hole.open.value.set(t * camera.aspect, t);
   pass(holeMaterial, light);
   renderer.render(scene, camera);
+  before();
   develop();
   renderer.setRenderTarget(null);
   renderer.render(cards, camera);
@@ -53,15 +55,5 @@ export function onPage(p) {
   const away = p.distanceTo(camera.position);
   v.copy(apparent(p)).multiplyScalar(away).add(camera.position).project(camera);
   return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - v.y * 0.5) * innerHeight, size: (camera.projectionMatrix.elements[5] * innerHeight) / 2 / away, isAhead: v.z < 1 };
-}
-const ray = new THREE.Raycaster();
-/** Where the page is touched, on the plane of the disk. */
-export function onPlane(x, y, out = new THREE.Vector3()) {
-  ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera);
-  const { origin, direction } = ray.ray;
-  let far = -origin.y / direction.y;
-  if (!(far > 0) || far > 60) far = 60;
-  out.copy(origin).addScaledVector(direction, far).setY(0);
-  return out.clampLength(1.4, 17);
 }
 export { hole, space, swarm };

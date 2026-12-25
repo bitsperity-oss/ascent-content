@@ -13,7 +13,7 @@ const grind = sound.bed({ frequency: 60, q: 2.2, wet: 0.2 });
 let hole = 0; // for a moment after a blow the river holds its breath
 let next = 1;
 export const voice = {
-  river: 1, // as in the rule: 1, one half, one quarter
+  river: 0, // as in the rule: 1, one half, one quarter
   forest: 0,
   silence: 0,
   rush: 0,
@@ -56,9 +56,6 @@ export const voice = {
   /** The last of what has been cut off comes down. */
   lands(n) {
     sound.air({ from: 210, to: 60, seconds: 2.4, loud: 0.75 * 0.6 ** (n - 1), attack: 0.05, type: "lowpass", wet: 0.8 });
-  },
-  touch(x) {
-    sound.note("glass", SCALE[11 + Math.floor(Math.random() * 6)], { loud: 0.07, pan: x, wet: 0.9 });
   },
   pearl(i, loud) {
     sound.note("glass", SCALE[19 - (i % 9)], { loud: 0.11 * loud, pan: ((i * 0.37) % 1) - 0.5, wet: 1.1 });

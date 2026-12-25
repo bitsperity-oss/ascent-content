@@ -1,7 +1,7 @@
 // The day comes into the valley. The valley itself was made for the night, so here it gets what the sun asks for: shadows that really fall from houses,
 // trees and people, light that comes down the slopes, walls that catch the glow of the ground, doors, tiles, dew, clear water.
 import { clamp, mix, smooth } from "../../shared/together/film.js";
-import { heightAt, THREE, world } from "../../shared/together/valley.js";
+import { THREE, world } from "../../shared/together/valley.js";
 
 // Colours by the hour of this morning. Between two rows it is mixed.
 const TONES = [
@@ -28,14 +28,18 @@ const own = {
   day: { value: 0 },
   glassy: { value: 0 },
   sunWide: { value: 0.99994 },
-  stoneAt: { value: new THREE.Vector4(0, 0, 0, 0) },
+  /** Which part of the valley stands in the morning light already, seen from the hill: left, right, middle, and whether that counts at all. */
+  parts: { value: new THREE.Vector4(0, 0, 0, 0) },
   clear: { value: 0 },
   snowAt: { value: new THREE.Vector3(560, -1300, 210) },
   detail: { value: 1 },
 };
 export const light = own;
 
-const HEAD = `uniform sampler2D casts; uniform mat4 castIn; uniform float castOn, castDot, castBias, reach, alp, day, glassy, sunWide, clear, detail; uniform vec4 stoneAt; uniform vec3 snowAt;
+const PART = `/** Left, right and middle of the valley as the eye on the hill sees them. */
+float woken(vec3 p){ float b = (p.x - 14.) / max(560. - p.z, 60.) + .015 * sin(p.z * .02 + p.x * .013); float l = 1. - smoothstep(-.17, -.05, b), r = smoothstep(.0, .12, b); return clamp(dot(parts.xyz, vec3(l, r, max(0., 1. - l - r))), 0., 1.); }`;
+const HEAD = `uniform sampler2D casts; uniform mat4 castIn; uniform float castOn, castDot, castBias, reach, alp, day, glassy, sunWide, clear, detail; uniform vec4 parts; uniform vec3 snowAt;
+${PART}
 float underSun(vec3 p){
   vec3 q = (castIn * vec4(p, 1.)).xyz * .5 + .5; vec2 e = abs(q.xy - .5) * 2.; float in_ = smoothstep(1., .92, max(e.x, e.y)) * step(q.z, 1.);
   if (in_ <= 0.) return 1.;
@@ -54,7 +58,7 @@ const SUNNY = /float sunny\(vec3 p\)\{[\s\S]*?\n\}/;
 const all = [
   { must: "sunny", from: SUNNY, to: `${HEAD}float sunny(vec3 p){
   if (sunIs.x < .001) return 0.;
-  float s = smoothstep(-6., 5., p.y + reach - texture2D(shadow, onMap(p)).r);
+  float s = smoothstep(-6., 5., p.y + reach - texture2D(shadow, onMap(p)).r); if (parts.w > .001) s *= mix(1., woken(p), parts.w);
   return castOn < .5 || s < .01 ? s : s * underSun(p);
 }` },
   // Light that comes back from the ground and from the bright mist: walls in the shade are never grey in the morning.
@@ -83,7 +87,7 @@ const PARTS = {
         glass *= .62 + .75 * smoothstep(.3, .7, seam); c = mix(c, glass * (.35 + skyUp.b * 2.2) + c * .13, peak * glassy); }` },
   ],
   houses: [
-    { must: "windows go out", from: "float on = room.y * step(", to: "float on = room.y * (1. - day * .97) * step(" },
+    { must: "windows go out", from: "float on = room.y * step(", to: "float on = room.y * (1. - max(day, parts.w * woken(at)) * .97) * step(" },
     { must: "doors", from: "vec3 c = k * lit(at, n, open);", to: `
       float nearBy = smoothstep(170., 60., distance(at, cameraPosition));
       if (kind < .2 && room.w < .5) {
@@ -98,6 +102,8 @@ const PARTS = {
       if (kind < .2) open *= mix(.62, 1., smoothstep(-.1, 1.1, it.w - it.y));
       vec3 c = k * lit(at, n, open);` },
   ],
+  // The lamps of the night go out where the morning has come.
+  lights: [{ must: "lamps go out", from: "hue = vec4(warm, l.w *", to: "hue = vec4(warm, (1. - parts.w * woken(at) * .9) * l.w *" }],
   trees: [{ must: "needles", from: "* vec3(.08, .07, .02) * leaf.y;", to: "* vec3(.17, .13, .035) * leaf.y;" }],
   sea: [
     { must: "clear water", from: "vec3 c = deep * (1. - f) + r * f;", to: `
@@ -106,10 +112,6 @@ const PARTS = {
         float bed = -texture2D(heights, onMap(at)).r; vec3 down = refract(-to, normalize(vec3(n.x * .35, 1., n.z * .35)), .75); float deep_ = clamp(bed, .03, 9.); float way = deep_ / max(-down.y, .25); vec3 b = at + down * way;
         vec3 floor_ = vec3(.50, .42, .27) * (.72 + .5 * texture2D(noise, b.xz * .11).g) * (.9 + .2 * texture2D(noise, b.xz * .9).r); float ripple = sin((b.x + texture2D(noise, b.xz * .05).r * 9.) * 1.6 + b.z * .7); floor_ *= .93 + .07 * ripple;
         floor_ = mix(floor_, vec3(.05, .10, .07), smoothstep(.62, .72, texture2D(noise, b.xz * .017 + .4).b) * .75);
-        if (stoneAt.w > 0.) { vec2 s = b.xz - stoneAt.xy; float a = .5; s = vec2(cos(a) * s.x + sin(a) * s.y, (cos(a) * s.y - sin(a) * s.x) * 1.10); float r_ = length(s) * (1. + .05 * sin(atan(s.y, s.x) * 3. + 1.) + .03 * sin(atan(s.y, s.x) * 7.)); vec2 sh = s - vec2(-.5, .55); float rs = length(sh);
-          floor_ *= 1. - .55 * smoothstep(stoneAt.z * 1.12, stoneAt.z * .92, rs) * smoothstep(stoneAt.z * .2, stoneAt.z * .42, rs);
-          float in_ = smoothstep(stoneAt.z, stoneAt.z - .07, r_) * smoothstep(stoneAt.z * .235, stoneAt.z * .235 + .07, r_); vec3 stone = mix(vec3(.36, .36, .29), vec3(.80, .74, .60), texture2D(noise, s * .22).g) * (.75 + .45 * texture2D(noise, s * .9).b); stone = mix(stone, vec3(.30, .26, .28), smoothstep(.62, .8, texture2D(noise, s * .16 + .3).r) * .5);
-          float bevel = 1.7 * smoothstep(stoneAt.z - .8, stoneAt.z, r_) - smoothstep(stoneAt.z * .235 + .45, stoneAt.z * .235, r_); stone *= 1. + .55 * dot(normalize(s + 1e-4), vec2(-.4, -.9)) * bevel * -1.; floor_ = mix(floor_, stone * 1.7, in_); way *= 1. - .55 * in_; deep_ *= 1. - .55 * in_; }
         float net = min(texture2D(noise, b.xz * .23 + time * vec2(.021, .013)).r + texture2D(noise, b.xz * .19 - time * vec2(.017, .022)).g, 1.6); net = pow(1. - abs(net - 1.) * 1.0, 9.);
         vec3 below = floor_ * (skyUp * 1.35 + sunIs * sunny(at) * (.18 + .62 * net) * (.25 + sunTo.y)); vec3 through = exp(-(way + deep_) * vec3(.21, .045, .042));
         deep = mix(deep, below * through + deep * 1.25 * (1. - through), clear); f = mix(f, .02 + .98 * pow(1. - graze, 4.) * .82, clear * smoothstep(9., 2., bed));
@@ -148,6 +150,14 @@ export function makeDay(valley, others = {}) {
   change(parts.houses.material, PARTS.houses, true);
   change(parts.trees.material, PARTS.trees, true);
   change(parts.sea.material, PARTS.sea, true);
+  {
+    const { material } = parts.lights;
+    change(material);
+    const [{ must, from, to }] = PARTS.lights;
+    if (!material.vertexShader.includes(from) || !material.vertexShader.includes("woken(")) missing.push(must);
+    material.vertexShader = material.vertexShader.replace(from, () => to);
+    material.needsUpdate = true;
+  }
   const dome = scene.children.find((one) => one.material?.fragmentShader?.includes("galaxy(vec3"));
   change(dome.material, PARTS.sky, true);
   for (const one of others.meadow?.children ?? []) change(one.material, one.material.fragmentShader.includes("Light from behind shines") ? PARTS.meadow : [], true);

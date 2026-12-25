@@ -1,20 +1,41 @@
 {
   "name": "pencil",
-  "title": { "en": "Nobody Can Make This", "de": "Das kann niemand" },
+  "title": {
+    "en": "Who Planned This?",
+    "de": "Wer hat das geplant?"
+  },
   "summary": {
-    "en": "Pull an ordinary pencil apart. Then pull at what comes out. It doesn’t stop.",
-    "de": "Zieh einen ganz normalen Bleistift auseinander. Dann zieh an dem, was herauskommt. Es hört nicht auf."
+    "en": "A pencil costs next to nothing, and thousands of strangers made it. Who told them all what to do? The search for the boss of a pencil.",
+    "de": "Ein Bleistift kostet fast nichts, und Tausende Fremde haben ihn gemacht. Wer hat ihnen allen gesagt, was zu tun ist? Die Suche nach dem Chef eines Bleistifts."
   },
   "description": {
-    "en": "A yellow pencil lies on a sheet of paper. You could probably make one yourself.\n\nPull it apart and see. Out of the wood comes a tree and a lorry, out of the lorry a driver, out of the driver a cup of coffee. Every thread you pull ends at somebody who got up this morning to do their work, and every one of them needs others again. Somewhere in there is an empty chair, and a mine that you can close.\n\nIn the end you get the pencil back, and you can draw with it.\n\nIf you do nothing, the film pulls by itself. Best with sound.",
-    "de": "Auf einem Blatt Papier liegt ein gelber Bleistift. So einen könntest du wahrscheinlich selbst machen.\n\nZieh ihn auseinander und schau nach. Aus dem Holz kommen ein Baum und ein Laster, aus dem Laster ein Fahrer, aus ihm eine Tasse Kaffee. Jeder Faden, an dem du ziehst, endet bei jemandem, der heute Morgen aufgestanden und arbeiten gegangen ist, und alle brauchen wieder andere. Irgendwo dazwischen stehen ein leerer Stuhl und eine Mine, die du schließen kannst.\n\nAm Ende bekommst du den Bleistift zurück und kannst mit ihm zeichnen.\n\nWenn du nichts tust, zieht der Film von allein. Am besten mit Ton."
+    "en": "An ordinary yellow pencil comes apart, and behind every part stands somebody: a lumberjack, a graphite miner, a glue maker, and the one who grew the coffee for the crew of a ship. Most of them have never met. So somebody must have planned it all, or not?\n\nThe film looks for that person, and then shows in one small case how strangers manage to work together. A graphite mine closes, and you watch what happens to the price, to somebody who makes pencils and to somebody on the other side of the world.\n\nFor everybody who has never thought about where a price comes from or what it is good for. You need to know nothing before. Two minutes, with a narrator, best with sound. There is one thing to tap, and if you only want to watch, the film does it for you.",
+    "de": "Ein ganz normaler gelber Bleistift geht auseinander, und hinter jedem Teil steht jemand: ein Holzfäller, ein Graphitkumpel, eine Leimkocherin und die Bäuerin, von der der Kaffee für eine Schiffsmannschaft kommt. Die meisten sind sich nie begegnet. Also muss das doch jemand geplant haben, oder?\n\nDer Film sucht nach dieser Person und zeigt dann an einem kleinen Fall, wie Fremde es schaffen, zusammenzuarbeiten. Eine Graphitmine macht zu, und du siehst, was mit dem Preis geschieht, mit einer Frau, die Bleistifte macht, und mit jemandem am anderen Ende der Welt.\n\nFür alle, die sich noch nie gefragt haben, woher ein Preis kommt und wozu er gut ist. Du musst nichts vorher wissen. Zwei Minuten mit Erzählerin, am besten mit Ton. Einmal darfst du tippen, und wenn du nur zuschauen willst, macht der Film das selbst."
   },
   "kind": "film",
-  "place": ["Economics", "Division of labour"],
-  "tags": ["pencil", "economics", "prices", "cooperation", "trade", "drawing", "hayek", "three.js"],
-  "languages": ["en", "de"],
+  "place": [
+    "Economics",
+    "Division of labour"
+  ],
+  "tags": [
+    "pencil",
+    "economics",
+    "prices",
+    "cooperation",
+    "trade",
+    "division of labour",
+    "hayek",
+    "i pencil"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
   "minutes": 3,
-  "devices": ["phone", "desktop"],
+  "devices": [
+    "phone",
+    "desktop"
+  ],
   "license": "MIT AND CC-BY-SA-4.0"
 }

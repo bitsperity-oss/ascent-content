@@ -1,15 +1,71 @@
-:root { color-scheme: light; --line: #2c2620; --line-glow: 0 0 26px rgb(240 228 204 / .95), 0 0 8px rgb(240 228 204 / .8); }
+:root { color-scheme: light; --line: #2c2620; --line-glow: 0 0 18px rgb(240 228 204 / .95), 0 0 6px rgb(240 228 204 / .8); --behind: rgb(238 227 203 / .88); }
 body { background: #e9dfca; }
-#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
-#stage.holds { cursor: grabbing; }
-#stage.draws { cursor: none; }
-#together-line { font-weight: 460; }
-/* A breath of paper behind the words, so that they can be read over a crowd. */
-#together-line::before { content: ""; position: absolute; z-index: -1; inset: -.9em 50% -.9em 50%; margin: 0 -9.5em; background: radial-gradient(closest-side, rgb(239 229 206 / .9), rgb(239 229 206 / .62) 55%, transparent); }
-body.dark { --line: var(--light); }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#together-line { font-weight: 480; }
+#together-line.told { transition: opacity .9s, translate 1.3s cubic-bezier(.2, .7, .2, 1), color .8s; }
+#together-steps { padding: 7px 18px 7px 10px; color: #2c2620; background: rgb(250 242 224 / .82); border-radius: 26px; box-shadow: 0 1px 8px rgb(70 48 20 / .18); }
+#together-steps li { opacity: .62; text-shadow: none; }
+#together-steps li[aria-current]::before { background: #e8a41c; border-color: #e8a41c; color: #2c2620; }
 #together-end, #together-truth { color: var(--light); }
 
-/* A name for every thing that can be taken, for the keyboard and for screen readers. The eye sees only the focus. */
-#hands { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 10; }
-#hands button { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; font-size: 0; color: transparent; }
-#hands button:focus-visible { outline: 3px solid #a86a12; outline-offset: 2px; }
+/* In the evening of the picture the words are light. */
+body.evening { --line: #fbf0d9; --line-glow: 0 0 18px rgb(28 22 18 / .9), 0 0 6px rgb(28 22 18 / .8); --behind: rgb(36 29 24 / .8); }
+
+/* What a thing in the picture is: a paper label with a hole, as on evidence. */
+.tag {
+  position: fixed;
+  z-index: 10;
+  left: 0;
+  top: 0;
+  width: max-content;
+  margin: 0;
+  pointer-events: none;
+}
+.tag span {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  margin: 9px 0;
+  padding: .32em .85em .42em 1.75em;
+  color: #2c2620;
+  background: radial-gradient(circle at .88em 50%, #8d7a5c .2em, #d8c49a .23em .34em, transparent .37em), linear-gradient(174deg, #fffaec, #f6e8c9);
+  clip-path: polygon(.62em 0, 100% 0, 100% 100%, .62em 100%, 0 calc(100% - .62em), 0 .62em);
+  font-size: clamp(16px, 1.45vw, 21px);
+  line-height: 1.2;
+  white-space: nowrap;
+  rotate: var(--lean);
+  opacity: 0;
+  scale: .7;
+  transform-origin: 50% 0;
+  transition: opacity .3s, scale .45s cubic-bezier(.3, 1.6, .5, 1), color .3s;
+}
+.tag { filter: drop-shadow(0 1px 1px rgb(60 40 16 / .4)) drop-shadow(0 5px 9px rgb(60 40 16 / .28)); }
+.tag.up span { transform-origin: 50% 100%; }
+.tag.shown span { opacity: 1; scale: 1; }
+.tag b { font-weight: 580; }
+.tag small { font-size: .9em; color: #6b5638; }
+.tag.file b, .tag.file small { font-size: 1em; font-weight: 520; color: #2c2620; }
+.tag.file small:last-child { font-weight: 680; color: #a3360f; }
+.tag.ask span { font-size: clamp(20px, 1.9vw, 27px); }
+.tag.news small { font-weight: 620; color: #a3360f; }
+.tag.no b { color: #a3360f; }
+
+/* The mine that can be closed. The button lies over the mine and carries its label. */
+#mine { position: fixed; z-index: 11; left: 0; top: 0; padding: 0; border-radius: 22px; opacity: 0; transition: opacity .4s; }
+#mine.shown { opacity: 1; }
+#mine .tag { position: absolute; left: 50%; top: 100%; translate: -50% -14px; }
+#mine .tag span { opacity: 1; scale: 1; }
+#mine .tag small { justify-self: start; margin-top: 5px; padding: .3em .85em .36em; font-size: 1em; font-weight: 620; color: #2c2620; background: #f2b330; border-radius: 1.2em; }
+#mine::before, #mine::after { content: ""; position: absolute; left: 50%; top: 52%; width: 130px; height: 130px; margin: -65px 0 0 -65px; box-sizing: border-box; border: 4px solid #f2b330; border-radius: 50%; animation: here 1.7s infinite ease-out; }
+#mine::after { animation-delay: .85s; }
+#mine:hover .tag small { background: #ffcb58; }
+#mine:focus-visible { outline: 3px solid #f2b330; outline-offset: 2px; }
+@keyframes here { from { scale: .4; opacity: 1; } to { scale: 1.35; opacity: 0; } }
+
+@media (max-width: 480px) { .tag span { font-size: 15.5px; } .tag.ask span { font-size: 20px; } }
+@media (max-height: 480px) {
+  #together-line.told { bottom: 14px; font-size: 20px; padding: 0 34px; }
+  #together-steps { top: 8px; font-size: 13.5px; }
+  .tag span { font-size: 14.5px; margin: 5px 0; }
+}
+@media (prefers-reduced-motion: reduce) { #mine::before { animation: none; } #mine::after { display: none; } .tag span { scale: 1; transition: opacity .4s; } }

@@ -1,18 +1,21 @@
-// Silence Her. She sings, and somebody wants quiet: that is you. The more you try, the more it is a song.
-import { renderer } from "./paper/stage.js";
+// Silence Her. One house that holds all of somebody's words, and it goes dark. Then many windows, and the one who watches may try to make her quiet.
+import { sound } from "../../shared/together/sound.js";
 import { createWords } from "../../shared/together/words.js";
 import { clamp, createFilm, follow, isCalm, mix, outBack, smooth, smoother } from "../../shared/together/film.js";
-import { sound } from "../../shared/together/sound.js";
-import { home, opening } from "../../shared/together/star.js";
+import { opening } from "../../shared/together/star.js";
+import { createTeller } from "../../shared/together/tell.js";
 import { createAmara, createChild, PANE } from "./paper/amara.js";
+import { createCompany } from "./paper/company.js";
 import { createBirds, createHouses, createPeople } from "./paper/houses.js";
-import { camera, canvas, createGlow, dim, draw, resize as fit, RINGS, spill, THREE, world } from "./paper/stage.js";
+import { createSheets } from "./paper/sheets.js";
+import { camera, canvas, createGlow, dim, draw, renderer, resize as fit, RINGS, spill, THREE, world } from "./paper/stage.js";
 import { createSky, createValley, EARLY, lower, ridge, ROWS, rowZ } from "./paper/valley.js";
 import { spoken } from "./lines.js";
-import { createMusic, EIGHTH, ROUND, TUTTI_SECONDS, VOICES } from "./song/music.js";
+import { createMusic, EIGHTH, TUTTI_SECONDS, VOICES } from "./song/music.js";
+import times from "./voice.json";
 
 const Z = 26; // how far the camera stands from the front row
-const FAR = 66; // and at the end
+const FAR = 66; // and at the great moment
 /** Where the early houses stand: row, place from -1 to 1 across the picture, voices. */
 const WIDE = [
   [0, -0.8, "bass walk"], [0, -0.14, "bass oh"], [0, 0.17, "tenor la"], [0, 0.52, "tenor oo"], [0, 0.83, "bass oh"],
@@ -26,21 +29,25 @@ const TALL = [
   [2, -0.68, "alto oo"], [2, -0.16, "alto answer"], [2, 0.36, "alto la"], [2, 0.84, "skip"],
   [3, -0.85, "soprano oo"], [3, -0.5, "soprano answer"], [3, -0.17, "descant"],
 ].map(([row, at, voice]) => ({ row, at, voice }));
+/** The relays she uses in the three steps: `no` is the one that refuses, `other` where its listeners go. */
+const FEW = { wide: { all: [18, 8, 9, 10], no: 8, other: 9 }, tall: { all: [6, 3, 4, 9], no: 3, other: 4 } };
 
 const valley = createValley((row, x, isLow) => row !== ROWS - 1 && (row !== 0 || ((!isLow || Math.abs(x) > 5) && Math.abs(x + 4.05) > 1.5 && Math.abs(x + 1.75) > 1.25)));
 const sky = createSky();
 const amara = createAmara();
 const child = createChild();
+const company = createCompany();
 const town = createHouses(760);
 const crowd = createPeople(96);
 const { people } = crowd;
+const paperSong = createSheets(110);
 const birds = createBirds(isCalm ? 14 : 64);
-const glow = createGlow(170);
+const glow = createGlow(240);
 const music = createMusic();
 
-const place = { isTall: false, y: [], half: 8, stage: new THREE.Vector3(), child: new THREE.Vector3(), scale: 1 };
+const place = { isTall: false, y: [], half: 8, stage: new THREE.Vector3(), scale: 1, seats: [], company: { x: 0, y: 0, z: -2.5, size: 1 } };
 const state = {
-  act: "open", song: 1, songTo: 1, night: 0, nightTo: 0, sky: 1, skyTo: 1, taps: 0, shut: 0, carried: 0, learn: 0.6, isChildAwake: 0, childOpen: 0, childTo: 0, isChildShut: false, isLed: false, isShot: false, rows: 0, calm: 0,
+  act: "company", song: 1, songTo: 1, night: 0, nightTo: 0, sky: 1, skyTo: 1, her: 1, herTo: 1, firm: 1, firmTo: 1, sunk: 0, taps: 0, shut: 0, childOpen: 0, isPlay: false, isLed: false, sends: "", rows: 0,
 };
 const eye = { x: 0, y: 0, z: Z, focus: -5, room: 40 };
 const look = { x: 0, y: 0 };
@@ -48,13 +55,15 @@ const hand = { x: 0, y: 0 };
 const early = [];
 const buttons = [];
 let later = [];
+/** The house in front with the neighbour in it. It opens and shuts like all the others. */
+const near = { isNear: true, row: 0, x: 0, y: 0, z: 0, size: 1, isOpen: false, light: 0, hit: 0, show: 0, showTo: 0 };
 
 // ---------------------------------------------------------------------------------------------------------------- places
 
 const ground = (row, x) => place.y[row] + ridge(row, x);
 function build() {
   const slots = place.isTall ? TALL : WIDE;
-  slots.forEach((slot, i) => early.push(town.add({ ...slot, slot: i, kind: [0, 1, 2, 0, 1][(i * 7 + slot.row) % 5], isEarly: true, size: place.isTall ? 1.12 : 1 })));
+  slots.forEach((slot, i) => early.push(town.add({ ...slot, slot: i, kind: [0, 1, 2, 0, 1][(i * 7 + slot.row) % 5], isEarly: true, show: 0, showTo: 0, size: place.isTall ? 1.12 : 1 })));
   // All the houses beyond the edge of the picture and in the rows that are still to come.
   const random = ((seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647))(4711);
   const slope = Math.tan((camera.fov * Math.PI) / 360);
@@ -65,7 +74,7 @@ function build() {
     for (const isLow of [false, true]) for (const side of [-1, 1]) {
       for (let x = from + (isLow ? 0.9 : 0); x < wide; x += (isLow ? 2.6 : 1.25) + random() ** 2 * (isLow ? 4 : 2.6)) {
         if (row === 3 && side > 0 && x < 17) continue; // the cliff
-        later.push(town.add({ row, isLow, x: side * x + (row >= EARLY ? 0.4 : 0), size: 0.86 + random() * 0.3, voice: undefined }));
+        later.push(town.add({ row, isLow, x: side * x + (row >= EARLY ? 0.4 : 0), size: 0.86 + random() * 0.3, voice: undefined, show: row < EARLY ? 0 : 1, showTo: row < EARLY ? 0 : 1 }));
       }
     }
   }
@@ -78,21 +87,32 @@ function layout() {
   const high = slope * Z;
   const early_ = place.isTall ? [-0.6, -0.375, -0.175, 0.02] : [-0.74, -0.46, -0.21, 0.02];
   place.y = early_.map((v) => v * high);
-  place.eyeY = place.isTall ? 4.2 : 1.6;
+  place.eyeY = place.isTall ? 0.4 : 0.1;
   for (let row = EARLY; row < ROWS; row++) {
     const j = row - EARLY + 1;
     // The last one stays dark and empty: it closes the picture below, and the words stand on it.
-    const v = row === ROWS - 1 ? (place.isTall ? -0.67 : -0.68) : place.isTall ? -0.36 - 0.06 * j : -0.41 - 0.054 * j;
+    const v = row === ROWS - 1 ? (place.isTall ? -0.52 : -0.57) : place.isTall ? -0.24 - 0.05 * j : -0.3 - 0.05 * j;
     place.y[row] = place.eyeY + v * slope * (FAR - rowZ(row));
   }
   place.scale = place.isTall ? 0.215 : 0.225;
   place.stage.set(place.isTall ? place.half * 0.36 : place.half * 0.42, place.isTall ? high * 0.27 : high * 0.2, -7.4);
-  const cx = place.isTall ? -place.half * 0.52 : -4.05;
-  place.child.set(cx, ground(0, cx) - 0.12, 0.05);
+  near.x = place.isTall ? -place.half * 0.52 : -4.05;
+  near.base = ground(0, near.x) - 0.12;
   for (const house of early) {
     house.z = rowZ(house.row) - 0.2;
     house.x = house.at * place.half * ((Z - house.z) / Z);
   }
+  // Where one can stand in front of the neighbour's window: beside the house, and in a second line below it.
+  place.seats = [];
+  for (const deep of [0, 1, 2]) for (let k = 0; k < 14; k++) for (const side of [1, -1]) {
+    const x = near.x + side * ((deep ? 0.28 : 1.22) + k * 0.46 + deep * 0.12);
+    if (Math.abs(x) < place.half * 0.93) place.seats.push({ x, deep, far: Math.abs(x - near.x) + deep * 1.3 });
+  }
+  place.seats.sort((a, b) => a.far - b.far);
+  const { company: firm } = place;
+  firm.size = place.isTall ? 0.92 : 0.93;
+  firm.x = place.isTall ? -place.half * 0.3 : -place.half * 0.33;
+  firm.y = place.y[1] + lower(1, firm.x, 2.05) + 1.1 * firm.size;
   valley.peaks.forEach((peak, i) => (peak.position.y = high * (place.isTall ? 0.13 : 0.1) + i * 0.5));
 }
 /** A point of the world on the screen, and how many pixels one unit is there. */
@@ -101,6 +121,53 @@ function onScreen(x, y, z) {
   seen.set(x, y, z).project(camera);
   const unit = film.H / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.max(0.1, camera.position.z - z));
   return { x: (seen.x * 0.5 + 0.5) * film.W, y: (0.5 - seen.y * 0.5) * film.H, unit };
+}
+/** The middle of a window, and the top of the roof. */
+const pane = (house) => (house.isNear ? { x: house.x, y: house.y + PANE.y * house.size, z: 0.25 } : { x: house.x, y: house.y + 0.56 * house.size, z: house.z + 0.3 });
+const roof = (house) => ({ x: house.x, y: house.y + (house.isNear ? 2.5 : [1.6, 1.9, 1.45][house.kind % 3]) * house.size, z: house.z });
+/** The sheet that somebody holds. */
+const inHand = (one) => ({ x: one.x - one.face * 0.26 * one.size, y: one.y + 0.56 * one.size, z: one.z + 0.25 });
+const herPhone = () => {
+  const { x, y, z } = amara.phone(new THREE.Vector3());
+  return { x, y, z: z + 0.2 };
+};
+
+// ---------------------------------------------------------------------------------------------------------------- what stands in the picture
+
+/** Words that belong to a thing: `put` says where in the world, `key` which words, read again when the language changes. */
+const tags = [];
+function tag(put, key, { kind = "", lean = -1.2, up = 0, aside = 0 } = {}) {
+  const box = Object.assign(document.createElement("p"), { className: `tag ${kind}` });
+  box.append(document.createElement("span"));
+  box.style.setProperty("--lean", `${lean}deg`);
+  document.body.append(box);
+  const one = { box, put, key, up, aside };
+  tags.push(one);
+  box.firstChild.textContent = words.of(key);
+  layTags();
+  requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("shown")));
+  return one;
+}
+function retag(one, key, kind = "") {
+  one.key = key;
+  one.box.className = `tag shown ${kind}`;
+  one.box.firstChild.textContent = words.of(key);
+}
+function quiet(...some) {
+  for (const one of some) {
+    if (!one || one.isGone) continue;
+    one.isGone = true;
+    one.box.classList.remove("shown");
+    void film.wait(0.6).then(() => (one.box.remove(), tags.splice(tags.indexOf(one), 1)));
+  }
+}
+function layTags() {
+  for (const { box, put, up, aside } of tags) {
+    const at = put();
+    const p = onScreen(at.x, at.y, at.z);
+    const half = box.offsetWidth / 2 + 10;
+    box.style.transform = `translate(${clamp(p.x + aside, half, Math.max(half, film.W - half))}px, ${Math.max(box.offsetHeight + 6, p.y - up)}px) translate(-50%, -100%)`;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------- voices
@@ -115,9 +182,9 @@ function mixVoices(seconds) {
     const from = now[name] ?? [];
     music.voice(name, from.length ? (from.length > 1 ? 1.2 : 1) : 0, { pan: from.length ? from.reduce((sum, one) => sum + one.at, 0) / from.length : undefined, seconds });
   }
-  const many = lit().length;
-  music.voice("tune", many ? 0.72 + 0.28 * clamp(many / 7) : 0, { pan: place.isTall ? 0.12 : 0.22, seconds: many ? 0.2 : 0.06 });
-  music.near(clamp(0.35 + many / 8));
+  // As long as one window is open she is heard, and as clearly as before.
+  music.voice("tune", 0.95, { pan: place.isTall ? 0.12 : 0.22, seconds: 0.2 });
+  music.near(1);
 }
 /** For the great moments: everybody by name. */
 function lead(loud, seconds = 0.6) {
@@ -125,7 +192,7 @@ function lead(loud, seconds = 0.6) {
   for (const { name } of VOICES) music.voice(name, loud[name] ?? loud.rest ?? 0, { seconds });
 }
 
-// ---------------------------------------------------------------------------------------------------------------- houses and people
+// ---------------------------------------------------------------------------------------------------------------- windows
 
 const rings = Array.from({ length: RINGS }, () => ({ x: 0, y: 0, r: 0, strong: 0, speed: 7, far: 14, age: 99 }));
 function ring(x, y, strong, { speed = 7, far = 15, isHand = false } = {}) {
@@ -134,89 +201,192 @@ function ring(x, y, strong, { speed = 7, far = 15, isHand = false } = {}) {
   Object.assign(one, { x, y, r: 0.05, strong, speed, far, age: 0 });
 }
 function open(house, { seconds = 0.5, late = 0, light = 1 } = {}) {
+  house.lightTo = light;
   if (house.isOpen) return;
   house.isOpen = true;
   house.isMeant = false;
-  house.since = film.time + late;
-  Object.assign(house, { from: house.open, to: 1, t: -late, seconds, lightTo: light });
+  if (house.isNear) return;
+  Object.assign(house, { from: house.open, to: 1, t: -late, seconds });
   if (house.isEarly) mixVoices(0.12);
 }
 function shut(house, seconds = 0.13) {
   if (!house.isOpen) return;
   house.isOpen = false;
-  Object.assign(house, { from: house.open, to: 0, t: 0, seconds, lightTo: 0 });
+  house.lightTo = 0;
+  if (house.isNear) return;
+  Object.assign(house, { from: house.open, to: 0, t: 0, seconds });
   if (house.isEarly) mixVoices(0.05);
-}
-const free = () => people.find((one) => one.is === "away");
-/** Somebody comes to listen under a window. */
-function listen(house, side = Math.random() > 0.5 ? 1 : -1) {
-  const one = free();
-  if (!one) return undefined;
-  const x = house.x + side * (0.72 + Math.random() * 0.2) * house.size;
-  Object.assign(one, { is: "listens", tone: 1, house, row: house.row, x, dx: x, face: side, walk: 0, carries: 0, size: 0, full: (0.6 + Math.random() * 0.14) * (place.isTall ? 1.1 : 1), arc: 0 });
-  return one;
-}
-/** They have the song now. They carry it to a house that is dark. */
-function carry(one, house, then) {
-  house.isMeant = true;
-  Object.assign(one, { is: "carries", house, from: { x: one.x, row: one.row }, k: 0, then, wants: 1 });
-  const way = Math.abs(house.x - one.x) + Math.abs(house.row - one.row) * 1.6;
-  one.lasts = clamp(way / 4.2, 0.7, 2);
 }
 const strikeLight = (house) => {
   open(house);
   house.hit = 0.6;
-  ring(house.x, house.y + 0.56, 0.5, { speed: 4, far: 2.4, isHand: true });
+  const at = pane(house);
+  ring(at.x, at.y, 0.5, { speed: 4, far: 2.4, isHand: true });
 };
-function sendOn(house) {
-  if (state.isShot) return;
-  const listeners = people.filter((one) => one.is === "listens" && one.house === house);
-  const learned = film.time - house.since > state.learn && state.shut >= 3;
-  const dark = early.filter((one) => !one.isOpen && !one.isMeant && one !== house && Math.abs(one.row - house.row) < 3);
-  for (const one of listeners) {
-    if (!learned || !dark.length) {
-      one.is = "leaves";
-      continue;
+/** Sends her song to a window. If it is shut by the time it comes, it is turned away. */
+function send(house, { late = 0, seconds = 1.5, light = 1 } = {}) {
+  const big = place.isTall ? 1.25 : 1.05;
+  return paperSong.fly({
+    from: herPhone, to: () => pane(house), late, seconds, light, size: [0.35 * big, big],
+    then(one) {
+      if (!house.isOpen) return void paperSong.drop(Object.assign(one, { is: "falls" }), house.x > place.stage.x ? 1 : -1);
+      house.hit = Math.max(house.hit, 0.22);
+      house.has = true;
+      house.lightTo = 1;
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------- the people who follow her
+
+const free = () => people.find((one) => one.is === "away");
+const at = (house) => people.filter((one) => one.house === house && (one.is === "listens" || one.is === "walks"));
+/** A place in front of a house where nobody stands yet. */
+function seat(one, house) {
+  const taken = new Set(at(house).filter((other) => other !== one).map((other) => other.seat));
+  let n = 0;
+  while (taken.has(n)) n++;
+  one.seat = n;
+  one.house = house;
+  if (house.isNear) {
+    const spot = place.seats[n % place.seats.length];
+    return { x: spot.x, deep: spot.deep };
+  }
+  return { x: house.x + (n % 2 ? -1 : 1) * (0.76 + (n >> 1) * 0.4) * house.size, deep: 0 };
+}
+/** Somebody comes to listen at a window. */
+function listen(house, { full = (0.6 + Math.random() * 0.14) * (place.isTall ? 1.15 : 1.05) } = {}) {
+  const one = free();
+  if (!one) return undefined;
+  const { x, deep } = seat(one, house);
+  return Object.assign(one, { is: "listens", tone: 1, row: house.row, x, dx: x, deep, face: x > house.x ? 1 : -1, walk: 0, carries: 0, size: 0, full, has: false, comes: false, waits: 0.3 + Math.random() * 0.5 });
+}
+/** Goes to another window. `brings`: has the light along and opens it. */
+function walkTo(one, house, { brings = false, then } = {}) {
+  const from = { x: one.x, row: one.row, deep: one.deep ?? 0 };
+  const { x, deep } = seat(one, house);
+  if (brings) house.isMeant = true;
+  else one.has = false;
+  Object.assign(one, { is: "walks", from, goal: x, deep, k: 0, brings, then, comes: false });
+  one.lasts = clamp((Math.abs(x - from.x) + Math.abs(house.row - from.row) * 1.6) / 4.2, 0.6, 2);
+}
+/** Every one of them looks for a window of their own choice that is open: the near ones first, not the crowded ones. */
+function choose(one, { isFree = false } = {}) {
+  const from = [...lit(), ...(near.isOpen ? [near] : [])].filter((house) => house !== one.house);
+  const cost = (house) => (isFree ? 0 : Math.abs(house.x - one.x) + Math.abs(house.row - one.row) * 1.6) + at(house).length * (house.isNear ? 0.5 : 1.1) + Math.random() * 2;
+  return from.map((house) => ({ house, cost: cost(house) })).sort((a, b) => a.cost - b.cost)[0]?.house;
+}
+/** From the window the song goes on to whoever stands there. */
+function pass(house, one) {
+  one.comes = true;
+  paperSong.fly({
+    from: pane(house), to: () => inHand(one), seconds: 0.75, bend: 0.5, size: [0.4, 0.62],
+    then() {
+      one.comes = false;
+      if (one.house === house && house.isOpen && one.is === "listens") one.has = true;
+    },
+  });
+}
+
+function walk(one, dt, beat) {
+  if (one.is === "away") {
+    one.size = 0;
+    return;
+  }
+  const row = (r, x, deep = 0) => valley.rows[r].y + ridge(r, x) - 0.06 - deep * 0.34;
+  const bob = !isCalm && (one.is === "listens" || one.is === "watches") && one.has ? Math.max(0, Math.sin(beat * Math.PI * 2 + (one.i % 2) * Math.PI)) * Math.max(0.35, music.heat) * 0.8 : 0;
+  one.hop = bob;
+  if (one.is === "watches") {
+    // In front of the one big house.
+    one.size = follow(one.size, one.full, dt, 6);
+    one.walk = follow(one.walk, 0, dt, 8);
+    one.carries = follow(one.carries, one.has ? 1 : 0, dt, one.has ? 8 : 26);
+    one.y = one.isBack ? valley.rows[1].y + lower(1, one.x, 2.05) - 0.05 : row(0, one.x);
+    one.z = one.isBack ? -2.2 : 0.1;
+    return;
+  }
+  if (one.is === "listens") {
+    one.size = follow(one.size, one.full, dt, 7);
+    one.walk = follow(one.walk, 0, dt, 8);
+    one.carries = follow(one.carries, one.has ? 1 : 0, dt, one.has ? 9 : 18);
+    one.x = follow(one.x, one.dx, dt, 3);
+    if (one.house.isOpen) {
+      if (!one.has && !one.comes && one.house.has && one.size > one.full * 0.8) pass(one.house, one);
+    } else {
+      one.has = false;
+      one.waits -= dt;
+      if (one.waits < 0 && state.canWalk) {
+        one.waits = 0.25 + Math.random() * 0.45;
+        const next = choose(one);
+        if (next) walkTo(one, next);
+      }
     }
-    dark.sort((a, b) => Math.abs(a.x - one.x) + Math.abs(a.row - one.row) * 2 - Math.abs(b.x - one.x) - Math.abs(b.row - one.row) * 2);
-    const [to] = dark.splice(Math.floor(Math.random() * Math.min(3, dark.length)), 1);
-    carry(one, to, () => {
-      strikeLight(to);
-      state.carried++;
-      if (!people.some((other) => other.is === "listens" && other.house === to && other !== one)) listen(to);
-    });
+  } else if (one.is === "leaves") {
+    one.has = false;
+    one.carries = follow(one.carries, 0, dt, 9);
+    one.walk = follow(one.walk, 1, dt, 8);
+    one.phase += dt * 9;
+    one.x += -one.face * dt * 1.2;
+    one.size = follow(one.size, 0, dt, 1.5);
+    if (one.size < 0.03) one.is = "away";
+    if (one.isBack !== undefined) return;
+  } else if (one.is === "walks") {
+    one.k += dt / one.lasts;
+    one.size = follow(one.size, one.full, dt, 7);
+    const k = clamp(one.k);
+    one.x = mix(one.from.x, one.goal, k * 0.75 + smooth(k) * 0.25);
+    one.face = one.goal > one.from.x ? -1 : 1;
+    one.walk = follow(one.walk, 1, dt, 10);
+    one.phase += dt * 11;
+    one.carries = follow(one.carries, one.brings ? 1 : 0, dt, 9);
+    if (one.k >= 1) {
+      Object.assign(one, { is: "listens", row: one.house.row, dx: one.goal, face: one.goal > one.house.x ? 1 : -1, has: one.brings, waits: 0.25 + Math.random() * 0.4 });
+      one.then?.();
+      one.then = undefined;
+    }
+  } else if (one.is === "strolls") {
+    one.size = one.full;
+    one.walk = 1;
+    one.carries = 1;
+    one.phase += dt * 9;
+    one.x += -one.face * dt * 0.9;
+    if (Math.abs(one.x) > 16) one.face *= -1;
+  }
+  if (one.is === "walks") {
+    const jump = smoother(clamp((one.k - 0.3) / 0.45));
+    const isUp = one.from.row !== one.house.row;
+    one.y = mix(row(one.from.row, one.x, one.from.deep), row(one.house.row, one.x, one.deep), jump) + (isUp ? Math.sin(jump * Math.PI) * 0.75 : 0);
+    one.z = mix(rowZ(one.from.row) + one.from.deep * 0.3, rowZ(one.house.row) + one.deep * 0.3, jump) + 0.1;
+  } else {
+    one.y = row(one.row, one.x, one.deep);
+    one.z = rowZ(one.row) + 0.1 + (one.deep ?? 0) * 0.3;
   }
 }
 
-/** The hand on one house, or beside all of them. */
+// ---------------------------------------------------------------------------------------------------------------- the hand
+
 function hit(house, x, y) {
-  film.touched();
+  if (!state.isPlay) return;
   const pan = clamp((x / film.W) * 2 - 1, -1, 1) * 0.6;
-  if (state.act === "one" || state.act === "still" || state.act === "open") return;
-  if (!house) {
-    const at = underHand(x, y);
-    music.tap(at.row, pan, 0.55);
-    ring(at.x, at.y, 0.45, { speed: 5, far: 2.6, isHand: true });
+  if (!house?.isOpen) {
+    const spot = underHand(x, y);
+    music.tap(spot.row, pan, 0.55);
+    ring(spot.x, spot.y, 0.45, { speed: 5, far: 2.6, isHand: true });
     return;
   }
-  music.tap(house === child ? 0 : house.row, pan, 1);
+  music.tap(house.row, pan, 1);
   state.taps++;
-  if (house === child) {
-    state.childTo = state.act === "choir" ? 1 : 0;
-    state.childBack = film.time + 1.3;
-    ring(place.child.x, place.child.y + PANE.y, 0.6, { speed: 5, far: 3, isHand: true });
-    return;
-  }
+  state.tapped = film.time;
   house.hit = 1;
-  ring(house.x, house.y + 0.56, 0.7, { speed: 5, far: 3, isHand: true });
-  if (state.act === "choir") {
-    open(house);
+  const p = pane(house);
+  ring(p.x, p.y, 0.7, { speed: 5, far: 3, isHand: true });
+  shut(house);
+  if (house.isNear) {
+    // It is her window. She opens it again.
+    void film.wait(1.1).then(() => ["fight", "one"].includes(state.act) && open(house));
     return;
   }
-  if (!house.isOpen) return;
-  shut(house);
   state.shut++;
-  sendOn(house);
 }
 function underHand(x, y) {
   let row = 3;
@@ -231,22 +401,27 @@ function underHand(x, y) {
   return { row, x: camera.position.x + ((x / film.W) * 2 - 1) * slope * camera.aspect, y: camera.position.y + (1 - (y / film.H) * 2) * slope };
 }
 function houseAt(x, y) {
-  const c = onScreen(place.child.x, place.child.y + PANE.y, 0.1);
-  if (Math.abs(x - c.x) < c.unit * 0.85 && Math.abs(y - c.y) < c.unit * 1.15) return child;
-  let [best, near] = [undefined, 1];
-  for (const house of state.act === "choir" ? town.houses : early) {
-    if (house.grow < 0.5) continue;
-    const p = onScreen(house.x, house.y + 0.58 * house.size, house.z);
-    const reach = Math.max(30, p.unit * house.size * 0.72);
-    const d = Math.hypot((x - p.x) / reach, (y - p.y) / (reach * 1.25));
-    if (d < near) [best, near] = [house, d];
+  let [best, least] = [undefined, 1];
+  for (const house of [near, ...early]) {
+    const middle = pane(house);
+    const p = onScreen(middle.x, middle.y, middle.z);
+    const reach = Math.max(30, p.unit * house.size * (house.isNear ? 0.95 : 0.72));
+    const d = Math.hypot((x - p.x) / reach, (y - p.y) / (reach * 1.25)) + (house.isOpen ? 0 : 0.3);
+    if (d < least) [best, least] = [house, d];
   }
   return best;
 }
+const press = (house) => {
+  const middle = pane(house);
+  const p = onScreen(middle.x, middle.y, middle.z);
+  hit(house, p.x, p.y);
+};
 
 // ---------------------------------------------------------------------------------------------------------------- the clock
 
 const windows = document.querySelector("#windows");
+const here = Object.assign(document.createElement("div"), { id: "here" });
+document.body.append(here);
 const film = createFilm({
   resize(size) {
     fit(size);
@@ -255,9 +430,18 @@ const film = createFilm({
     layout();
   },
   step,
-  draw: paint,
+  draw: () => film.isBlind || paint(),
 });
-const words = createWords(film, sound, spoken, () => named());
+const words = createWords(film, sound, spoken, () => queueMicrotask(named));
+const teller = createTeller(film, sound, words, times);
+const { tell } = teller;
+/** Waits until the narrator comes to a word of the line that begins now. */
+const cue = (line, name) => {
+  const text = words.of(line);
+  const from = text.indexOf(words.of("cues")[name]);
+  if (from < 0) throw new Error(`${line} does not say ${name}`);
+  return film.wait(0.3 + (from / text.length) * times[words.language][line]);
+};
 
 function step(dt, time) {
   music.step(dt);
@@ -266,9 +450,11 @@ function step(dt, time) {
   // She sings what is heard, and every note goes out as a ring.
   const tune = music.sings("tune");
   const high = tune ? clamp((tune.note - 60) / 14) : 0;
-  const voice = state.act === "open" ? state.first ?? 0 : 1;
+  const voice = state.isMute ? 0 : 1;
   const beat = (music.eighth / 3) % 1;
-  const sway = Math.sin((music.eighth / 6) * Math.PI) * (0.35 + music.heat * 0.65);
+  const sway = Math.sin((music.eighth / 6) * Math.PI) * (0.35 + music.heat * 0.65) * voice;
+  state.her = follow(state.her, state.herTo, dt, state.herTo > state.her ? 2 : 7);
+  amara.seen.value = state.her;
   amara.sing((tune?.open ?? 0) * voice, high, isCalm ? sway * 0.3 : sway, time);
   // From very far she would be too small to be seen, so she and her rock grow while the camera steps back.
   const grown = 1 + 0.75 * smooth((eye.z - Z) / (FAR - Z));
@@ -279,7 +465,14 @@ function step(dt, time) {
   amara.whole.updateMatrixWorld(true);
   const mouth = amara.mouth(seen);
   const [mx, my] = [mouth.x, mouth.y];
-  if (tune && tune.id !== step.note && voice) ring(mx, my, (tune.isTheme ? 1.25 : 0.5 + tune.open * 0.5) * (0.25 + 0.75 * clamp(state.song + 0.15)), { speed: tune.isTheme ? 13 : 7.5, far: (tune.isTheme ? 60 : 17) * (state.night > 0.7 ? 0.14 : 1) });
+  if (tune && tune.id !== step.note && voice) {
+    ring(mx, my, (tune.isTheme ? 1.25 : 0.5 + tune.open * 0.5) * (0.25 + 0.75 * clamp(state.song + 0.15)), { speed: tune.isTheme ? 13 : 7.5, far: (tune.isTheme ? 60 : 17) * (state.night > 0.7 ? 0.14 : 1) });
+    // Every note goes to the windows that are open.
+    if (state.sends) {
+      const from = [...(state.sends === "few" ? few().all.filter((house) => house.isOpen) : lit()), ...(near.isOpen && state.sends === "all" ? [near] : [])];
+      for (let i = 0; i < Math.min(isCalm ? 1 : 2, from.length); i++) send(from.splice(Math.floor(Math.random() * from.length), 1)[0], { late: i * 0.12 });
+    }
+  }
   step.note = tune?.id;
   rings.forEach((one, i) => {
     one.age += dt;
@@ -289,8 +482,8 @@ function step(dt, time) {
   });
 
   state.song = follow(state.song, state.songTo, dt, state.songTo > state.song ? 3 : 2.2);
-  state.night = follow(state.night, state.nightTo, dt, 1.6);
-  state.sky = follow(state.sky, state.skyTo, dt, state.skyTo > state.sky ? 2.6 : 1.5);
+  state.night = follow(state.night, state.nightTo, dt, state.isSudden ? 6 : 1.6);
+  state.sky = follow(state.sky, state.skyTo, dt, state.isSudden ? 5 : state.skyTo > state.sky ? 2.6 : 1.5);
   const pulse = isCalm ? 0 : (1 - smooth(beat * 2.2)) * music.heat * 0.035;
   sky.set(state.sky * (1 + pulse), mx, my, clamp(0.03 + state.sky * 1.02 - state.night * 0.2, 0.02, 1.0));
 
@@ -312,22 +505,40 @@ function step(dt, time) {
     if (!house.isEarly) house.z = rowZ(house.row) + (house.isLow ? 0.22 : -0.2);
     // On the beat those who sing make the house hop a little.
     const hop = house.isOpen && !isCalm ? Math.max(0, Math.sin((music.eighth / 3 + (house.i % 2)) * Math.PI)) ** 6 * 0.05 * music.heat : 0;
-    house.y = valley.rows[house.row].y + (house.isLow ? lower(house.row, house.x) : ridge(house.row, house.x)) - 0.16 + hop;
-    house.grow = valley.rows[house.row].rise > 0.01 ? 1 : 0;
+    house.show = clamp(house.show + (house.showTo ? 1 : -1) * dt * 2.2);
+    const shown = isCalm ? smooth(house.show) : outBack(house.show, 1.3);
+    house.y = valley.rows[house.row].y + (house.isLow ? lower(house.row, house.x) : ridge(house.row, house.x)) - 0.16 - (1 - shown) * 0.4 + hop;
+    house.grow = valley.rows[house.row].rise > 0.01 ? (house.show > 0 ? Math.max(0.01, shown) : 0) : 0;
   }
   for (const one of people) walk(one, dt, beat);
+  paperSong.step(dt);
   birds.update(time, mx, my, place.stage.z, Math.max(18, eye.z - 6));
 
-  // The child.
-  if (state.childBack && time > state.childBack) state.childTo = 1, (state.childBack = 0);
-  state.childOpen = follow(state.childOpen, state.childTo, dt, state.childTo > state.childOpen ? 7 : state.act === "still" ? 6 : 22);
-  child.whole.position.set(place.child.x, place.child.y + valley.rows[0].y - place.y[0], place.child.z);
-  child.whole.scale.setScalar(place.isTall ? 0.98 : 1.02);
+  // The one big house. When it is not needed any more it goes down behind the hill.
+  state.firm = follow(state.firm, state.firmTo, dt, state.firmTo > state.firm ? 3 : 12);
+  company.light.value = state.firm;
+  const { company: firm } = place;
+  company.whole.visible = state.sunk < 1;
+  company.whole.scale.set(firm.size, firm.size, 1);
+  company.whole.position.set(firm.x, firm.y - smoother(state.sunk) * 7, firm.z - 0.3 * smooth(state.sunk * 4));
+  company.whole.updateMatrixWorld(true);
+
+  // The neighbour.
+  near.show = clamp(near.show + (near.showTo ? 1 : -1) * dt * 1.8);
+  near.light = follow(near.light, near.isOpen ? 1 : 0, dt, 9);
+  near.hit = follow(near.hit, 0, dt, 8);
+  state.childOpen = follow(state.childOpen, near.isOpen ? 1 : 0, dt, near.isOpen ? 7 : 22);
+  near.size = place.isTall ? 0.98 : 1.02;
+  near.y = near.base + valley.rows[0].y - place.y[0];
+  const up = near.show > 0 ? (isCalm ? smooth(near.show) : outBack(near.show, 1.3)) : 0;
+  child.whole.visible = near.show > 0;
+  child.whole.position.set(near.x, near.y - (1 - up) * 0.8, near.z);
+  child.whole.scale.set(near.size * Math.max(0.01, up) * (1 + near.hit * 0.03), near.size * Math.max(0.01, up) * (1 - near.hit * 0.05), 1);
   const kid = music.sings("child");
-  const c = onScreen(place.child.x, place.child.y + PANE.y, 0);
+  const c = onScreen(near.x, near.y + PANE.y, 0);
   look.x = follow(look.x, clamp((hand.x - c.x) / (film.W * 0.3), -1, 1), dt, 6);
   look.y = follow(look.y, clamp((c.y - hand.y) / (film.H * 0.3), -1, 1), dt, 6);
-  child.set({ open: state.childOpen, sing: (kid?.open ?? 0) * 0.8, look: [look.x, look.y], blink: time % 4.1 < 0.13 || (time + 1.3) % 6.7 < 0.12 ? 1 : 0, sway, time });
+  child.set({ open: state.childOpen, sing: (kid?.open ?? 0) * 0.8 * (state.act === "leave" ? 0 : 1), look: [look.x, look.y], blink: time % 4.1 < 0.13 || (time + 1.3) % 6.7 < 0.12 ? 1 : 0, sway, time });
   child.whole.updateMatrixWorld(true);
 
   // The camera breathes, and leans a little towards the hand.
@@ -339,70 +550,7 @@ function step(dt, time) {
   );
   camera.updateMatrixWorld();
   camera.updateProjectionMatrix();
-}
-
-function walk(one, dt, beat) {
-  if (one.is === "away") {
-    one.size = 0;
-    one.isNear = false;
-    return;
-  }
-  one.hop = one.is === "listens" && !isCalm ? Math.max(0, Math.sin(beat * Math.PI * 2 + (one.i % 2) * Math.PI)) * music.heat * 0.8 : 0;
-  if (one.is === "listens") {
-    one.size = follow(one.size, one.full, dt, 7);
-    one.walk = follow(one.walk, 0, dt, 8);
-    one.carries = follow(one.carries, 0, dt, 6);
-    one.x = follow(one.x, one.dx, dt, 3);
-  } else if (one.is === "takes") {
-    // Has the song in both hands.
-    one.size = follow(one.size, one.full, dt, 7);
-    one.walk = follow(one.walk, 0, dt, 8);
-    one.carries = follow(one.carries, 1, dt, 5);
-  } else if (one.is === "leaves") {
-    one.walk = follow(one.walk, 1, dt, 8);
-    one.phase += dt * 9;
-    one.x += one.face * dt * 1.1;
-    one.size = follow(one.size, 0, dt, 1.6);
-    if (one.size < 0.03) one.is = "away";
-  } else if (one.is === "carries") {
-    one.k += dt / one.lasts;
-    one.size = follow(one.size, one.full, dt, 7);
-    const k = clamp(one.k);
-    const e = k * 0.75 + smooth(k) * 0.25;
-    const to = one.house.x - Math.sign(one.house.x - one.from.x || 1) * 0.62;
-    one.x = mix(one.from.x, to, e);
-    one.face = to > one.from.x ? -1 : 1;
-    one.walk = follow(one.walk, 1, dt, 10);
-    one.phase += dt * 11;
-    one.carries = follow(one.carries, 1, dt, 9);
-    if (one.k >= 1) {
-      one.row = one.house.row;
-      one.is = "listens";
-      one.dx = one.x;
-      one.then?.();
-    }
-  } else if (one.is === "stands") {
-    one.size = follow(one.size, one.full, dt, 5);
-    one.walk = 0;
-    one.carries = 1;
-    one.hop = isCalm ? 0 : Math.max(0, Math.sin(beat * Math.PI * 2 + (one.i % 2) * Math.PI)) * music.heat * 0.6;
-  } else if (one.is === "strolls") {
-    one.size = one.full;
-    one.walk = 1;
-    one.carries = 1;
-    one.phase += dt * 9;
-    one.x += -one.face * dt * 0.9;
-    if (Math.abs(one.x) > 16) one.face *= -1;
-  }
-  const at = (row, x) => valley.rows[row].y + ridge(row, x) - 0.06;
-  if (one.is === "carries" && one.from.row !== one.house.row) {
-    const jump = smoother(clamp((one.k - 0.3) / 0.45));
-    one.y = mix(at(one.from.row, one.x), at(one.house.row, one.x), jump) + Math.sin(jump * Math.PI) * 0.75;
-    one.z = mix(rowZ(one.from.row), rowZ(one.house.row), jump) + 0.1;
-  } else {
-    one.y = at(one.row, one.x);
-    one.z = rowZ(one.row) + (one.isNear ? 0.35 : 0.1);
-  }
+  layTags();
 }
 
 function paint() {
@@ -418,75 +566,66 @@ function paint() {
   world.fill.value.setRGB(fill, fill * mix(0.77, 0.7, n), fill * mix(1.2, 1.7, n));
   let g = 0;
   const warm = 0.3 + n * 0.55;
-  for (const house of early) glow.set(g++, house.x, house.y + 0.56 * house.size, house.z + 0.35, 1.25 * house.size, 1, 0.45, 0.2, clamp(house.light, 0, 1.4) * warm);
-  glow.set(g++, place.child.x, child.whole.position.y + PANE.y, 0.5, 1.9, 1, 0.5, 0.2, state.childOpen * warm * mix(0.16, 0.8, smooth((eye.z - 8) / 14)));
-  for (const one of people) if (one.size > 0.05 && one.carries > 0.05 && g < 168) glow.set(g++, one.x - one.face * 0.26 * one.size, one.y + 0.56 * one.size, one.z + 0.25, 0.62, 1, 0.62, 0.25, one.carries * (one.is === "stands" ? 0.4 : 0.7 + n * 0.3));
+  for (const house of early) glow.set(g++, house.x, house.y + 0.56 * house.size, house.z + 0.35, 1.25 * house.size, 1, 0.45, 0.2, clamp(house.light, 0, 1.4) * warm * (house.grow > 0.5 ? 1 : 0));
+  glow.set(g++, near.x, near.y + PANE.y, 0.5, 1.9, 1, 0.5, 0.2, state.childOpen * warm * near.show * mix(0.16, 0.8, smooth((eye.z - 8) / 14)));
+  if (company.whole.visible) glow.set(g++, place.company.x, place.company.y + 2 * place.company.size, place.company.z + 0.8, 3.6, 1, 0.5, 0.2, state.firm * warm * 0.16);
+  for (const one of people) if (one.size > 0.05 && one.carries > 0.05 && g < 200) glow.set(g++, one.x - one.face * 0.26 * one.size, one.y + 0.56 * one.size, one.z + 0.25, 0.62, 1, 0.6, 0.22, one.carries * (one.is === "watches" ? 0.32 : one.house?.isNear ? 0.36 : 0.6 + n * 0.3));
+  for (const one of paperSong.sheets) if (one.is === "flies" && one.size > 0.05 && g < 237) glow.set(g++, one.x, one.y, one.z + 0.1, 0.7 * one.size + 0.15, 1, 0.6, 0.25, one.light * (0.16 + n * 0.22));
   // In the dark her song is a small warm light of its own.
   const m = amara.mouth(seen);
-  if (n > 0.5) glow.set(g++, m.x, m.y, m.z + 0.5, 1.7, 1, 0.55, 0.3, (n - 0.5) * (0.22 + 0.5 * (music.sings("tune")?.open ?? 0)));
-  while (g < 170) glow.set(g++, 0, 0, 0, 0, 0, 0, 0, 0);
+  if (n > 0.4 && state.her > 0.5) glow.set(g++, m.x, m.y, m.z + 0.5, 1.9, 1, 0.55, 0.3, (n - 0.4) * (0.22 + 0.36 * (music.sings("tune")?.open ?? 0)));
+  while (g < 240) glow.set(g++, 0, 0, 0, 0, 0, 0, 0, 0);
   town.isWide = state.act === "choir" || state.act === "leave";
   town.update();
   crowd.update();
+  paperSong.update();
   const front = valley.rows.reduce((most, row, i) => (row.mesh.visible && rowZ(i) < eye.z - 3 ? Math.max(most, rowZ(i)) : most), 0);
   draw({ front, depth: eye.focus, near: eye.z < 8 ? 0.4 : 1.2, room: eye.room });
-  tell();
+  nameWindows();
 }
 
-// ---------------------------------------------------------------------------------------------------------------- hands, keys, names
+// ---------------------------------------------------------------------------------------------------------------- pointer, keys, names
 
 const wakeHand = (event) => ((hand.x = event.clientX), (hand.y = event.clientY));
-[hand.x, hand.y] = [innerWidth * 0.5, innerHeight * 0.55];
-canvas.addEventListener("pointermove", wakeHand);
+[hand.x, hand.y] = [innerWidth * 0.5, innerHeight * 0.5];
+canvas.addEventListener("pointermove", (event) => {
+  wakeHand(event);
+  canvas.style.cursor = state.isPlay && houseAt(event.clientX, event.clientY)?.isOpen ? "pointer" : "";
+});
 canvas.addEventListener("pointerdown", (event) => {
   wakeHand(event);
   event.preventDefault();
   hit(houseAt(event.clientX, event.clientY), event.clientX, event.clientY);
-  if (state.act === "one" && houseAt(event.clientX, event.clientY) === child) state.isChildShut = true;
 });
-/** Every window has a name and can be reached with keys. */
 function named() {
-  for (const button of buttons) button.textContent = "";
+  for (const one of tags) one.box.firstChild.textContent = words.of(one.key);
   buttons.forEach((button) => (button.isTold = undefined));
 }
-function press(house) {
-  const p = house === child ? onScreen(place.child.x, place.child.y + PANE.y, 0) : onScreen(house.x, house.y + 0.5, house.z);
-  if (state.act === "one" && house === child) state.isChildShut = true;
-  hit(house, p.x, p.y);
-}
+/** Every window has a name and can be reached with keys while it may be closed. */
 let told = 0;
-function tell() {
+function nameWindows() {
   if (film.time < told && film.time > told - 1) return;
   told = film.time + 0.2;
-  const all = [child, ...early];
+  const all = [near, ...early];
   while (buttons.length < all.length) {
-    const button = document.createElement("button");
-    button.type = "button";
     const house = all[buttons.length];
+    const button = Object.assign(document.createElement("button"), { type: "button", hidden: true });
     button.onclick = () => press(house);
     windows.append(button);
     buttons.push(button);
   }
-  const isPlay = ["fight", "one", "choir"].includes(state.act);
   all.forEach((house, i) => {
     const button = buttons[i];
-    const p = house === child ? onScreen(place.child.x, place.child.y + PANE.y, 0) : onScreen(house.x, house.y + 0.58, house.z);
-    const wide = Math.max(44, p.unit * (house === child ? 1.1 : 0.8));
+    const middle = pane(house);
+    const p = onScreen(middle.x, middle.y, middle.z);
+    const wide = Math.max(44, p.unit * (house.isNear ? 1.1 : 0.8));
     Object.assign(button.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${wide}px`, height: `${wide}px` });
-    const isOut = !isPlay || p.x < 0 || p.x > film.W || p.y < 0 || p.y > film.H || (state.act === "one" && house !== child);
+    const isOut = !state.isPlay || p.x < 0 || p.x > film.W || p.y < 0 || p.y > film.H;
     if (button.hidden !== isOut) button.hidden = isOut;
-    const what = words.of(house === child ? "childWindow" : house.isOpen ? "openWindow" : "darkWindow");
+    const what = words.of(house.isOpen ? (house.isNear ? "childWindow" : "openWindow") : "darkWindow");
     if (button.isTold !== what) button.setAttribute("aria-label", (button.isTold = what));
   });
 }
-addEventListener("keydown", (event) => {
-  if (event.key !== " " || event.repeat || event.target.tagName === "BUTTON" || event.target.closest?.("dialog")) return;
-  event.preventDefault();
-  if (state.act === "one") state.isChildShut = true;
-  const from = state.act === "choir" ? early : state.isShot ? [state.shotOf].filter((house) => house?.isOpen) : lit();
-  if (state.isShot && !from.length) return;
-  press(from.length ? from[Math.floor(Math.random() * from.length)] : child);
-});
 
 // ---------------------------------------------------------------------------------------------------------------- the film
 
@@ -495,7 +634,7 @@ function go(to, seconds, ease = smoother) {
   const from = { ...eye };
   return film.during(isCalm ? Math.min(seconds, 1.5) : seconds, (k) => {
     const e = ease(k);
-    for (const name of Object.keys(to)) eye[name] = name === "z" ? mix(from.z, to.z, e) : mix(from[name], to[name], e);
+    for (const name of Object.keys(to)) eye[name] = mix(from[name], to[name], e);
     if (isCalm) dim.value = 1 - Math.sin(k * Math.PI) * 0.9;
   });
 }
@@ -504,256 +643,303 @@ const mouthOnScreen = () => {
   const p = onScreen(m.x, m.y, m.z);
   return { x: p.x, y: p.y, size: p.unit * 0.22 };
 };
-/** Where she stands on the screen, from the headscarf to the hem and from the hand to the sleeve. */
-function singerBox() {
-  const { scale, position } = amara.whole;
-  const [a, b] = [onScreen(position.x - scale.x * 5, position.y + scale.y * 10.4, position.z), onScreen(position.x + scale.x * 3.6, position.y, position.z)];
-  return { left: a.x, top: a.y, right: b.x, bottom: b.y };
-}
-const face = () => ({ x: place.stage.x - 0.02, y: place.stage.y + place.scale * (place.isTall ? 7.6 : 7.3), z: place.stage.z + (place.isTall ? 6.4 : 6.0), focus: -7, room: 1.6 });
-const all_ = () => ({ x: 0, y: 0, z: Z, focus: -5, room: 40 });
-const window_ = () => ({ x: place.child.x, y: place.child.y + PANE.y - (place.isTall ? 0.25 : 0.12), z: place.isTall ? 4.2 : 5.6, focus: -0.6 });
-
-/** She and the child, both whole in the picture, as near as that goes. */
+const few = () => {
+  const { all, no, other } = FEW[early.length === TALL.length ? "tall" : "wide"];
+  return { all: all.map((i) => early[i]), no: early[no], other: early[other] };
+};
+// The views. The words of the narrator stand below, so everything that happens stands in the upper two thirds.
+const face = () => ({ x: place.stage.x - (place.isTall ? 0.24 : 0.1), y: place.stage.y + place.scale * (place.isTall ? 6.8 : 6.7), z: place.stage.z + (place.isTall ? 7.5 : 6.6), focus: -7, room: 1.6 });
+const whole_ = () => ({ x: 0, y: place.isTall ? -3.1 : -1.3, z: Z, focus: -5, room: 40 });
+const firm_ = () => (place.isTall ? { x: 0, y: -2.6, z: 25, focus: -4, room: 40 } : { x: -0.1, y: -1.0, z: 21.5, focus: -4, room: 40 });
+const shelf_ = () => ({ x: place.company.x + (place.isTall ? 0.15 : 0.5), y: place.company.y + (place.isTall ? 0.2 : 0.9), z: place.isTall ? 13.5 : 11.5, focus: -2.5, room: 40 });
+const steps_ = () => (place.isTall ? { ...whole_(), y: -2.55 } : { x: 0.3, y: film.H < 500 ? -0.3 : -0.65, z: film.H < 500 ? 22.5 : 21, focus: -5, room: 40 });
+/** She and the neighbour, both whole in the picture, as near as that goes. */
 function both_() {
-  const high = Math.tan((camera.fov * Math.PI) / 360) * 0.9;
-  const wide = high * camera.aspect;
-  const [top, foot] = [place.stage.y + place.scale * 10.6, place.child.y + PANE.y - 1.05];
-  for (let z = 10; ; z += 0.25) {
-    const x = [place.stage.x + 1.1 - wide * (z - place.stage.z), place.child.x - 1.2 + wide * z];
-    const y = [top - high * (z - place.stage.z), foot + high * z];
-    if ((x[0] <= x[1] && y[0] <= y[1]) || z > Z) return { x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2, z, focus: -3, room: 40 };
+  const slope = Math.tan((camera.fov * Math.PI) / 360);
+  const wide = slope * 0.9 * camera.aspect;
+  const [top, foot] = [place.stage.y + place.scale * 11.4, near.base + PANE.y - 1.25];
+  for (let z = 12; ; z += 0.25) {
+    const x = [place.stage.x + 1.1 - wide * (z - place.stage.z), near.x - 1.4 + wide * z];
+    const y = [top - slope * (place.isTall ? 0.8 : 0.95) * (z - place.stage.z), foot + slope * (place.isTall ? 0.26 : 0.5) * z];
+    if ((x[0] <= x[1] && y[0] <= y[1]) || z > Z) return { x: clamp(0, ...x), y: y[0] <= y[1] ? (y[0] + y[1]) / 2 : whole_().y, z, focus: -3, room: 40 };
   }
 }
 
+/** One house has everything, and then it goes dark. */
 async function begin() {
   Object.assign(eye, face());
-  state.childTo = 1;
   await film.until(() => music.canBegin, 8);
-  await opening(film, { to: mouthOnScreen, hold: 0.9, seconds: 1.6 });
-  state.first = 1;
-  step.note = undefined;
-  await film.wait(1.0);
-  const back = go(all_(), 4.6);
-  // The rings run over the valley, and where they come to a window it opens.
-  const first = [...early].filter((_, i) => (place.isTall ? i % 3 !== 1 : i % 2 === 0));
-  first.sort((a, b) => Math.hypot(a.x - place.stage.x, a.y - place.stage.y) - Math.hypot(b.x - place.stage.x, b.y - place.stage.y));
-  first.forEach((house, i) => open(house, { late: 0.9 + i * 0.27, seconds: 0.55 }));
-  first.forEach((house, i) => void film.wait(1.7 + i * 0.27).then(() => (listen(house, 1), i % 2 && listen(house, -1))));
-  await film.wait(3.4);
-  await film.until(() => music.ready, 10);
-  state.act = "fight";
-  film.touched();
-  void words.say("make");
+  teller.ready("banned", "why", "idea");
+  lead({ tune: 0.8 }, 0.05);
+  music.near(1, 0, 0.05);
+  music.loud(0.5, 0.05);
+  // Those who follow her stand in front of the one house, each with a phone.
+  const spots = place.isTall
+    ? [[-3.5, 1], [-2.75, 1], [-0.35, 1], [0.55, 1], [1.35, 1], [-3.1, 0], [-1.9, 0], [-0.7, 0], [0.5, 0], [1.7, 0], [2.9, 0]]
+    : [[-6.4, 1], [-5.7, 1], [-4.35, 1], [-1.6, 1], [-0.7, 1], [0.35, 1], [1.2, 1], [-5.5, 0], [-4.3, 0], [-3.0, 0], [-1.7, 0], [-0.4, 0], [0.9, 0], [2.4, 0], [3.8, 0]];
+  const followers = spots.map(([x, isBack], i) => Object.assign(free(), { is: "watches", tone: 1, x: x + (Math.sin(i * 7.3) * 0.16), isBack: Boolean(isBack), face: x > place.company.x ? 1 : -1, full: (isBack ? 0.98 : 1.02) + Math.sin(i * 4.1) * 0.08, size: 0.9, has: false, deep: 0 }));
+  // A good part of what she ever sang is there already.
+  const songs = [];
+  const put = (i, late) => songs.push(paperSong.fly({ from: herPhone, to: () => company.shelf(i), late, seconds: late < 0 ? 0.01 : 1.7, bend: 1.5, size: [0.35, 0.82 * place.company.size], stays: true, then: () => late >= 0 && (sound.note("glass", [74, 78, 81, 86][i % 4], { loud: 0.05, wet: 0.8, pan: -0.3 })) }));
+  for (let i = 0; i < company.many - 9; i++) put(i, -1);
+  await opening(film, { to: mouthOnScreen, hold: 0.7, seconds: 1.4 });
+  for (let i = company.many - 9; i < company.many; i++) put(i, 0.6 + (i - company.many + 9) * 0.42);
+  followers.forEach((one, i) => void film.wait(1.2 + ((i * 5) % followers.length) * 0.16).then(() => paperSong.fly({
+    from: company.shelf(i % 14), to: () => inHand(one), seconds: 1, bend: 0.7, size: [0.4, 0.8], then: () => (one.has = true),
+  })));
+  const back = go(firm_(), 3.4);
+  await film.wait(1.4);
+  const tagged = [
+    tag(() => ({ x: place.company.x, y: place.company.y + company.top * place.company.size, z: place.company.z }), "company", { up: 4 }),
+  ];
+  const said = tell("banned", { rest: 0.5 });
+  const gone = cue("banned", "gone");
   await back;
+  tagged.push(tag(() => ({ x: place.isTall ? 0.5 : 2.4, y: place.y[0] + (place.isTall ? 1.5 : 1.5), z: 0.1 }), "followers", { lean: 1.4, up: 6 }));
+  await gone;
+  // All at once.
+  state.isSudden = true;
+  sound.thump({ note: 33, loud: 0.8, seconds: 1.6 });
+  sound.air({ from: 900, to: 120, seconds: 0.6, loud: 0.14 });
+  lead({}, 0.03);
+  state.isMute = true;
+  Object.assign(state, { firmTo: 0, herTo: 0.07, nightTo: 0.8, skyTo: 0, songTo: 0 });
+  for (const one of paperSong.sheets) {
+    if (one.is === "rests") one.lightTo = 0;
+    else if (one.is === "flies") paperSong.drop(one);
+  }
+  for (const one of followers) one.has = false;
+  quiet(tagged[1]);
+  await film.wait(1.3);
+  // They look for her, and go.
+  followers.forEach((one, i) => void film.wait(0.5 + ((i * 7) % 11) * 0.28).then(() => (one.is = "leaves", one.face = i % 2 ? 1 : -1, one.phase = i)));
+  await said;
+  state.isSudden = false;
+  void go(shelf_(), 4.4);
+  const kept = tag(() => ({ x: place.company.x, y: place.company.y + 0.9 * place.company.size, z: place.company.z + 0.3 }), "songs", { up: -34, lean: 1 });
+  await tell("why", { rest: 0.5 });
+  quiet(tagged[0], kept);
+  for (const one of songs) if (one) void film.during(1.1, (k) => (one.y -= 0.001 + k * 0.16)).then(() => paperSong.free(one));
 }
 
-/** What the film does by itself while nobody touches it: it shuts windows, on the beat. */
-async function helper(isOver) {
-  const figure = [0, 3, 5, 6, 9, 10, 12, 15, 17, 18, 20, 21, 23];
-  while (!isOver()) {
-    await film.until(() => isOver() || (!state.isShot && film.idle > (state.taps ? 5 : 7)));
-    if (isOver()) return;
-    const slot = Math.floor(music.eighth) % 24;
-    if (slot !== helper.slot && figure.includes(slot)) {
-      const from = lit();
-      const house = from.length ? from[Math.floor(Math.random() * from.length)] : early[Math.floor(Math.random() * early.length)];
-      const idle = film.idle;
-      press(house);
-      film.idle = idle;
-    }
-    helper.slot = slot;
-    await film.wait(0.05);
-  }
-}
-
-/** For a moment we are close to one of them: he takes the song under his arm, runs, knocks, and somebody opens. Put that window out as well, and there are two. */
-async function handOver() {
-  const pairs = [];
-  for (const from of early) for (const to of early) {
-    const far = Math.abs(from.x - to.x);
-    const isPastChild = from.row < 2 && Math.min(from.x, to.x) < place.child.x + 1.8 && Math.max(from.x, to.x) > place.child.x - 1.8;
-    // Best in the front row, where nothing stands before them, and never behind the house of the child.
-    if (from.row === to.row && from.row < 3 && !to.isOpen && !to.isMeant && !isPastChild && far > 1.6 && far < 6.5) pairs.push({ from, to, cost: Math.abs(far - 3.4) + from.row * 5 + (from.isOpen ? 0 : 0.6) });
-  }
-  const best = pairs.sort((a, b) => a.cost - b.cost)[0];
-  if (!best) return;
-  const { from, to } = best;
-  const side = Math.sign(to.x - from.x);
-  const one = people.find((person) => person.is === "listens" && person.house === from) ?? listen(from, side);
-  if (!one) return;
-  state.isShot = true;
-  state.shotOf = to;
-  to.isMeant = true;
-  const near = (x) => ({ x, y: place.y[from.row] + ridge(from.row, x) + (place.isTall ? 0.5 : 0.6), z: rowZ(from.row) + (place.isTall ? 6.4 : 8), focus: rowZ(from.row) });
-  // The others make room.
-  for (const person of people) if (person !== one && person.is === "listens" && person.row <= from.row + 1) person.is = "leaves";
-  Object.assign(one, { is: "takes", face: -side, isNear: true });
-  lead({ tune: 0.5, neighbour: 1 }, 0.5);
-  music.voice("neighbour", 1, { pan: from.at * 0.6, seconds: 0.5 });
-  music.near(0.3);
-  music.band(0.3);
-  void words.say("carried", { seconds: 3.4 });
-  await go(near(one.x + side * 0.5), 2.4);
-  // He runs, and the eye runs with him.
-  carry(one, to, () => (one.is = "takes"));
-  one.lasts = isCalm ? 2.4 : 3.3;
-  const start = { ...eye };
-  await film.during(one.lasts + 0.05, (k) => {
-    const at = near(one.x + side * 0.5 * (1 - k) + side * 0.3 * k);
-    for (const name of ["x", "y"]) eye[name] = mix(start[name] + (name === "x" ? one.x - one.from.x : 0), at[name], smooth(k));
-    music.voice("neighbour", 1, { pan: mix(from.at, to.at, k) * 0.6 });
-  });
-  Object.assign(one, { is: "takes", row: to.row, dx: one.x, face: -side });
-  // He knocks, on the beat.
-  const late = (Math.ceil(music.eighth + 0.5) - music.eighth) * EIGHTH;
-  for (const k of [0, 1, 3]) {
-    music.strike("wood", 0.9, to.at * 0.5, late + k * EIGHTH);
-    void film.wait(late + k * EIGHTH).then(() => (to.hit = 0.5));
-  }
-  await film.wait(late + 5 * EIGHTH);
-  strikeLight(to);
-  state.carried++;
-  void go({ x: to.x, z: rowZ(to.row) + (place.isTall ? 8.4 : 8) }, 1.4);
-  music.voice(to.voice, 1.1, { pan: to.at * 0.6, seconds: 0.1 });
-  await film.wait(0.7);
-  const two = listen(to, side);
-  if (two) Object.assign(two, { is: "takes", carries: 0, isNear: true });
-  film.touched();
-  // The hand may do what it always does. Whoever only watches sees it done.
-  await film.wait(0.5);
-  if (!(await film.until(() => !to.isOpen, 3.4)) && to.isOpen) press(to);
-  music.voice(to.voice, 0, { seconds: 0.05 });
-  await film.wait(0.9);
-  // Too late: two of them know it by now.
-  const dark = early.filter((house) => !house.isOpen && !house.isMeant && house !== to).sort((a, b) => Math.abs(a.x - to.x) - Math.abs(b.x - to.x));
-  [[one, dark.find((house) => (house.x - to.x) * side < 0)], [two, dark.find((house) => (house.x - to.x) * side > 0)]].forEach(([person, house]) => {
-    const goal = house && !house.isMeant ? house : dark.find((other) => !other.isMeant);
-    if (person && goal) carry(person, goal, () => (strikeLight(goal), state.carried++));
-    else if (person) person.is = "listens";
-  });
-  for (const house of lit()) if (Math.abs(house.row - to.row) < 2) listen(house);
+/** Many windows, and each one belongs to somebody. */
+async function many() {
+  state.act = "many";
+  teller.ready("stepOne", "stepTwo", "stepThree");
+  void film.during(1.5, (k) => (state.sunk = k)).then(() => (state.sunk = 1));
+  sound.air({ from: 200, to: 700, seconds: 1.2, loud: 0.08 });
+  void go(whole_(), 3.6);
+  const first = [...early].sort((a, b) => a.x - b.x);
+  first.forEach((house, i) => void film.wait(0.5 + i * 0.07).then(() => (house.showTo = 1, sound.note("wood", [50, 57, 62, 66][i % 4], { loud: 0.07, pan: house.at * 0.6 }))));
+  void film.wait(1).then(() => (near.showTo = 1));
+  await film.wait(1.0);
+  Object.assign(state, { herTo: 1, songTo: 0.75, skyTo: 0.85, nightTo: 0.12 });
+  state.isMute = false;
   state.isLed = false;
-  state.isShot = false;
-  mixVoices(0.6);
-  music.band(1);
-  film.touched();
-  await go(all_(), 2.8);
+  music.loud(0.55, 0.5);
+  mixVoices(0.8);
+  [...early].sort((a, b) => Math.hypot(a.x - place.stage.x, a.y - place.stage.y) - Math.hypot(b.x - place.stage.x, b.y - place.stage.y)).forEach((house, i) => open(house, { late: 0.9 + i * 0.1 }));
+  void film.wait(1.8).then(() => open(near));
+  const said = tell("idea", { rest: 0.7 });
+  const [club, firm] = place.isTall ? [early[4], early[9]] : [early[2], early[10]];
+  const three = [];
+  const show = (house, key, note, more) => {
+    three.push(tag(() => roof(house), key, { up: 5, lean: three.length % 2 ? 1.2 : -1.2, ...more }));
+    house.hit = 0.5;
+    sound.note("glass", note, { loud: 0.12, wet: 0.8 });
+  };
+  await cue("idea", "club");
+  show(club, "club", 74);
+  await film.wait(0.9);
+  show(firm, "firm", 78);
+  await film.wait(0.9);
+  show(near, "neighbour", 81);
+  await film.wait(times[words.language].idea * 0.16);
+  three.forEach((one) => retag(one, "relay", "good"));
+  [74, 78, 81].forEach((note, i) => sound.note("glass", note, { loud: 0.1, late: i * 0.06, wet: 0.8 }));
+  await said;
+  quiet(...three);
 }
 
+/** How it works: she sends it to several, one refuses, and whoever followed her there looks in somewhere else. */
+async function steps() {
+  state.act = "steps";
+  const { all, no, other } = few();
+  void go(steps_(), 2.6);
+  // The others burn low: she does not use them.
+  for (const house of [near, ...early]) if (!all.includes(house)) house.isNear ? shut(house) : shut(house, 0.4);
+  // This one would stand before the follower whom we watch.
+  early[place.isTall ? 0 : 2].showTo = 0;
+  for (const house of all) house.lightTo = 0.42, (house.has = false);
+  state.nightTo = 0.42;
+  const guests = all.flatMap((house) => (place.isTall ? [listen(house, { full: 0.86 })] : [listen(house, { full: 0.86 }), listen(house, { full: 0.8 })]));
+  await film.wait(0.9);
+  teller.steps(["s1", "s2", "s3"], 1);
+  const app = tag(herPhone, "app", { up: -14, aside: place.isTall ? -56 : -66, lean: 1.2 });
+  const signs = all.map((house, i) => tag(() => roof(house), "relay", { up: 4, lean: i % 2 ? 1.2 : -1.2 }));
+  let said = tell("stepOne", { rest: 0.4 });
+  await film.wait(0.5);
+  // One song, and a copy of it for each of them.
+  for (let wave = 0; wave < 5; wave++) all.forEach((house, i) => send(house, { late: wave * 0.62 + i * 0.05, seconds: 1.9 }));
+  sound.theme("glass", { beat: 0.31, loud: 0.05, answer: false, up: 12 });
+  await said;
+  quiet(app);
+  // From the window it has gone on to those who listen there.
+  const reader = guests.filter((one) => one.house === no).sort((a, b) => a.x - b.x)[0];
+  const them = tag(() => ({ x: reader.x, y: reader.y + 0.02, z: reader.z }), "follower", { up: -36, lean: 1.3 });
+  await film.until(() => guests.every((one) => one.has), 2);
+  await film.wait(0.9);
+
+  teller.steps(["s1", "s2", "s3"], 2);
+  said = tell("stepTwo", { rest: 0.5 });
+  const late = 0.35 + (words.of("stepTwo").indexOf(words.of("cues").refuse) / words.of("stepTwo").length) * times[words.language].stepTwo;
+  for (let wave = 0; wave < 5; wave++) all.forEach((house, i) => send(house, { late: Math.max(0, late - 1.5) + wave * 0.7 + i * 0.05, seconds: 1.8 }));
+  await film.wait(late);
+  shut(no, 0.16);
+  no.hit = 1;
+  music.strike("low", 0.9, 0);
+  sound.thump({ note: 40, loud: 0.45 });
+  retag(signs[all.indexOf(no)], "refuses", "no");
+  await said;
+
+  teller.steps(["s1", "s2", "s3"], 3);
+  said = tell("stepThree", { rest: 0.7 });
+  await film.wait(0.7);
+  const movers = guests.filter((one) => one.house === no).sort((a) => (a === reader ? -1 : 1));
+  movers.forEach((one, i) => void film.wait(i * 0.5).then(() => {
+    walkTo(one, other);
+    one.lasts = isCalm ? 1.6 : 2.1;
+  }));
+  for (let wave = 0; wave < 6; wave++) all.forEach((house, i) => house !== no && send(house, { late: wave * 0.7 + i * 0.05, seconds: 1.8 }));
+  await film.until(() => movers.every((one) => one.has), 7);
+  sound.note("glass", 86, { loud: 0.12, wet: 0.9 });
+  await said;
+  quiet(them, ...signs);
+  teller.noSteps();
+}
+
+/** What the film does by itself while nobody touches a window: it closes them, on the beat. */
+async function helper() {
+  const figure = [0, 3, 5, 6, 9, 10, 12, 15, 17, 18, 20, 21, 23];
+  let before;
+  while (state.isPlay) {
+    const slot = Math.floor(music.eighth) % 24;
+    const isDue = state.isHurry ? film.time - (state.tapped ?? 0) > 0.7 || state.helps : film.time - state.tapped > (state.helps ? 0.1 : 2.6) || (!state.taps && film.time - state.asked > 5.5);
+    const from = lit();
+    if (isDue && from.length && slot !== before && figure.includes(slot)) {
+      state.helps = true;
+      press(from[Math.floor(Math.random() * from.length)]);
+    }
+    before = slot;
+    await film.wait(0.04);
+  }
+}
+
+/** The heart: windows go dark under the hand, and the song goes on at the others. */
 async function fight() {
-  const start = film.time;
-  const is = { over: false };
-  void helper(() => is.over);
-  const follow_ = async () => {
-    while (!is.over) {
-      const many = lit().length / early.length;
-      state.songTo = clamp(0.18 + many * 1.15);
-      state.skyTo = 0.2 + many * 1.12 + music.heat * 0.16;
-      state.nightTo = state.isShot ? 0.62 : clamp(0.62 - many * 1.7);
-      music.loud(state.isShot ? 0.58 : 0.3 + many * 0.05 + music.heat * 0.07);
+  state.act = "fight";
+  teller.ready("try", "one", "anybody");
+  void go(whole_(), 2.2);
+  state.canWalk = true;
+  Object.assign(state, { songTo: 1, skyTo: 1, nightTo: 0 });
+  for (const house of early) house.has = true, (house.showTo = 1), open(house, { late: 0.2 + Math.random() * 0.8 });
+  near.has = true;
+  open(near);
+  [near, ...early].forEach((house, i) => void film.wait(0.3 + i * 0.05).then(() => at(house).length < 1 && listen(house)));
+  void film.wait(1.2).then(() => early.forEach((house, i) => i % (place.isTall ? 3 : 2) || listen(house)));
+  state.sends = "all";
+  music.loud(0.62, 0.8);
+  await film.wait(0.9);
+  const said = tell("try", { rest: 0.3 });
+  Object.assign(state, { asked: film.time + times[words.language].try, taps: 0, shut: 0, isPlay: true, helps: false });
+  const [first] = [place.isTall ? early[4] : early[8]];
+  void film.until(() => {
+    const target = first.isOpen ? first : undefined;
+    if (target) {
+      const p = pane(target);
+      const { x, y } = onScreen(p.x, p.y, p.z);
+      here.style.transform = `translate(${x}px, ${y}px)`;
+    }
+    here.classList.toggle("shown", Boolean(target) && !state.taps);
+    return state.taps > 0;
+  });
+  void helper();
+  void (async () => {
+    while (state.act === "fight" || state.act === "one") {
+      const open_ = lit().length / early.length;
+      Object.assign(state, { songTo: 0.35 + open_ * 0.65, skyTo: 0.36 + open_ * 0.66 + music.heat * 0.1, nightTo: 0.72 * (1 - open_) ** 1.3 });
       await film.wait(0.1);
     }
-  };
-  void follow_();
-  // One goes out, two are lit: whoever knows the song already brings it to somebody who does not.
-  void (async () => {
-    while (!is.over) {
-      await film.wait(0.28);
-      const many = lit().length + early.filter((house) => house.isMeant && !house.isOpen).length;
-      if (state.isShot || state.learn === Infinity || state.shut < 4 || many >= Math.min(early.length - 2, early.length * (0.42 + state.shut * 0.02))) continue;
-      const knows = people.filter((one) => one.is === "listens" && one.house.isOpen);
-      const from = knows[Math.floor(Math.random() * knows.length)];
-      const dark = early.filter((house) => !house.isOpen && !house.isMeant);
-      if (!from || !dark.length) continue;
-      dark.sort((a, b) => Math.abs(a.x - from.x) + Math.abs(a.row - from.row) * 2 - Math.abs(b.x - from.x) - Math.abs(b.row - from.row) * 2);
-      const to = dark[Math.floor(Math.random() * Math.min(3, dark.length))];
-      const next = listen(from.house, from.face);
-      if (next) carry(Object.assign(next, { x: from.x, size: from.size }), to, () => (strikeLight(to), state.carried++));
-    }
   })();
-  await film.until(() => state.shut >= 3);
-  if (film.time - start < 60) await words.say("easy", { seconds: 2.2 });
-  await handOver();
-  await film.until(() => state.shut >= 14, 10);
-  void words.say("faster", { seconds: 2 });
-  state.learn = 0.25;
-  await film.until(() => state.taps >= 30 && music.heat > 0.55, 14);
-  void words.say("drum", { seconds: 3.2 });
-  // For one round it belongs to the song, whatever the hand does.
-  for (const house of early) if (!house.isOpen && !house.isMeant) open(house, { late: Math.random() * 1.6 });
-  for (const house of early) if (people.filter((one) => one.house === house && one.is === "listens").length < 1) listen(house);
-  music.floor = 0.75;
-  await film.wait(8.5);
-  // Nobody learns that fast. Now it can be done.
-  state.learn = Infinity;
-  music.floor = 0;
-  if (film.idle > 2) film.idle = 99;
-  const isDone = await film.until(() => lit().length === 0 && !people.some((one) => one.is === "carries"), 26);
-  if (!isDone) for (const house of lit()) await film.wait(0.2), shut(house), (house.hit = 1), music.tap(house.row, house.at * 0.6);
-  is.over = true;
+  await said;
+  // Two thirds of them, or as long as a hand has fun with it.
+  await film.until(() => lit().length <= early.length - (place.isTall ? 7 : 11), 24);
+  state.isHurry = true;
 }
-
 async function one() {
   state.act = "one";
-  state.childTo = 1;
-  state.childBack = 0;
-  music.hold(true);
-  music.band(0);
-  music.floor = 0;
-  Object.assign(state, { songTo: 0.05, skyTo: 0, nightTo: 1 });
-  for (const person of people) if (person.is !== "away") person.is = "leaves";
-  lead({ child: 1 }, 0.35);
-  music.near(0.1);
-  music.loud(0.62, 0.6);
-  await film.wait(1.2);
-  film.touched();
-  const near = go(window_(), 4.2);
-  await film.wait(2.2);
-  void words.say("one", { seconds: 4 });
-  await near;
-  film.touched();
-  await film.until(() => state.isChildShut, 9.5);
-  if (state.isChildShut) {
-    state.act = "still";
-    lead({}, 0.04);
-    music.tap(0, 0, 0.9);
-    state.childTo = 0;
-    state.songTo = 0;
-    await film.wait(1.6);
-    await words.say("quiet", { seconds: 2.2 });
-    await film.wait(0.6);
-    // She has not stopped. Nobody passes her on, that is all.
-    void go({ x: place.stage.x * 0.55, y: place.stage.y * 0.55, z: 17, focus: -6 }, 4.5);
-    music.near(0, 0.6, 0.1);
-    music.loud(1, 0.1);
-    lead({ tune: 0.001 }, 0.01);
-    music.voice("tune", 0.45, { seconds: 1.4 });
-    state.nightTo = 0.92;
-    void words.say("needs", { seconds: 5 });
-    await film.wait(1.8);
-    const house = early.filter(({ row }) => row === 3).sort((a, b) => b.x - a.x)[0];
-    const runner = listen(house, 1);
-    if (runner) {
-      Object.assign(runner, { x: place.stage.x - 0.4, row: 3, size: 0.3 });
-      await new Promise((done) => carry(runner, house, () => (strikeLight(house), done())));
-    } else strikeLight(house);
-    music.near(0.35, 0.3, 0.3);
-    await film.wait(1.6);
-  } else {
-    state.act = "still";
-    await words.say("spared", { seconds: 2.6 });
-    void go({ x: 0, y: 0, z: 19, focus: -4 }, 3.4);
-    await film.wait(1.4);
-  }
+  lead({ tune: 1, child: 0.9, "alto oo": 0.35 }, 1.2);
+  const said = tell("one", { rest: 0.9 });
+  void go(both_(), 5);
+  await cue("one", "stays");
+  for (const house of lit()) await film.wait(0.09), (house.hit = 1), shut(house), music.tap(house.row, house.at * 0.6);
+  open(near);
+  const still = tag(() => roof(near), "open", { kind: "good", up: 5 });
+  sound.note("bowl", 62, { loud: 0.25, wet: 0.9 });
+  await said;
+  // Everybody who follows her has found the window that is left.
+  await film.until(() => people.every((one) => one.is !== "listens" || one.has), 3);
+  await film.wait(0.8);
+  state.isPlay = false;
+  canvas.style.cursor = "";
+  quiet(still);
 }
 
+/** And anybody can open a new one. */
+async function anybody() {
+  state.act = "new";
+  teller.ready("take", "next");
+  music.hold(true);
+  Object.assign(state, { songTo: 0.6, skyTo: 0.55, nightTo: 0.55 });
+  for (const house of early) house.has = false;
+  const said = tell("anybody", { rest: 0.5 });
+  void go(whole_(), 4.6);
+  const order = place.isTall ? [0, 3, 1, 4, 7, 8, 6, 5] : [1, 7, 2, 8, 14, 9, 6, 3, 13, 10];
+  let fresh;
+  const crowd_ = at(near);
+  // Somebody goes from the crowd, takes the song along and opens a window with it.
+  for (const [i, k] of order.slice(0, place.isTall ? 4 : 5).entries()) void film.wait(0.25 + i * 0.6).then(() => {
+    const house = early[k];
+    const who = crowd_.filter((one) => one.is === "listens" && !one.brings).sort((a, b) => Math.abs(a.x - house.x) - Math.abs(b.x - house.x))[0];
+    const light = () => {
+      strikeLight(house);
+      house.has = true;
+      music.strike("wood", 0.7, house.at * 0.5);
+      sound.note("glass", [74, 78, 81, 83, 86][i % 5], { loud: 0.12, wet: 0.9, pan: house.at * 0.5 });
+      fresh ??= tag(() => roof(house), "fresh", { kind: "good", up: 5 });
+    };
+    if (who) walkTo(who, house, { brings: true, then: light });
+    else light();
+  });
+  await cue("anybody", "choose");
+  // The others look round, and every one goes where they like.
+  for (const k of order.slice(place.isTall ? 4 : 5)) void film.wait(Math.random() * 1.4).then(() => (strikeLight(early[k]), (early[k].has = true)));
+  crowd_.filter((one) => one.is === "listens" && one.house === near).slice(2).forEach((one, i) => void film.wait(0.2 + i * 0.17).then(() => {
+    const next = one.is === "listens" && choose(one, { isFree: true });
+    if (next) walkTo(one, next);
+  }));
+  await said;
+  quiet(fresh);
+  await film.wait(0.4);
+}
+
+/** The great moment: nothing, a breath, and then a whole valley. */
 async function turn() {
-  // Nothing. Then a whole valley breathes in.
   state.act = "still";
+  state.sends = "";
   lead({}, 0.12);
   music.near(1, 0, 0.1);
-  await film.wait(1.4);
+  await film.wait(0.9);
   // Whoever only watched, or hit softly, gets a drum as well.
   for (const [slot, name] of [[0, "low"], [3, "mid"], [5, "high"], [6, "low"], [9, "mid"], [11, "slap"], [12, "low"], [14, "high"], [15, "mid"], [18, "low"], [20, "slap"], [21, "mid"], [23, "high"]]) music.remember(slot, name, 0.7, slot % 2 ? 0.3 : -0.3);
   music.band(0.75);
@@ -763,19 +949,20 @@ async function turn() {
   const start = music.tutti();
   await film.until(() => music.now >= start - 0.02);
   state.act = "choir";
-  Object.assign(state, { nightTo: 0, songTo: 1.1, skyTo: 1.3, childTo: 1 });
+  Object.assign(state, { nightTo: 0, songTo: 1.1, skyTo: 1.3 });
   state.night = Math.min(state.night, 0.5);
   sound.thump({ note: 38, loud: 0.55 });
   birds.fly(film.time);
-  for (const house of early) open(house, { late: 0.05 + Math.hypot(house.x - place.stage.x, house.y - place.stage.y) * 0.05 });
+  for (const house of early) house.has = true, open(house, { late: 0.05 + Math.hypot(house.x - place.stage.x, house.y - place.stage.y) * 0.05 });
+  for (const house of later) house.show = house.showTo = 1;
   const wide = later.filter(({ row }) => row < EARLY);
   for (const house of wide) open(house, { late: Math.abs(house.x) * 0.09 });
-  for (const house of early) listen(house);
+  for (const house of early) if (!at(house).length) listen(house);
   const from = { ...eye };
   const to = { x: place.stage.x * 0.72, y: place.eyeY, z: FAR, focus: 6 };
   const NOTE = 6 * EIGHTH;
   // With every note one more row of mountains stands up, and the camera has to step back for it.
-  const steps = film.during(8.4 * NOTE, (_, t) => {
+  const back = film.during(8.4 * NOTE, (_, t) => {
     const n = Math.min(8, Math.floor(t / NOTE));
     const part = clamp((t - n * NOTE) / 1.0);
     const k = isCalm ? smoother(t / (8 * NOTE)) : clamp((n + 1 - (1 - part) ** 3) / 8);
@@ -791,71 +978,67 @@ async function turn() {
     for (const house of later) if (house.row === row) open(house, { late: 0.22 + Math.abs(house.x) * 0.045 + (house.isLow ? 0.12 : 0), seconds: 0.45 });
     for (let i = 0; i < 4; i++) {
       const one = free();
-      if (one) Object.assign(one, { is: "strolls", row, x: (Math.random() - 0.5) * 22, face: Math.random() > 0.5 ? 1 : -1, full: 0.62 });
-    }
-    if (row === ROWS - 1) {
-      // In front, near us, stand people like us.
-      for (const [x, size, face_] of place.isTall ? [[-3.7, 2.1, -1], [-2.5, 1.35, 1], [3.7, 2.2, 1]] : [[-9.6, 2.5, -1], [-8.0, 1.5, 1], [7.6, 2.2, -1], [9.5, 2.5, 1]]) {
-        const one = free();
-        if (one) Object.assign(one, { is: "stands", tone: 0.42, row, x: x + to.x, face: face_, full: size, size: 0 });
-      }
+      if (one) Object.assign(one, { is: "strolls", tone: 1, row, deep: 0, x: (Math.random() - 0.5) * 22, face: Math.random() > 0.5 ? 1 : -1, full: 0.62 });
     }
   }
-  await steps;
+  await back;
   await film.until(() => music.now >= start + TUTTI_SECONDS - 0.7);
   music.floor = 0.95;
   birds.fly(film.time);
   music.band(1);
   music.loud(1, 0.5);
   lead({ rest: 1, child: 0.8, tune: 1.15, neighbour: 0.6 }, 0.25);
-  await film.wait(1.6);
-  void words.say("relay", { seconds: 5 });
-  void go({ z: FAR + 4, y: place.eyeY + 0.6 }, 16, (k) => k);
-  await film.wait(8.2);
-  void words.say("no", { seconds: 6 });
-  await film.until(() => music.now >= start + TUTTI_SECONDS + ROUND - 0.3, 14);
+  void go({ z: FAR + 4 }, 12, (k) => k);
+  await film.wait(1);
+  await tell("take", { rest: 1.8 });
 }
 
+/** And if all of them did? Window after window goes out. */
 async function leave() {
-  words.hush();
-  // The drum lets go, the many step back, and it is she and the child.
   music.floor = 0;
   music.hold(false);
-  music.band(0.25);
+  music.band(0.2);
   music.loud(0.6, 2);
   music.wide(0.6, 2);
-  lead({ tune: 0.85, "alto oo": 1, "tenor oo": 1, "soprano oo": 0.8, "bass oh": 0.9, child: 1 }, 1.2);
+  lead({ tune: 0.85, "alto oo": 1, "tenor oo": 1, "soprano oo": 0.8, "bass oh": 0.9, child: 0.6 }, 1.2);
   state.act = "leave";
-  state.skyTo = 1.5;
-  void film.wait(4).then(() => music.band(0));
-  // Both stay in the picture up to the end: the one who sings and the one who listens.
-  await go(both_(), 7.2);
-  await film.wait(1.2);
-  const star = () => {
-    const at = child.star();
-    const p = onScreen(at.x, at.y, at.z);
-    return { x: p.x, y: p.y, size: p.unit * 0.17 };
-  };
-  void film.wait(4.4).then(() => lead({ tune: 0.55, child: 0.8, "alto oo": 0.6, "tenor oo": 0.6 }, 1.5));
-  const start = music.themeAt + TUTTI_SECONDS + ROUND;
-  void film.until(() => music.now >= start + ROUND - 0.55, 16).then(() => lead({}, 0.5));
-  state.isStarOut = true;
-  await words.end({ from: star });
+  Object.assign(state, { skyTo: 0.9, nightTo: 0.35 });
+  const said = tell("next", { rest: 0.9 });
+  void go({ x: place.stage.x * 0.5, y: place.isTall ? -1.6 : 0.2, z: 21, focus: -6 }, 7);
+  await cue("next", "all");
+  Object.assign(state, { nightTo: 0.95, skyTo: 0.06, songTo: 0 });
+  const all = [...early, ...later, near];
+  for (const house of all) void film.wait(Math.random() ** 0.8 * 2.8).then(() => shut(house, 0.2));
+  for (const one of people) if (one.is !== "away") one.is = "leaves", (one.isBack = undefined);
+  lead({ tune: 0.55 }, 1.6);
+  music.band(0);
+  music.near(0.35, 0.4, 1);
+  await said;
+  await film.until(() => !all.some((house) => house.isOpen), 4);
+  await film.wait(0.6);
+  // Her own light is left.
+  const start = film.time;
+  void film.until(() => film.time > start + 2.4).then(() => lead({}, 0.8));
+  await words.end({ from: mouthOnScreen });
 }
 
-const acts = { begin, fight, one, turn, leave };
+const acts = { begin, many, steps, fight, one, anybody, turn, leave };
 
-async function play(from = "begin") {
-  const names = Object.keys(acts);
-  for (const name of names.slice(names.indexOf(from))) {
-    film.act = name;
-    await acts[name]();
-  }
+globalThis.film = Object.assign(film, {
+  words, state, music, early, near, later, town, people, press, onScreen, pane, lit, eye, place, tags, at,
+  /** For the tour: runs until something is so. */
+  async to(test, most = 240) {
+    film.isBlind = true;
+    let isFound = false;
+    for (let t = 0; t < most && !(isFound = Boolean(test())); t += 0.05) await film.run(0.05, 0.05);
+    film.isBlind = false;
+    return isFound;
+  },
+});
+Object.defineProperty(film, "line", { get: () => document.getElementById("together-line").textContent });
+film.start(renderer);
+for (const [name, act] of Object.entries(acts)) {
+  film.act = name;
+  await act();
 }
-
-globalThis.film = film;
-Object.assign(film, { renderer, words, state, music, early, town, people, press, onScreen, lit, eye, place, childAt: () => onScreen(place.child.x, place.child.y + PANE.y, 0), homeAt: home, singerBox });
-film.start();
-// Everything is drawn once under the dark, so that nothing stutters when it is needed.
-state.rows = 0;
-void play();
+film.act = "over";

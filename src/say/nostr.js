@@ -25,13 +25,6 @@ export function holds(event, content = event.content) {
   return schnorr.verify(hexToBytes(event.sig), hexToBytes(idOf({ ...event, content })), hexToBytes(event.pubkey));
 }
 
-/** One honest try to forge: a new key signs the changed words, and the result is held against the key of the real writer. */
-export function forge(event, content) {
-  const id = hexToBytes(idOf({ ...event, content }));
-  const sig = schnorr.sign(id, schnorr.utils.randomSecretKey());
-  return { sig, isTrue: schnorr.verify(sig, id, hexToBytes(event.pubkey)) };
-}
-
 /** The way people write a public key (NIP-19, bech32). */
 export function npub(pubkey) {
   const letters = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";

@@ -1,7 +1,43 @@
-:root { --line: #14303f; --line-glow: 0 0 26px rgb(255 255 255 / .95), 0 0 8px rgb(255 255 255 / .9), 0 0 60px rgb(255 255 255 / .8); }
+:root { --line: #14303f; --line-glow: 0 0 14px rgb(255 255 255 / .9), 0 0 40px rgb(255 255 255 / .8); --behind: rgb(247 250 252 / .84); }
 #ice { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#hold { position: fixed; inset: 0; z-index: 10; width: 100%; height: 100%; touch-action: none; cursor: grab; -webkit-touch-callout: none; }
-#hold:active { cursor: grabbing; }
-/* The frame shows itself with every key and goes again, by the clock of the film. */
-#hold:focus-visible { outline: 2px solid rgb(28 106 134 / var(--seen, 1)); outline-offset: -10px; }
-#ages span { position: fixed; z-index: 5; left: 0; top: 0; margin: -1.1em 0 0 -1.5em; width: 3em; text-align: center; color: #14303f; font-size: clamp(17px, 1.7vw, 24px); font-weight: 460; font-variant-numeric: tabular-nums lining-nums; text-shadow: 0 0 5px #fff, 0 0 5px #fff, 0 0 14px #fff; background: radial-gradient(closest-side, rgb(255 255 255 / .82) 20%, rgb(255 255 255 / .5) 55%, transparent); pointer-events: none; will-change: transform; }
+
+/* What a thing in the picture is. */
+.ask {
+  position: fixed;
+  z-index: 10;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: 60vw;
+  margin: 0;
+  padding: .28em .7em .34em;
+  display: grid;
+  gap: 1px;
+  color: #14303f;
+  font-size: clamp(18px, 1.6vw, 24px);
+  line-height: 1.18;
+  text-align: center;
+  background: rgb(252 253 254 / .86);
+  border-radius: .55em;
+  box-shadow: 0 2px 14px rgb(20 48 63 / .16);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .5s;
+  will-change: transform;
+}
+.ask b { font-weight: 560; }
+.ask small { font-size: .86em; color: #3a5563; }
+.ask.shown { opacity: 1; }
+.ask.ice b { color: #0f6687; }
+.ask.food b { color: #8a4512; }
+.ask.money b { color: #8a4310; }
+.ask.aim b { color: #96550a; }
+.ask.year { font-variant-numeric: tabular-nums lining-nums; }
+.ask.year b { font-size: clamp(30px, 3.1vw, 50px); line-height: 1.06; }
+.ask.year small { font-size: clamp(17px, 1.6vw, 24px); }
+
+#together-steps { color: #14303f; }
+#together-steps li { text-shadow: 0 0 6px #fff, 0 0 12px #fff; opacity: .6; }
+#together-steps li.done { opacity: .8; }
+#together-steps li[aria-current] { font-weight: 560; }
+#together-steps li[aria-current]::before { background: #14303f; border-color: #14303f; color: #fff; text-shadow: none; }

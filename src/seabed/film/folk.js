@@ -1,9 +1,7 @@
 // The people. Small, without faces, each in a cloth of their own colour. They turn to one another, nod and tell with their hands.
-// Over a head hangs what it remembers: the stone, and in its hole whoever has it.
 import * as THREE from "three";
-import { isCalm } from "../../../shared/together/film.js";
 import { egg, blend, ball, join, limb, random, skin } from "./nets.js";
-import { isSmall, matter, world } from "./stage.js";
+import { isSmall, matter } from "./stage.js";
 
 const SKIN = [0, 0, 0], CLOTH = [1, 0, 0], HAIR = [2, 0, 0], WREATH = [3, 0, 0];
 export function figure(cell = isSmall ? 0.058 : 0.052, { sits = false } = {}) {
@@ -145,75 +143,6 @@ glow = wear_.rgb * glow_ * .55 * (.3 + pow(1. - max(dot(n, normalize(eye - at)),
       mesh.setMatrixAt(i, m.compose(at.set(x, y, z), q.setFromAxisAngle(up, turn), size.setScalar(tall)));
       act.setXYZW(i, arms, yaw, nod, glow);
       mesh.instanceMatrix.needsUpdate = act.needsUpdate = true;
-    },
-  };
-}
-
-/** What hangs over the heads. */
-export function createPictures(count) {
-  const g = new THREE.InstancedBufferGeometry();
-  const plane = new THREE.PlaneGeometry(2, 2);
-  g.index = plane.index;
-  for (const name of ["position", "normal"]) g.setAttribute(name, plane.getAttribute(name));
-  g.instanceCount = count;
-  const own = {};
-  for (const [name, size] of [["spot", 4], ["tint", 4], ["flesh", 4], ["sway", 2]]) g.setAttribute(name, (own[name] = new THREE.InstancedBufferAttribute(new Float32Array(count * size), size)));
-  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: { ...world, warm: { value: 0 } },
-    side: THREE.DoubleSide,
-    vertexShader: `attribute vec4 spot, tint, flesh; attribute vec2 sway; uniform float time; varying float has_; varying vec2 u; varying vec4 tint_, flesh_; varying float turn_; uniform float isShade;
-void main(){
-  // tint.w turns the medal, flesh.w is 1 for the hand of a liar
-  u = position.xy; tint_ = tint; flesh_ = flesh; turn_ = cos(tint.w * 3.14159);
-  vec4 v = viewMatrix * vec4(spot.xyz, 1.);
-  float lies = step(.5, flesh.w), s = spot.x * 7. + spot.z * 3.; has_ = sway.y;
-  float roll = sway.x + lies * ${isCalm ? "0." : ".20"} * sin(time * 15. + s), size = spot.w * (1. + .30 * lies + .34 * has_);
-  vec2 q = vec2(position.x * abs(turn_), position.y); q = mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * q;
-  v.xy += q * size * 1.12 + lies * ${isCalm ? "0." : ".07"} * spot.w * vec2(sin(time * 37. + s), cos(time * 31. + s * 2.)); v.z += spot.w * position.x * sin(tint.w * 3.14159);
-  gl_Position = isShade > .5 || spot.w < .01 ? vec4(2., 2., 2., 1.) : projectionMatrix * v;
-  gl_Position.z -= lies * .01 * gl_Position.w; // nobody stands in front of a lie
-}`,
-    fragmentShader: `varying vec2 u; varying vec4 tint_, flesh_; varying float turn_, has_; uniform sampler2D noise; uniform float warm;
-float oval(vec2 p, vec2 r){ return length(p / r) - 1.; }
-float stick(vec2 p, vec2 a, vec2 b, float r){ vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)) - r; }
-void main(){
-  vec2 p = u * 1.12; float a = atan(p.y, p.x), r = length(p), n = texture2D(noise, p * .35 + tint_.xy).r;
-  float outer = .97 + .025 * sin(a * 3. + 1.) + .015 * sin(a * 7.), inner = .60;
-  if (flesh_.w > .5) { // a word that is not true has thorns, no ring
-    float spike = abs(fract(a / 6.28318 * 11. + .5) - .5) * 2.; outer = mix(1.08, .66, pow(spike, .8)); inner = .54;
-  }
-  if (r > outer) discard;
-  vec3 stone = mix(vec3(.60, .50, .36), vec3(.80, .74, .60), n);
-  float mid = (inner + outer) * .5, side = (r - mid) / (outer - inner) * 2.;
-  vec2 to = p / max(r, .001) * side; stone *= .78 + .42 * dot(to, normalize(vec2(-.4, .8))) * abs(side) + .1;
-  vec3 back = tint_.rgb * (1.05 + .5 * (p.y + .3));
-  vec3 c;
-  if (flesh_.w < .5) { // whoever has it, to the shoulders
-    c = back * 1.25 + .10;
-    float body = oval(p - vec2(0., -.72), vec2(.42, .52)), head = oval(p - vec2(0., .06), vec2(.185, .225)), hair = oval(p - vec2(0., .13), vec2(.215, .22));
-    c = mix(c, flesh_.rgb * 1.5, step(body, 0.)); c = mix(c, vec3(.02), step(hair, 0.) * step(.06, p.y + abs(p.x) * .2)); c = mix(c, flesh_.rgb * 1.7, step(head, 0.) * step(p.y, .16));
-  } else { // a hand that says: mine
-    c = vec3(.055, .02, .10); vec2 q = p + vec2(0., .04);
-    float d = min(oval(q - vec2(0., -.14), vec2(.24, .25)) * .22, stick(q, vec2(-.15, .0), vec2(-.21, .30), .05));
-    d = min(d, stick(q, vec2(-.05, .05), vec2(-.07, .42), .052)); d = min(d, stick(q, vec2(.06, .05), vec2(.08, .40), .05)); d = min(d, stick(q, vec2(.16, .0), vec2(.22, .28), .045)); d = min(d, stick(q, vec2(.16, -.2), vec2(.36, .02), .052));
-    c = mix(c, vec3(1., .92, .85), smoothstep(.012, -.012, d)); stone *= vec3(.55, .48, .62);
-  }
-  if (flesh_.w > .5) c = mix(c, mix(vec3(.10, .025, .16), vec3(1., .90, .82), smoothstep(outer - .085, outer - .06, r)), smoothstep(inner - .02, inner + .02, r));
-  else { c = mix(c, stone, smoothstep(inner - .02, inner + .02, r)); c = mix(c, vec3(1.25, .86, .30), has_ * smoothstep(outer - .16, outer - .13, r)); }
-  c *= 1. - .55 * smoothstep(.05, .0, abs(r - inner - .01)) ;
-  gl_FragColor = vec4(c * (1. + warm), 1.);
-}`,
-  }));
-  mesh.frustumCulled = false;
-  return {
-    mesh,
-    set(i, x, y, z, size, tint, flesh, turn, isLie, roll = 0, has = 0) {
-      own.sway.setXY(i, roll, has);
-      own.sway.needsUpdate = true;
-      own.spot.setXYZW(i, x, y, z, size);
-      own.tint.setXYZW(i, ...tint, turn);
-      own.flesh.setXYZW(i, ...flesh, isLie ? 1 : 0);
-      own.spot.needsUpdate = own.tint.needsUpdate = own.flesh.needsUpdate = true;
     },
   };
 }

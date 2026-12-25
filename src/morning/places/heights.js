@@ -1,9 +1,11 @@
-// The heights: the log house in the snow and the letter only she opens (Nobody's Business but Hers), the mountain of glass (Don't Read This), and far off
-// the thunderstorm that lost the race (Faster than Thunder).
+// The heights, twice. Below: huts in the snow, a payment that jumps from hut to hut (The Flash Runs Back) and an envelope that tells nobody anything
+// (Which One Was Hers?). A few steps on: a page of a schoolbook that tears open, and behind it stands a mountain (Reach In).
 import { pause } from "../slowly.js";
 import { heightAt, paint, randomOf, THREE } from "../../../shared/together/valley.js";
 import { ball, box, lump, piece, plot, SHINY, stick, thing, WOOD } from "../kit.js";
+import { makeBolt } from "./bolt.js";
 import { folk } from "./common.js";
+import { makePage } from "./page.js";
 
 const EYE = [563, 0, -1274];
 const SNOW = "#ccd4e4";
@@ -56,7 +58,7 @@ const letter = () => {
   ];
 };
 
-export async function makeHeights(valley) {
+export async function makeHeights(valley, words) {
   const group = new THREE.Group();
   const ground = plot({ x: 552, z: -1288, wide: 52, deep: 46, cell: 0.55, kind: "snow", up: 0.55 });
   await pause(4);
@@ -70,6 +72,17 @@ export async function makeHeights(valley) {
     return y;
   };
   put(cabin(), 557.4, -1290.5, -0.02, -0.55);
+  // More huts up the slope, each with somebody at home. A payment goes from one to the next.
+  const roofs = [new THREE.Vector3(559.1, ground.at(557.4, -1290.5) + 6.1, -1291.1)];
+  for (const [x, z, size, turn] of [[543.6, -1301, 0.8, 0.5], [529.4, -1297.5, 0.75, 0.9], [519, -1312, 0.9, 0.6]]) {
+    const y = heightAt(x, z);
+    const list = cabin();
+    for (const one of list) one.scale(size, size, size).rotateY(turn).translate(x, y - 0.3, z);
+    all.push(...list);
+    roofs.push(new THREE.Vector3(x + 1.7 * size * Math.cos(turn), y + 6.2 * size, z - 1.7 * size * Math.sin(turn)));
+  }
+  const bolt = makeBolt(roofs);
+  group.add(bolt.mesh);
   for (const [x, z, r] of [[554.2, -1287.8, 1.3], [560.7, -1288, 1.5], [561, -1292.6, 1.6], [557.6, -1287.6, 1.0], [554, -1291.4, 1.4]]) all.push(piece(lump(r, 0.12, x, 3, 0.42), SNOW, { at: [x, ground.at(x, z) - 0.12, z], size: [1.6, 1, 1.1] }));
   // The post box: a post, a small roof with snow, and the letter sticks out of it
   const [mx, mz] = [560.3, -1277.0];
@@ -100,11 +113,13 @@ export async function makeHeights(valley) {
   await pause(4);
   group.add(thing(all));
 
-  // Yuki shows it to them. Everybody has something the others do not know yet.
+  // The page, and those who stand before it
+  const page = await makePage(ground, words);
+  group.add(page.group);
   const at = (x, z) => [x, ground.at(x, z) + 0.02, z];
-  const yuki = await folk(group, { who: "yuki" }, ...at(554.2, -1281.4), Math.PI + 0.62);
-  const small = [await folk(group, { seed: 12, child: true, colors: { coat: "#c8452f" } }, ...at(552.9, -1281.7), Math.PI + 0.8), await folk(group, { seed: 31, child: true, colors: { coat: "#e0a02e" } }, ...at(555.4, -1282.2), Math.PI + 0.5)];
-  yuki.pose("wave", 0.8, { seconds: 0.01 });
+  const yuki = await folk(group, { who: "yuki" }, ...at(page.spot(1.75, 1.5).x, page.spot(1.75, 1.5).z), Math.PI + page.turn - 0.5);
+  const small = [await folk(group, { seed: 12, child: true, colors: { coat: "#c8452f" } }, ...at(page.spot(-0.55, 0.62).x, page.spot(-0.55, 0.62).z), Math.PI + page.turn), await folk(group, { seed: 31, child: true, colors: { coat: "#e0a02e" } }, ...at(page.spot(-1.9, 1.5).x, page.spot(-1.9, 1.5).z), Math.PI + page.turn + 0.4)];
+  yuki.pose("wave", 0.55, { seconds: 0.01 });
   const peak = new THREE.Vector3(-300, 1133, -2350);
   for (const one of small) one.pose("stand", 1, { seconds: 0.01 });
 
@@ -150,39 +165,68 @@ export async function makeHeights(valley) {
     storm.layers.set(1);
   }
   group.add(storm);
-  const bolt = { t: 9, next: 2.5 };
+  const flash = { t: 9 };
 
-  return {
-    name: "heights", group, crowd: [], climb, storm, peak,
-    shots: [[EYE[0], eyeY, EYE[2], 546.4, eyeY + 4.3, -1297, 50], [562.6, eyeY + 0.1, -1272.6, 549.6, eyeY + 5.6, -1291, 66]],
-    drift: [-0.5, 0.12, -0.35],
+  const step = (dt, time, isCalm) => {
+    flash.t += dt;
+    const { t } = flash;
+    storm.material.uniforms.bolt.value = Math.min(1, t / 0.22);
+    storm.material.uniforms.flash.value = isCalm ? 0.45 * Math.sin(Math.min(1, t / 2.4) * Math.PI) : t < 0.26 ? 0.8 : 1.15 * Math.exp(-(t - 0.26) * 4.2) * (0.8 + 0.2 * Math.sin(t * 60));
+    bolt.step(dt, isCalm);
+    mail.position.y = my + 1.78 + mail.userData.up * 0.34;
+    mail.rotation.z = 0.16 * (1 - mail.userData.up) + Math.sin(time * 1.3) * 0.015;
+    mail.scale.setScalar(1.35 + 0.5 * mail.userData.up);
+  };
+  mail.userData.up = 0;
+  const eye = page.spot(0.35, 8.6);
+  const far = page.spot(0.1, 10.4);
+  const goal = page.spot(0, 0);
+  const near = ground.at(eye.x, eye.z);
+  return [{
+    name: "huts", group, crowd: [],
+    shots: [[EYE[0], eyeY, EYE[2], 545.4, eyeY + 1.9, -1297, 50], [562.0, eyeY + 0.2, -1270.6, 553, eyeY + 1.3, -1291, 66], [EYE[0], eyeY, EYE[2], 545.4, eyeY + 0.2, -1297, 50]],
+    drift: [-0.4, 0.1, -0.3],
     sun: { az: 0.98, el: 0.075 },
-    focus: { x: 553, z: -1285, y: 372, wide: 60, deep: 900 },
-    mist: 0.6, tone: 1.75, reach: 0,
-    spots: [
-      { id: "hers", at: (v) => mail.getWorldPosition(v), size: 0.55, isOver: true },
-      { id: "dontread", at: (v) => v.copy(peak).setY(peak.y - 60), size: 230 },
-      { id: "flash", at: (v) => v.copy(storm.position).setY(900), size: 480 },
-    ],
+    focus: { x: 545, z: -1290, y: 372, wide: 70, deep: 900 },
+    mist: 0.6, tone: 1.72,
+    persons: [],
+    enter: () => (page.group.visible = false),
+    /** Where the payment comes by, and the envelope. */
+    hop: (v) => v.copy(roofs[1]).lerp(roofs[2], 0.35),
+    letter: (v) => mail.getWorldPosition(v),
+    /** The payment jumps from hut to hut. */
+    strike() {
+      flash.t = 0;
+      bolt.go();
+    },
+    lift: (k) => (mail.userData.up = k),
+    step: (dt, time, k, isCalm) => step(dt, time, isCalm),
+  }, {
+    name: "page", group, crowd: [], climb, page,
+    shots: [[eye.x, near + 1.15, eye.z, goal.x, near + 2.75, goal.z, 48], [far.x, near + 1.2, far.z, goal.x, near + 2.5, goal.z, 58], [eye.x, near + 1.15, eye.z, goal.x, near + 2.1, goal.z, 50]],
+    drift: [-0.25, 0.05, -0.3],
+    sun: { az: 1.15, el: 0.2 },
+    focus: { x: goal.x, z: goal.z, y: near + 2, wide: 30, deep: 900 },
+    mist: 0.35, tone: 1.8, exposure: 0.9,
     persons: [yuki, ...small],
     enter() {
-      yuki.lookAt(peak);
-      for (const one of small) one.lookAt(peak);
+      page.group.visible = true;
+      page.open(0);
+      yuki.lookAt(small[0]);
+      small[0].pose("stand", 1);
+      small[0].lookAt(page.touch);
+      small[1].lookAt(page.touch);
     },
-    /** A flash that runs up. */
-    strike() {
-      bolt.t = 0;
+    /** A finger on the word. */
+    reach() {
+      small[0].pose("reach", 1, { seconds: 0.45 });
+      small[0].reachFor(page.touch);
     },
-    step(dt, time, k, isCalm) {
-      bolt.t += dt;
-      if (bolt.t > bolt.next + 1.2) {
-        bolt.t = 0;
-        bolt.next = 5 + (Math.sin(time * 7) + 1) * 2;
-      }
-      const { t } = bolt;
-      storm.material.uniforms.bolt.value = Math.min(1, t / 0.22);
-      storm.material.uniforms.flash.value = isCalm ? 0.45 * Math.sin(Math.min(1, t / 2.4) * Math.PI) : t < 0.26 ? 0.8 : 1.15 * Math.exp(-(t - 0.26) * 4.2) * (0.8 + 0.2 * Math.sin(t * 60));
-      mail.rotation.z = 0.16 + Math.sin(time * 1.3) * 0.015;
+    marvel() {
+      small[0].reachFor(null);
+      small[0].pose("lift", 0.8, { seconds: 0.8 });
+      for (const one of [yuki, ...small]) one.lookAt(page.middle);
     },
-  };
+    step: (dt, time, k, isCalm) => step(dt, time, isCalm),
+  }];
 }

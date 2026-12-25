@@ -1,0 +1,94 @@
+{
+ "en": {
+  "drawer": {
+   "line": "Somebody puts a hundred euros into a drawer in 2002. Today they buy about forty percent less.",
+   "seconds": 7.81
+  },
+  "same": {
+   "line": "Nobody stole anything. The notes are still there. So where did it go?",
+   "seconds": 5.45
+  },
+  "idea": {
+   "line": "Imagine that your savings were made of ice.",
+   "seconds": 2.63
+  },
+  "stepOne": {
+   "line": "Whenever a bank lends money, new money comes into the world. Almost every year there is more of it.",
+   "seconds": 6.26
+  },
+  "stepTwo": {
+   "line": "But there isn’t just as much more to buy. So every single euro buys a little less.",
+   "seconds": 5.61
+  },
+  "stepThree": {
+   "line": "Two percent a year sounds like nothing. After thirty-five years, half of it has melted.",
+   "seconds": 6.02
+  },
+  "goal": {
+   "line": "That is no accident. The European Central Bank aims for two percent a year. That is its safety margin against falling prices, which can cost jobs.",
+   "seconds": 9.67
+  },
+  "cost": {
+   "line": "But if you save, you pay for it, unless your interest keeps up. For a house, for the children, for old age.",
+   "seconds": 8.4
+  },
+  "build": {
+   "line": "If money kept its worth, you could save for years and know what it will buy.",
+   "seconds": 4.95
+  },
+  "take": {
+   "line": "Economists argue about how much melting is good. But if your money keeps, you can plan for a whole life.",
+   "seconds": 7.35
+  },
+  "next": {
+   "line": "Could there be money that nobody can simply make more of? For that, we first need a book.",
+   "seconds": 5.59
+  }
+ },
+ "de": {
+  "drawer": {
+   "line": "Jemand legt im Jahr 2002 hundert Euro in eine Schublade. Heute bekommt man dafür rund vierzig Prozent weniger.",
+   "seconds": 6.64
+  },
+  "same": {
+   "line": "Gestohlen hat niemand etwas. Die Scheine liegen noch da. Wo ist es also hin?",
+   "seconds": 4.78
+  },
+  "idea": {
+   "line": "Stell dir vor, dein Erspartes wäre aus Eis.",
+   "seconds": 2.53
+  },
+  "stepOne": {
+   "line": "Immer wenn eine Bank Geld verleiht, kommt neues Geld in die Welt. Fast jedes Jahr gibt es mehr davon.",
+   "seconds": 5.77
+  },
+  "stepTwo": {
+   "line": "Aber es gibt nicht genauso viel mehr zu kaufen. Also bekommst du für jeden einzelnen Euro ein bisschen weniger.",
+   "seconds": 5.75
+  },
+  "stepThree": {
+   "line": "Zwei Prozent im Jahr, das klingt nach nichts. Nach fünfunddreißig Jahren ist die Hälfte weggeschmolzen.",
+   "seconds": 5.14
+  },
+  "goal": {
+   "line": "Das ist kein Versehen. Die Europäische Zentralbank will zwei Prozent im Jahr. Das ist ihr Sicherheitsabstand zu fallenden Preisen, denn die können Arbeitsplätze kosten.",
+   "seconds": 9.59
+  },
+  "cost": {
+   "line": "Aber wer spart, bezahlt dafür, wenn die Zinsen nicht mithalten. Fürs Haus, für die Kinder, fürs Alter.",
+   "seconds": 6.58
+  },
+  "build": {
+   "line": "Würde Geld seinen Wert behalten, könntest du jahrelang sparen und wüsstest, was du einmal dafür bekommst.",
+   "seconds": 5.43
+  },
+  "take": {
+   "line": "Wie viel Schmelzen gut ist, darüber streiten Ökonomen. Aber mit Geld, das bleibt, kannst du für ein ganzes Leben planen.",
+   "seconds": 7.02
+  },
+  "next": {
+   "line": "Kann es Geld geben, von dem niemand einfach mehr machen kann? Dafür brauchen wir erst einmal ein Buch.",
+   "seconds": 5.04
+  }
+ }
+}

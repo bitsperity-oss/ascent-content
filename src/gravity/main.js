@@ -1,32 +1,38 @@
-// Give It Gravity. The one sheet, the first light, the ring of thousands, the hole, and what comes out of it.
+// Give It Gravity. Nora's idea, the website that keeps a part, the black hole that pulls in whom the idea fits, one job in three steps, and a bridge.
 import * as THREE from "three";
-import { createPerson } from "../../shared/together/people.js";
-import { clamp, createFilm, follow, isCalm, mix, outBack, smooth, smoother } from "../../shared/together/film.js";
+import { clamp, createFilm, follow, isCalm, mix, outBack, outCubic, smooth, smoother } from "../../shared/together/film.js";
 import { ANSWER, sound } from "../../shared/together/sound.js";
-import { opening, skip } from "../../shared/together/star.js";
+import { opening } from "../../shared/together/star.js";
+import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
 import * as gorge from "./bridge/gorge.js";
 import { deckAt } from "./bridge/model.js";
-import { canvas, develop, fit, look, renderer } from "./print.js";
-import { beds, bird, boom, caught, creak, play, scratch, score, stepScore, thrown } from "./score.js";
+import { find, good, goodPart, layTags, mark, marks, quiet, shot, showShot, site, tag, writeFind, writeGood, writeSite } from "./cards.js";
+import { develop, fit, look, renderer } from "./print.js";
+import { beds, bird, boom, caught, creak, play, score, scratch, stepScore } from "./score.js";
+import { createSigner, fits } from "./signatures.js";
+import { extras } from "./space/extras.js";
 import { guestGroup, guests, invite, moveGuests, pull, showGuests } from "./space/guests.js";
 import { createSwarm, swarm } from "./space/lanterns.js";
 import { createPicture } from "./space/pictures.js";
-import { core, heart, paper, sheet, write } from "./space/sheet.js";
-import { aim, camera, drawSpace, fitSpace, hole, onPage, onPlane, scene, space, view } from "./space/stage.js";
-import { spoken, voices } from "./words.js";
+import { paper, sheet, write } from "./space/sheet.js";
+import { aim, camera, drawSpace, fitSpace, hole, onPage, scene, space, view } from "./space/stage.js";
+import { coins, drawStand, elif, eye, fitStand, fromPage, nora, onStand, places, stepStand, sums } from "./stand/stand.js";
+import times from "./voice.json";
+import { spoken } from "./words.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const ZERO = V();
 const isSmall = matchMedia("(pointer: coarse)").matches;
 const people = createSwarm(isSmall ? 3000 : 5600);
-scene.add(core, paper, people, guestGroup);
-let act = "sheet";
+scene.add(paper, ...extras, people, guestGroup);
+let act = "idea";
 let spun = 0;
 
 // ---------------------------------------------------------------------------------------------------------- the clock
 
-/** What moves by itself towards where it should be. */
-const to = { heavy: 0, slow: 1 };
+/** What moves by itself towards where it should be. x and y: how far the eye looks beside the middle. */
+const to = { heavy: 0, slow: 1, x: 0, y: 0 };
 const glides = new Map();
 /** Takes numbers of a thing to new values, softly. A later glide takes them over. */
 function glide(thing, values, seconds, ease = smoother) {
@@ -40,59 +46,37 @@ function glide(thing, values, seconds, ease = smoother) {
     for (const [key, value] of Object.entries(values)) if (glides.get(thing)?.[key] === values) thing[key] = mix(from[key], value, ease(k));
   });
 }
-
-const paperAt = { fall: 0, held: 0, x: 0, y: 0, vx: 0, vy: 0, turn: 0, scale: 1 };
-const near = V();
-const spread = { x: 0, y: 0 };
-const nora = createPerson({ who: "nora", detail: isSmall ? 1 : 1.4 });
-const guest = createPerson({ who: "elif", detail: isSmall ? 1 : 1.4, pointLight: true });
-for (const one of [nora, guest]) {
-  gorge.scene.add(one.group);
-  one.group.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
-}
 const cam = { x: 0, y: 1.2, z: 32, tx: 0, ty: 0, tz: 0, fov: 34 };
+/** Where the sheet hangs: before our eyes (fall 0) or in the middle of the space (fall 1). face: how much it looks at us there. */
+const paperAt = { fall: 0, face: 0, turn: 0, scale: 1 };
+const isHere = () => act !== "bridge";
 
 const film = createFilm({
   step(dt, time) {
     space.time.value = look.time.value = sheet.time.value = time;
     stepScore(dt);
-    if (act === "bridge") {
+    if (isHere()) stepSpace(dt, time);
+    else {
       nora.update(dt);
-      guest.update(dt);
-      guest.lantern.position(gorge.air.lampAt.value);
-      gorge.air.lamp.value = guest.lantern.light * 0.5;
-      return;
+      elif.update(dt);
+      elif.lantern.position(gorge.air.lampAt.value);
+      gorge.air.lamp.value = elif.lantern.light * 0.5;
+      lookAtBridge();
     }
-    pull.slow = follow(pull.slow, to.slow, dt, 1.2);
-    spun += dt * Math.sqrt(pull.strength) * pull.slow;
-    hole.spun.value = swarm.spun.value = spun;
-    moveGuests(dt, spun);
-    space.heavy.value = act === "hole" ? space.heavy.value : follow(space.heavy.value, to.heavy, dt, 2.2);
-    for (const one of pictures) one.move(spun);
-    // The eye follows the hand a little, so that one feels the depth.
-    const calm = isCalm ? 0.3 : 1;
-    view.x = follow(view.x, -spread.x * 0.03 * calm, dt, 1.6);
-    view.y = follow(view.y, (film.isTall ? 0 : 0) - spread.y * 0.02 * calm, dt, 1.6);
-    view.round += dt * 0.006 * calm;
-    aim(time);
-    movePaper(dt, time);
+    layGood();
+    layFind();
+    layTags(film);
   },
   draw(dt) {
-    if (act === "bridge") {
-      gorge.camera.position.set(cam.x, cam.y, cam.z);
-      gorge.camera.lookAt(cam.tx, cam.ty, cam.tz);
-      if (gorge.camera.fov !== cam.fov) {
-        gorge.camera.fov = cam.fov;
-        gorge.camera.updateProjectionMatrix();
-      }
-      gorge.drawGorge(film.time);
-      develop();
-      gorge.pencil.draw();
-    } else {
+    if (film.isBlind) return;
+    if (isHere()) {
       showGuests();
-      drawSpace();
+      drawSpace(drawStand);
+      return;
     }
-    placeVoices();
+    gorge.drawGorge(film.time);
+    develop();
+    gorge.pencil.draw();
   },
   resize({ W, H, ratio }) {
     renderer.setPixelRatio(ratio);
@@ -100,558 +84,734 @@ const film = createFilm({
     const [w, h] = [Math.round(W * ratio), Math.round(H * ratio)];
     fit(w, h);
     fitSpace(w, h, W / H);
+    fitStand(w, h, { W, H });
     gorge.fitGorge(w, h, W / H);
     gorge.pencil.screen.value.set(w, h);
     // A phone marches with fewer and longer steps.
     const load = w * h;
     hole.steps.value = load > 2.6e6 && isSmall ? 64 : isSmall ? 74 : 104;
     hole.fine.value = isSmall ? 0.135 : 0.1;
-    for (const one of pictures) one.fit(W, H, film.isTall);
-    if (shownNow) lay(shownNow);
+    if (S.shot) layShot(S.shot);
   },
 });
-const button = Object.assign(document.createElement("button"), { id: "hand", type: "button" });
-document.body.append(button);
-let lines_;
-const words = createWords(film, sound, spoken, (language, lines) => {
-  lines_ = lines;
+function stepSpace(dt, time) {
+  pull.slow = follow(pull.slow, to.slow, dt, 1.2);
+  spun += dt * Math.sqrt(pull.strength) * pull.slow;
+  hole.spun.value = swarm.spun.value = spun;
+  moveGuests(dt, spun);
+  if (!S.isStanding) space.heavy.value = follow(space.heavy.value, to.heavy, dt, 2.2);
+  for (const one of pictures) one.move(spun);
+  // The middle of the space lies a little above the middle of the page: below stand the people, and the words.
+  view.x = follow(view.x, to.x, dt, 1.4);
+  view.y = follow(view.y, to.y - (film.isTall ? 0.095 : film.H < 520 ? 0.05 : 0.06), dt, 1.4);
+  view.round += dt * 0.006 * (isCalm ? 0.3 : 1);
+  aim(time);
+  hang(dt, time);
+  stepStand(dt, true);
+}
+const words = createWords(film, sound, spoken, (_, lines) => {
   write(lines.notes);
-  tellHand();
+  writeSite(lines.site);
+  writeFind(lines.find);
 });
-
+const teller = createTeller(film, sound, words, times);
+const STEPS = ["s1", "s2", "s3"];
+/** The narrator begins a line. `at` waits until a word of it is said, `done` until all of it is. */
+function say(key, options) {
+  const from = film.time;
+  const done = teller.tell(key, options);
+  return {
+    done,
+    at(name, early = 0) {
+      const text = words.of(key);
+      const i = text.indexOf(words.of("cues")[name]);
+      if (i < 0) throw new Error(`${key} does not say ${name}`);
+      const when = from + 0.1 + (i / text.length) * times[words.language][key] - early;
+      return film.until(() => film.time >= when);
+    },
+  };
+}
 /** How far the eye has to go back so that a thing as wide as the window is still in it on a phone. */
 const back = (far) => far * (film.isTall ? 1.62 : 1);
 
-// ---------------------------------------------------------------------------------------------------------- the sheet
+// ---------------------------------------------------------------------------------------------------------- the sheets
 
-const lamp = invite({ at: V(0, 99, 0), state: "led", trail: 0, size: 0.32 });
-lamp.isKept = true;
 const [q1, q2] = [new THREE.Quaternion(), new THREE.Quaternion()];
-function movePaper(dt, time) {
+const near = V();
+/** Hangs a sheet before our eyes: x and y from -1 to 1, as high and as wide as these parts of the page at most. */
+function before(mesh, { x, y, high, wide, turn = 0 }, time) {
   const t = Math.tan((camera.fov * Math.PI) / 360);
-  const far = Math.max(1 / (2 * t * 0.54), 1.414 / (2 * t * camera.aspect * 0.9));
-  paperAt.x = follow(paperAt.x, paperAt.held ? paperAt.toX : 0, dt, 7);
-  paperAt.y = follow(paperAt.y, paperAt.held ? paperAt.toY : 0, dt, 7);
-  const e = paperAt.fall;
-  near.set(paperAt.x * t * far * camera.aspect, (paperAt.y + (film.isTall ? 0.12 : 0.10)) * t * far, -far).applyMatrix4(camera.matrixWorld);
-  paper.position.lerpVectors(near, V(), e);
-  q1.setFromEuler(new THREE.Euler(-0.20 + Math.sin(time * 0.5) * 0.05 - paperAt.y * 0.4, 0.30 + Math.sin(time * 0.37) * 0.09 + paperAt.x * 0.5, -0.045 + Math.sin(time * 0.43) * 0.02)).premultiply(camera.quaternion);
-  q2.setFromEuler(new THREE.Euler(-1.15 + Math.sin(time * 0.3) * 0.22, paperAt.turn, 0.2 + Math.sin(time * 0.24) * 0.2, "YXZ"));
-  paperAt.turn += dt * 0.12;
-  paper.quaternion.slerpQuaternions(q1, q2, smooth(e * 1.15));
-  // It sails: a leaf does not fall straight.
-  const sail = Math.sin(e * 3.14159);
-  paper.position.addScaledVector(V(Math.sin(e * 9), 0, Math.cos(e * 7)), sail * 0.9);
-  paper.scale.setScalar(mix(1, film.isTall ? 3.7 : 4.5, e) * paperAt.scale);
-  sheet.curl.value = 1 + sail * 2.2 + paperAt.held * 0.5;
-  if (act === "sheet" && !lamp.isFree) {
-    lamp.p.set((film.isTall ? -0.42 : -0.60) * t * far * camera.aspect, (film.isTall ? 0.52 : 0.55) * t * far, -far * 0.8).applyMatrix4(camera.matrixWorld);
-  }
-  sheet.lampAt.value.copy(lamp.p).add(V(0, 0.15, 0));
-  lamp.light = follow(lamp.light, sheet.lamp.value > 0.02 ? 0.5 : lamp.light, dt, 1);
+  const far = Math.max(1 / (2 * t * high), 1.414 / (2 * t * camera.aspect * wide));
+  near.set(x * t * far * camera.aspect, y * t * far, -far).applyMatrix4(camera.matrixWorld);
+  q1.setFromEuler(new THREE.Euler(-0.12 + Math.sin(time * 0.5 + x) * 0.05, -0.16 + Math.sin(time * 0.37 + y) * 0.09 + turn, -0.045 + Math.sin(time * 0.43 + x) * 0.02)).premultiply(camera.quaternion);
+  mesh.position.copy(near);
+  mesh.quaternion.copy(q1);
+  return { t, far };
 }
-
-// ---------------------------------------------------------------------------------------------------------- small voices
-
-const box = Object.assign(document.createElement("div"), { id: "voices" });
-document.body.append(box);
-const said = [];
-/** A few words beside a light, as somebody says them who comes by. */
-function voice(one, key, seconds = 3.4, { side, down = 0 } = {}) {
-  const p = Object.assign(document.createElement("p"), { textContent: voices[words.language][key] });
-  box.append(p);
-  const entry = { one, p, side, down };
-  said.push(entry);
-  void film.wait(0.05).then(() => p.classList.add("shown"));
-  void film.wait(seconds).then(async () => {
-    p.classList.remove("shown");
-    await film.wait(0.9);
-    p.remove();
-    said.splice(said.indexOf(entry), 1);
+/** Where the three sheets hang: her own, the sign and the song. */
+const HANGS = {
+  wide: [{ x: 0.03, y: 0.3, high: 0.48, wide: 0.5 }, { x: 0.76, y: 0.62, high: 0.2, wide: 0.2, turn: -0.12 }, { x: 0.76, y: 0.1, high: 0.2, wide: 0.2, turn: -0.12 }],
+  tall: [{ x: 0, y: 0.5, high: 0.3, wide: 0.82 }, { x: -0.1, y: 0.09, high: 0.12, wide: 0.34 }, { x: 0.62, y: 0.02, high: 0.12, wide: 0.34 }],
+};
+const hangs = () => HANGS[film.isTall ? "tall" : "wide"];
+function hang(dt, time) {
+  const { t, far } = before(paper, hangs()[0], time);
+  sheet.lampAt.value.set(-0.62 * t * far * camera.aspect, -0.05 * t * far, -far * 0.72).applyMatrix4(camera.matrixWorld);
+  const e = paperAt.fall;
+  q2.setFromEuler(new THREE.Euler(-1.15 + Math.sin(time * 0.3) * 0.2, paperAt.turn, 0.2 + Math.sin(time * 0.24) * 0.2, "YXZ"));
+  paperAt.turn += dt * 0.12;
+  paper.position.lerp(ZERO, e);
+  if (paperAt.face) {
+    q1.setFromEuler(new THREE.Euler(-0.05 + Math.sin(time * 0.5) * 0.05, Math.sin(time * 0.37) * 0.14, Math.sin(time * 0.43) * 0.03)).premultiply(camera.quaternion);
+    q2.slerp(q1, paperAt.face);
+  }
+  paper.quaternion.slerp(q2, smooth(e * 1.15));
+  // It sails: a leaf does not fall straight.
+  const sail = Math.sin(e * Math.PI);
+  paper.position.addScaledVector(near.set(Math.sin(e * 9), 0, Math.cos(e * 7)), sail * 0.9);
+  paper.scale.setScalar(mix(1, film.isTall ? 3.9 : 4.4, e) * paperAt.scale);
+  sheet.curl.value = 1 + sail * 2.2;
+  extras.forEach((one, i) => {
+    one.visible = one.uniforms.shown.value > 0.004;
+    if (one.visible) before(one, hangs()[i + 1], time);
   });
 }
-const ZERO = V();
-function placeVoices() {
-  for (const entry of said) {
-    const { x, y } = onPage(entry.one.p);
-    const wide = entry.p.offsetWidth;
-    // On the side that looks away from the middle
-    entry.side ??= x > innerWidth / 2 ? 1 : -1;
-    let left = entry.side > 0 ? x + 22 : x - 22 - wide;
-    let top = y - 34 + entry.down;
-    if (act === "throw") {
-      // Nobody writes on the sheet. The words keep to their side of it, or on a narrow screen above or below it.
-      const middle = onPage(ZERO);
-      const half = (paper.scale.x * 0.72 * innerHeight) / (2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.length());
-      if (middle.x - half - 34 > wide + 14) left = entry.side > 0 ? Math.max(left, middle.x + half + 20) : Math.min(left, middle.x - half - 20 - wide);
-      else top = entry.side > 0 ? Math.max(top, middle.y + half + 14) : Math.min(top, middle.y - half - 44);
-    }
-    left = clamp(left, 14, innerWidth - wide - 14);
-    top = clamp(top, 84, innerHeight * 0.76);
-    // The words come after the light without haste, so that one can read them.
-    entry.x = entry.x === undefined ? left : mix(entry.x, left, 0.055);
-    entry.y = entry.y === undefined ? top : mix(entry.y, top, 0.055);
-    entry.p.style.transform = `translate(${entry.x.toFixed(1)}px, ${entry.y.toFixed(1)}px)`;
-  }
+
+// ---------------------------------------------------------------------------------------------------------- the people
+
+const signNora = createSigner();
+const signElif = createSigner();
+/** Where somebody's name stands: on the rock under the feet. */
+const under = (place) => () => {
+  const { x, y, metre } = onStand(V(place.x, 0, 0));
+  return { x, y: y + metre * (film.isTall ? 0.16 : 0.12) };
+};
+const over = (one, more = 0.16) => () => onStand(one.head(V()).add(V(0, more + 0.14, 0)));
+const names = {};
+const nameOf = (who) => (names[who] ??= tag(film, under(places[who]), () => words.of(who), { className: "name", grow: [-0.5, 0] }));
+const unname = (who) => (quiet(names[who]), delete names[who]);
+const spot = (x, y) => () => ({ x: film.W * x, y: film.H * y });
+
+async function walkIn(seconds = 1.9) {
+  Object.assign(places.elif, { off: film.isTall ? 1.9 : 2.4, turn: -Math.PI / 2 });
+  elif.lantern.light = 1;
+  elif.pose("walk");
+  await glide(places.elif, { off: 0 }, seconds, (k) => 1 - (1 - k) ** 1.6);
+  elif.pose("stand");
+  void glide(places.elif, { turn: -1.05 }, 0.7);
+  elif.lookAt(nora);
+}
+const hand = (one) => one.hand("right", V()).add(V(0, 0.12, 0.25));
+const bow = (a, b, high, k) => a.clone().multiplyScalar((1 - k) ** 2).addScaledVector(b, k * k).addScaledVector(V((a.x + b.x) / 2, Math.max(a.y, b.y) + high, 0.3), 2 * k * (1 - k));
+/** The coins go from Nora to Elif, one after the other. `cut` is the number of the one that somebody keeps on the way, `keptAt` where. */
+async function pay({ high, seconds = 1.5, beat = 0.13, cut = -1, keptAt } = {}) {
+  await Promise.all(coins.map(async (coin, i) => {
+    await film.wait(i * beat);
+    const [a, b] = [hand(nora), i === cut ? keptAt() : hand(elif)];
+    coin.visible = true;
+    coin.scale.setScalar(1);
+    sound.note("glass", 74 + (i % 4) * 2, { loud: 0.06, pan: -0.5 });
+    await film.during(seconds, (k) => {
+      const e = smooth(k);
+      if (i === cut) coin.position.lerpVectors(a, b, e).add(V(0, Math.sin(e * Math.PI) * 0.2, 0));
+      else coin.position.copy(bow(a, b, high, e));
+      coin.scale.setScalar(Math.min(1, k * 7) * (i === cut ? mix(1, 1.5, smooth(k * 3 - 2)) : Math.min(1, (1 - k) * 9)));
+    });
+    if (i !== cut) coin.visible = false;
+    sound.note(i === cut ? "wood" : "glass", i === cut ? 45 : 81 + (i % 3) * 2, { loud: i === cut ? 0.3 : 0.08, pan: i === cut ? 0 : 0.5 });
+  }));
 }
 
-// ---------------------------------------------------------------------------------------------------------- the hand
+// ---------------------------------------------------------------------------------------------------------- pictures of the app
 
-const hand = { one: undefined, path: [], canThrow: false, count: 0, voice: 0 };
-const KEYS = ["school", "sats", "larch", "weekend", "weigh", "rope", "brother", "me"];
-function whenCaught(one) {
-  hand.count++;
-  caught(hand.count);
-  if (act !== "throw") return;
-  if (hand.count % 2 === 1 || hand.count < 4) voice(one, KEYS[hand.voice++ % KEYS.length], 2.8);
-  weigh();
+const KEYS = ["idea", "job", "offer", "contract", "rated"];
+const pictures = KEYS.map((key, i) => Object.assign(createPicture({ file: `shots/${key}${innerHeight > innerWidth ? "-phone" : ""}.webp`, ring: 6.5, phase: -i * 1.047 + 0.4, high: 0.7 + (i % 2) * 0.45 }), { key }));
+const picture = (key) => pictures[KEYS.indexOf(key)];
+for (const one of pictures) {
+  one.image = Object.assign(new Image(), { src: one.file });
+  one.isLoaded = one.image.decode().catch((error) => console.warn(`${one.file}: ${error.message}`));
 }
-function weigh() {
-  const n = hand.count;
-  to.heavy = 0.012 + 0.27 * Math.min(1, n / 10) ** 1.7;
-  glide(pull, { strength: 16 + n * 4.2 }, 1.4);
-  glide(sheet.round, { value: Math.min(1.1, 0.14 + n * 0.1) }, 0.8);
-  // The more there are, the more of the space belongs to them.
-  glide(paperAt, { scale: mix(1, 0.52, smooth(Math.min(1, (n - 1) / 7))) }, 1.4);
-  glide(sheet.pale, { value: Math.max(0, 0.8 - n * 0.12) }, 1.4);
-  sheet.glow.value += 0.7;
-  glide(sheet.glow, { value: n * 0.03 }, 1.6);
-  glide(heart.light, { value: 0.05 + n * 0.035 }, 1);
-  beds.low.set({ loud: 0.05 + n * 0.02 }, 1);
+/** What is on the page now: the picture, how far it has come, and from where. */
+const S = { isStanding: false, shot: undefined, come: 0, from: () => ({ x: 0, y: 0 }), find: 0, findFrom: () => ({ x: 0, y: 0 }), good: 0, copies: 0, key: 0 };
+/** Between the two people, over the gap. A picture that is too tall shows its upper part. */
+function shotBox(one) {
+  const { W, H, isTall } = film;
+  const isLow = H < 520;
+  const top = isTall ? 128 : isLow ? 52 : 78;
+  const [most, high] = isTall ? [W * 0.92, H * 0.315] : isLow ? [W * 0.58, H * 0.5] : [W * 0.56, H * 0.525];
+  const shape = one.shape ?? (isTall ? 1.35 : 1.84);
+  const w = Math.min(most, high * shape);
+  return { w, h: w / shape, x: W / 2, y: top + w / shape / 2, shape };
 }
-/** Not faster than what the middle can still hold, or it would only hurt. */
-function release(one, speed) {
-  const r = one.p.length();
-  const most = Math.sqrt((2 * pull.strength) / r) * 0.96;
-  if (speed.length() < 0.5) speed.set(-one.p.z, 0, one.p.x).setLength(most * 0.38);
-  speed.setY(0).clampLength(0.3, most);
-  // Straight at the middle nothing would go round.
-  const side = speed.clone().cross(one.p).y / r;
-  if (Math.abs(side) < most * 0.28) speed.addScaledVector(V(-one.p.z, 0, one.p.x).normalize(), most * 0.30);
-  one.v.copy(speed);
-  one.state = "free";
-  one.born = -1;
-  one.onCatch = whenCaught;
-  thrown(speed.length(), clamp(one.p.x / 10, -0.8, 0.8));
+function layShot(one) {
+  const { w, h, x, y } = shotBox(one);
+  const from = S.from();
+  const k = S.come;
+  Object.assign(shot.style, { width: `${w}px`, height: `${h}px`, opacity: clamp(k * 3), transform: `translate(${mix(from.x, x, k) - w / 2}px, ${mix(from.y, y, k) - h / 2}px) scale(${mix(0.08, 1, k)})` });
+  // The contract keeps its lower half free for the two signatures.
+  const isInside = one.key === "contract";
+  marks.classList.toggle("inside", isInside);
+  Object.assign(marks.style, { top: `${isInside ? y - h * 0.08 : y + h / 2 + (film.isTall || film.H < 520 ? 6 : 14)}px` });
 }
-function throwOne() {
-  const angle = view.round + Math.random() * 6.28;
-  const one = invite({ at: V(Math.sin(angle), 0, Math.cos(angle)).multiplyScalar(film.isTall ? 9 : 11) });
-  release(one, V(-one.p.z, 0, one.p.x).setLength(Math.sqrt(pull.strength / 11) * (0.55 + Math.random() * 0.3)).addScaledVector(one.p, -0.09));
+/** A picture of the app comes out of somebody's hand and stands still over the gap. */
+async function bring(key, who, seconds = 0.9) {
+  const one = picture(key);
+  const at = who ? onStand(hand(who)) : { x: film.W / 2, y: film.H * 0.4 };
+  Object.assign(S, { shot: one, come: 0, from: () => at });
+  await one.isLoaded;
+  showShot(one.image, `Horizon: ${key}`);
+  sound.air({ from: 300, to: 1400, seconds: 0.7, loud: 0.08, wet: 0.7 });
+  sound.note("organ", [62, 64, 66, 69, 74][KEYS.indexOf(key)], { loud: 0.14, long: 1.4, wet: 1 });
+  await film.during(isCalm ? 0.4 : seconds, (k) => ((S.come = isCalm ? 1 : outBack(k, 0.5)), layShot(one), isCalm && (shot.style.opacity = k)));
+}
+async function putAway(seconds = 0.45) {
+  marks.replaceChildren();
+  S.shot = undefined;
+  await film.during(seconds, (k) => (shot.style.opacity = 1 - k));
+}
+/** The picture flies off into the ring, where the light bends it, and everybody passes it. */
+async function letFly(seconds = 1.7) {
+  const one = S.shot;
+  const { w, h, x, y, shape } = shotBox(one);
+  one.uniforms.shape.value = shape;
+  one.uniforms.crop.value = 1;
+  one.uniforms.box.value.set((x / film.W) * 2 - 1, 1 - (y / film.H) * 2, w / film.W, h / film.H);
+  Object.assign(one.uniforms.near, { value: 1 });
+  Object.assign(one.uniforms.shown, { value: 1 });
+  one.uniforms.lit.value = 1;
+  // Its place is in front of the hole, slowly on to the right, away from the two people.
+  const [first, last] = [-1.62, -1.3];
+  void film.during(6, (k) => (one.phase = -view.round - mix(first, last, k) - spun / one.ring ** 1.5));
+  marks.replaceChildren();
+  S.shot = undefined;
+  shot.style.opacity = 0;
+  sound.air({ from: 1300, to: 260, seconds: 1.1, loud: 0.08, wet: 0.7 });
+  await glide(one.uniforms.near, { value: 0 }, isCalm ? 0.5 : seconds);
   return one;
 }
-const isOnPaper = (x, y) => {
-  const ray = new THREE.Raycaster();
-  ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera);
-  return ray.intersectObject(paper).length > 0;
-};
-let isLetGo = false;
-canvas.addEventListener("pointerdown", (event) => {
-  sound.wake();
-  const { clientX: x, clientY: y } = event;
-  canvas.setPointerCapture(event.pointerId);
-  if (act === "sheet" && !isLetGo && film.isReady && isOnPaper(x, y)) {
-    Object.assign(paperAt, { held: 1, fromX: x, fromY: y, toX: 0, toY: 0 });
-    sound.air({ from: 1800, to: 3200, seconds: 0.18, loud: 0.06 });
-    return;
-  }
-  if (shownNow) return void (shownNow.isDone = true);
-  const hit = act === "hole" && pictures.filter((one) => one.uniforms.shown.value > 0.5).map((one) => [one, onPage(one.at)]).find(([, p]) => Math.hypot(p.x - x, p.y - y) < Math.max(44, p.size * 0.7));
-  if (hit) return void (wanted = hit[0]);
-  if (!hand.canThrow) return;
-  hand.one = invite({ at: onPlane(x, y), state: "held" });
-  hand.path = [{ p: hand.one.p.clone(), t: event.timeStamp }];
-  sound.note("glass", 74, { loud: 0.05 });
-});
-canvas.addEventListener("pointermove", (event) => {
-  spread.x = (event.clientX / innerWidth) * 2 - 1;
-  spread.y = (event.clientY / innerHeight) * 2 - 1;
-  if (paperAt.held) Object.assign(paperAt, { toX: ((event.clientX - paperAt.fromX) / innerWidth) * 2, toY: (-(event.clientY - paperAt.fromY) / innerHeight) * 2 });
-  if (hand.one) {
-    onPlane(event.clientX, event.clientY, hand.one.p);
-    hand.path.push({ p: hand.one.p.clone(), t: event.timeStamp });
-    if (hand.path.length > 6) hand.path.shift();
-  }
-});
-for (const kind of ["pointerup", "pointercancel"]) canvas.addEventListener(kind, (event) => {
-  sound.wake();
-  if (paperAt.held) {
-    paperAt.held = 0;
-    isLetGo = true;
-  }
-  if (!hand.one) return;
-  const [first, last] = [hand.path[0], hand.path.at(-1)];
-  const passed = Math.max(0.016, (last.t - first.t) / 1000);
-  release(hand.one, event.timeStamp - last.t > 90 ? V() : last.p.clone().sub(first.p).divideScalar(passed * 2.6));
-  hand.one = undefined;
-});
-/** For keys and screen readers: one button that always does what the hand would do now. */
-function tellHand() {
-  button.textContent = lines_[act === "sheet" ? "doLet" : act === "hole" ? "doCatch" : "doThrow"];
-  button.hidden = act === "bridge" || act === "fall";
-}
-button.onclick = () => {
-  sound.wake();
-  if (act === "sheet") isLetGo = film.isReady || isLetGo;
-  else if (shownNow) shownNow.isDone = true;
-  else if (act === "hole") wanted = pictures.find((one) => !one.isSeen);
-  else if (hand.canThrow) throwOne();
-};
-canvas.addEventListener("keydown", (event) => (event.key === " " || event.key === "Enter") && (event.preventDefault(), button.click()));
-document.addEventListener("visibilitychange", () => !document.hidden && sound.wake());
 
-// ---------------------------------------------------------------------------------------------------------- the pictures
-
-const STORY = ["idea", "job", "offer", "contract", "paid", "rated"];
-const pictures = STORY.map((key, i) => Object.assign(createPicture({ file: `shots/${i + 1}${innerHeight > innerWidth ? "-phone" : ""}.webp`, ring: 6.5, phase: -i * 1.047 + 0.4, high: 0.7 + (i % 2) * 0.45 }), { key }));
-/** Once a picture stands still before us, the page itself shows it: small writing stays sharp, however few pixels the sky gets. */
-const sharp = Object.assign(new Image(), { id: "sharp", alt: "Horizon", decoding: "async" });
-document.body.append(sharp);
-function lay(one) {
-  const { x, y, z, w } = one.uniforms.box.value;
-  Object.assign(sharp.style, { width: `${z * film.W}px`, height: `${w * film.H}px`, left: `${((1 + x - z) / 2) * film.W}px`, top: `${((1 - y - w) / 2) * film.H}px`, borderRadius: `${w * film.H * 0.0275}px` });
+/** The search comes out of Elif's hand. */
+function layFind() {
+  const k = S.find;
+  find.style.visibility = k > 0.004 ? "visible" : "hidden";
+  if (k <= 0.004) return;
+  const [w, h] = [find.offsetWidth, find.offsetHeight];
+  const from = S.findFrom();
+  const y = film.H * (film.isTall ? 0.12 : film.H < 520 ? 0.09 : 0.13) + h / 2;
+  find.style.opacity = clamp(k * 2);
+  find.style.transform = `translate(${mix(from.x, film.W * (film.H < 520 ? 0.43 : 0.5), k) - w / 2}px, ${mix(from.y, y, k) - h / 2}px) scale(${mix(0.08, 1, k)})`;
 }
-let wanted;
-let shownNow;
-async function show(one, seconds) {
-  shownNow = one;
-  one.isSeen = true;
-  one.isDone = false;
-  one.fit(film.W, film.H, film.isTall);
-  one.mesh.renderOrder = 10;
-  sharp.src = one.file;
-  lay(one);
-  sound.air({ from: 300, to: 1400, seconds: 0.7, loud: 0.09, wet: 0.7 });
-  sound.note("organ", [62, 64, 66, 69, 71, 74][STORY.indexOf(one.key)], { loud: 0.14, long: 1.4, wet: 1 });
-  glide(look.dim, { value: 0.72 }, 0.9);
-  await glide(one.uniforms.near, { value: 1 }, isCalm ? 0.5 : 1.15, smoother);
-  sharp.classList.add("shown");
-  void words.say(one.key, { seconds: seconds - 0.8 });
-  await film.until(() => one.isDone, seconds);
-  sharp.classList.remove("shown");
-  words.hush();
-  sound.air({ from: 1300, to: 260, seconds: 0.6, loud: 0.06, wet: 0.7 });
-  glide(look.dim, { value: 0 }, 0.9);
-  glide(one.uniforms.shown, { value: 0.0 }, 1.5);
-  await glide(one.uniforms.near, { value: 0 }, isCalm ? 0.4 : 1.0, smoother);
-  one.mesh.renderOrder = 0;
-  shownNow = undefined;
+
+// ---------------------------------------------------------------------------------------------------------- the good name
+
+/** Beside Elif, or over her on a narrow screen. She takes it along because it hangs on what is hers. */
+function layGood() {
+  good.style.visibility = S.good > 0.004 ? "visible" : "hidden";
+  if (S.good <= 0.004) return;
+  const { x, y } = onStand(elif.head(V()));
+  const [w, h] = [good.offsetWidth, good.offsetHeight];
+  const left = film.isTall ? clamp(x - w / 2, 10, film.W - w - 10) : x - w - film.H * 0.12;
+  const top = film.isTall ? Math.max(54, y - h - 34) : Math.max(film.H < 520 ? 10 : 40, y - h * 0.52);
+  good.style.opacity = S.good;
+  good.style.transform = `translate(${left}px, ${top + (1 - S.good) * 14}px) rotate(${(isCalm ? 0 : Math.sin(film.time * 1.3) * 0.7 * S.key).toFixed(3)}deg)`;
+  good.style.setProperty("--copies", S.copies.toFixed(3));
+  good.style.setProperty("--key", S.key.toFixed(3));
 }
 
 // ---------------------------------------------------------------------------------------------------------- the acts
 
-async function letGo() {
-  act = "sheet";
-  tellHand();
+/** Something everybody knows: an idea, and nobody to do it with. */
+async function idea() {
+  act = "idea";
   Object.assign(view, { far: back(21), high: 1.02, round: 0.6, roll: 0 });
-  sheet.lamp.value = film.isTall ? 0.66 : 0.9;
-  hole.stars.value = 0.35;
+  sheet.lamp.value = film.isTall ? 0.72 : 1;
+  sheet.pale.value = 0.18;
+  hole.stars.value = 0.65;
   hole.gas.value = 0;
+  nora.lantern.light = 1;
+  elif.lantern.light = 0;
+  teller.ready("idea", "sites", "pull");
   await film.wait(0.05);
-  await opening(film, { to: () => ({ ...onPage(lamp.p), size: 26 }), hold: 0.8 });
-  sound.mood("alone", { loud: 0.35, open: 380 });
-  film.isReady = true;
-  void film.wait(1.1).then(() => !isLetGo && words.say("years"));
-  void film.wait(6.6).then(() => !isLetGo && words.say("go", { seconds: 7 }));
-  await film.until(() => isLetGo, 11);
-  isLetGo = true;
-  words.hush();
-  film.touched();
-  sound.air({ from: 900, to: 180, seconds: 2.6, loud: 0.1, wet: 0.8 });
-  sound.hush(1.4);
-  // The light stays behind with us and goes out of the picture; the sheet falls out of its reach.
-  lamp.isFree = true;
-  glide(sheet.lamp, { value: 0.5 }, 3);
-  void film.during(2.6, (k) => lamp.p.addScaledVector(V(-Math.cos(view.round), 0.2, Math.sin(view.round)), k * 0.07));
-  glide(hole.stars, { value: 1 }, 5);
-  glide(sheet.pale, { value: 1.25 }, 2.2);
-  await glide(paperAt, { fall: 1 }, isCalm ? 3 : 3.9, (k) => 1 - (1 - smooth(k)) ** 1.6);
-}
-async function first() {
-  act = "throw";
-  tellHand();
-  lamp.shown = 0;
-  lamp.light = 0;
-  void words.say("nothing", { seconds: 3 });
-  await film.wait(1.5);
-  // Somebody passes, slows down, and turns.
-  const side = V(Math.cos(view.round), 0, -Math.sin(view.round));
-  const up = V(-Math.sin(view.round), 0, -Math.cos(view.round));
-  const from = V().addScaledVector(side, film.isTall ? 7 : 14).addScaledVector(up, 9);
-  const speed = side.clone().multiplyScalar(-2.0).addScaledVector(up, -0.35);
-  // The way it came from out there is long. We meet it where one can first see it.
-  for (let i = 0; i < 2000 && from.length() > (film.isTall ? 9 : 10.5); i++) {
-    speed.addScaledVector(from, (-pull.strength / from.length() ** 3) * 0.01);
-    from.addScaledVector(speed, 0.01);
+  await opening(film, { to: () => ({ ...onStand(nora.lantern.position(V())), size: 34 }), hold: 0.7, seconds: 1.2 });
+  sound.mood("alone", { loud: 0.4, open: 420 });
+  nora.lookAt(fromPage(film.W * 0.5, film.H * 0.3, -1));
+  nameOf("nora");
+  const line = say("idea", { rest: 0.4 });
+  await film.wait(0.8);
+  const gap = tag(film, spot(0.5, film.isTall ? 0.62 : film.H < 520 ? 0.62 : 0.7), () => words.of("gorge"), { className: "name", grow: [-0.5, -0.5] });
+  const labels = [];
+  for (const [i, key] of [["orSign"], ["orSong"]].entries()) {
+    await line.at(key[0], 0.35);
+    const one = extras[i];
+    glide(one.uniforms.shown, { value: 1 }, 0.7);
+    sound.note("glass", 74 + i * 4, { loud: 0.09, pan: 0.6, wet: 0.9 });
+    labels.push(tag(film, () => {
+      const at = hangs()[i + 1];
+      const high = Math.min(film.H * at.high, (film.W * at.wide) / 1.414);
+      return { x: (at.x * 0.5 + 0.5) * film.W, y: (0.5 - at.y * 0.5) * film.H + high * 0.55 };
+    }, () => words.of(i ? "aSong" : "aSign"), { grow: [-0.5, 0] }));
   }
-  Object.assign(lamp, { p: from, v: speed, state: "free", light: 1, trail: 1, size: 1, ring: 3.6, path: [], born: -1 });
-  lamp.onCatch = (one) => {
-    hand.count = 1;
-    caught(0);
-    weigh();
-    voice(one, "over", 4.6);
-    sound.mood("night", { loud: 0.4, open: 520, seconds: 3 });
+  await line.at("alone", 0.1);
+  quiet(...labels, gap);
+  for (const one of extras) glide(one.uniforms.shown, { value: 0 }, 0.8);
+  glide(sheet.lamp, { value: 0.34 }, 1.6);
+  sound.mood("alone", { loud: 0.3, open: 300, seconds: 1.4 });
+  nora.lookAt(fromPage(film.W * 0.9, film.H * 0.55));
+  await film.wait(0.4);
+  const empty = tag(film, () => onStand(V(-places.nora.x, film.isTall ? 0.5 : 0.75, 0)), () => words.of("nobody"), { className: "ghost" });
+  await line.done;
+  quiet(empty);
+}
+/** How it usually goes: a company sits in between. It keeps a part of the money, and later the reviews. */
+async function sites() {
+  act = "sites";
+  void glide(paperAt, { fall: 1 }, 2);
+  void glide(sheet.shown, { value: 0 }, 1.3);
+  sound.mood("open", { loud: 0.4, open: 620, seconds: 1.5 });
+  const line = say("sites", { rest: 0.7 });
+  site.classList.add("shown");
+  nora.lookAt(null);
+  await film.wait(0.4);
+  void walkIn(1.7);
+  await film.wait(0.7);
+  nameOf("elif");
+  await line.at("cut", 1.1);
+  const kept = () => {
+    const { right, top } = site.getBoundingClientRect();
+    return fromPage(right - 46, top - (film.H < 520 ? 12 : 20), 0.2);
   };
-  sound.note("organ", 57, { loud: 0.06, long: 4, wet: 1, pan: 0.7 });
-  await film.until(() => lamp.isCaught, 14);
-  await film.wait(2.4);
+  nora.pose("reach");
+  void pay({ high: 2.2, cut: 2, keptAt: kept, seconds: 1.6 }).then(() => nora.pose("stand"));
+  await film.wait(1.9);
+  const cut = tag(film, () => {
+    const { x, y, metre } = onStand(coins[2].position);
+    return { x: x - metre * 0.24, y };
+  }, () => words.of("theCut"), { className: "bad", grow: [-1, -0.5] });
+  await line.at("leave");
+  nora.pose("stand");
+  elif.pose("walk");
+  elif.lookAt(null);
+  glide(places.elif, { turn: Math.PI / 2 }, 0.6);
+  unname("elif");
+  void glide(places.elif, { off: film.isTall ? 2 : 2.6 }, 2.5, (k) => k * k * (2 - k));
+  await line.at("stay", 0.2);
+  quiet(cut);
+  coins[2].visible = false;
+  site.classList.add("left");
+  sound.note("wood", 50, { loud: 0.25 });
+  const stay = tag(film, () => {
+    const { left, right, bottom } = site.querySelector(".hers").getBoundingClientRect();
+    return { x: film.isTall ? (left + right) / 2 : right - 70, y: bottom + 6 };
+  }, () => words.of("stays"), { className: "bad", grow: [-0.5, 0] });
+  await line.done;
+  quiet(stay);
+  site.classList.remove("shown");
+  elif.lantern.light = 0;
+  elif.pose("stand");
 }
-async function gather() {
-  hand.canThrow = true;
-  film.touched();
-  void words.say("throw", { seconds: 6 });
-  let last = film.time - 2;
-  let wait = 7;
-  const enough = 9;
-  while (hand.count < enough) {
-    const before = hand.count;
-    await film.until(() => hand.count > before || (film.idle > wait && film.time - last > 1.7));
-    if (hand.count === before) {
-      last = film.time;
-      wait = 2.2;
-      throwOne();
-    }
-    if (hand.count > 2) words.hush();
-    if (hand.count === 4) sound.mood("open", { loud: 0.45, open: 620, seconds: 2.5 });
-    if (hand.count === 5) play("gather", { loud: 0.035, beat: 0.42 });
-    // From here on others come by themselves.
-    if (hand.count >= 5) glide(swarm.come, { value: 0.004 * (hand.count - 4) }, 2);
+const ray = new THREE.Raycaster();
+/** The point of the disk that is seen at this part of the page. */
+function onDisk(x, y) {
+  ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), camera);
+  const { origin, direction } = ray.ray;
+  return origin.clone().addScaledVector(direction, -origin.y / direction.y).setY(0).clampLength(4, 11);
+}
+/** She publishes it, somebody searches and answers. Then many come, and all of them stay round the idea. */
+async function gravity() {
+  act = "pull";
+  Object.assign(paperAt, { fall: 1, face: 1, scale: 0.7 });
+  sheet.lamp.value = 0;
+  sheet.pale.value = 0.5;
+  sheet.round.value = 0.8;
+  glide(hole.stars, { value: 1 }, 3);
+  sound.mood("night", { loud: 0.45, open: 560, seconds: 2 });
+  const line = say("pull", { rest: 3 });
+  nora.pose("lift", 0.6);
+  nora.lookAt(fromPage(film.W * 0.5, film.H * 0.3));
+  await film.wait(0.3);
+  void walkIn(1.8).then(() => act === "pull" && elif.pose("lift", 0.6));
+  void film.wait(1.2).then(() => nameOf("elif"));
+  await bring("idea", nora);
+  await line.at("helps", 0.35);
+  nora.pose("stand");
+  // It is out there now, and she looks for something like it.
+  const middle = () => ({ x: film.W / 2, y: film.H * (film.isTall ? 0.3 : 0.36) });
+  S.from = middle;
+  const one = S.shot;
+  await film.during(0.45, (k) => ((S.come = 1 - smoother(k)), layShot(one), (shot.style.opacity = 1 - smooth(k * 1.6 - 0.6))));
+  S.shot = undefined;
+  sound.thump({ note: 33, loud: 0.4, seconds: 0.9 });
+  S.findFrom = () => onStand(hand(elif));
+  await glide(S, { find: 1 }, 0.6, (k) => outBack(k, 0.4));
+  await line.at("searches", 0.3);
+  const typed = find.querySelector(".box span");
+  for (const letter of words.of("find").word) {
+    typed.textContent += letter;
+    sound.note("wood", 74, { loud: 0.07, pan: 0.4 });
+    await film.wait(0.11);
   }
-}
-async function grow() {
-  words.hush();
-  sound.mood("lift", { loud: 0.55, open: 900, seconds: 4 });
-  play("gather", { loud: 0.05, beat: 0.36 });
-  glide(view, { high: 0.62, far: back(19.5), roll: film.isTall ? -0.5 : -0.09 }, 14);
-  glide(pull, { strength: 62 }, 9);
+  await line.at("finds", 0.25);
+  find.classList.add("found");
+  sound.note("glass", 81, { loud: 0.12, wet: 0.9 });
+  await line.at("answers", 0.1);
+  const answer = tag(film, over(elif), () => words.of("sayHelp"), { className: "says" });
+  nora.lookAt(elif);
+  await line.at("pulls");
+  // What she found becomes the drawing in the middle, and it stays there.
+  S.findFrom = () => onPage(ZERO);
+  glide(sheet.shown, { value: 1 }, 0.8);
+  void glide(S, { find: 0 }, 0.7);
+  const mine = tag(film, underIdea, () => words.of("herIdea"), { className: "big", grow: [-0.5, 0] });
+  elif.pose("stand");
+  sound.mood("lift", { loud: 0.55, open: 900, seconds: 3 });
+  play("gather", { loud: 0.05, beat: 0.34 });
+  const long = 5.9;
+  glide(view, { high: 0.62, far: back(19.5), roll: film.isTall ? -0.5 : -0.09 }, long);
+  glide(pull, { strength: 62 }, long * 0.7);
   to.heavy = 0.42;
-  glide(paperAt, { scale: 0.05 }, 9, (k) => k * k);
-  void film.during(9, (k) => (sheet.glow.value = k * k * 5));
-  glide(heart.light, { value: 1.5 }, 9, (k) => k * k);
-  void glide(hole.gas, { value: 0.75 }, 14, (k) => k ** 2.4);
-  void film.wait(3).then(() => voice(guests.at(-1) ?? lamp, "plumb", 3));
-  await film.during(14, (k) => {
-    swarm.come.value = Math.max(swarm.come.value, 0.02 + 0.98 * k ** 2.1);
+  glide(paperAt, { scale: film.isTall ? 0.62 : 0.55 }, long);
+  glide(hole.gas, { value: 0.75 }, long, (k) => k ** 2.2);
+  glide(eye, { warm: 0.55 }, long, (k) => k * k);
+  const growing = film.during(long, (k) => {
+    swarm.come.value = Math.max(swarm.come.value, 0.02 + 0.98 * k ** 1.5);
     score.loud = mix(0.05, 0.13, k);
-    score.beat = mix(0.36, 0.21, k);
-    beds.low.set({ loud: mix(0.2, 0.55, k * k), frequency: mix(70, 130, k) }, 0.4);
-    beds.wind.set({ loud: 0.10 * k * k, frequency: mix(300, 1500, k * k) }, 0.4);
+    score.beat = mix(0.34, 0.2, k);
+    beds.low.set({ loud: mix(0.1, 0.55, k * k), frequency: mix(70, 130, k) }, 0.4);
+    beds.wind.set({ loud: 0.1 * k * k, frequency: mix(300, 1500, k * k) }, 0.4);
     view.shake = isCalm ? 0 : k ** 4 * 0.5;
   });
+  const calls = [["sums", 0.72, 0.17], ["larch", 0.3, 0.14], ...(film.isTall ? [["rope", 0.16, 0.42]] : [["rope", 0.27, 0.5]])];
+  const labels = [];
+  for (const [i, [key, x, y]] of calls.entries()) {
+    const at = onDisk(x, y);
+    const guest = invite({ at, speed: V(-at.z, 0, at.x).setLength(Math.sqrt(pull.strength / at.length()) * 0.72), ring: 4 + i * 0.7, size: 1.35 });
+    guest.onCatch = () => caught(i + 2);
+    guest.isKept = true;
+    sound.note("glass", 74 + i * 3, { loud: 0.08, wet: 1 });
+    labels.push(tag(film, () => {
+      const p = onPage(guest.p);
+      return { x: p.x, y: p.y - 16 };
+    }, () => words.of("guests")[key]));
+    await film.wait(0.3);
+  }
+  quiet(answer);
+  nora.lookAt(fromPage(film.W * 0.5, film.H * 0.38, -7));
+  elif.lookAt(fromPage(film.W * 0.5, film.H * 0.38, -7));
+  void film.wait(1.7).then(() => quiet(...labels));
+  await growing;
+  await line.done;
+  quiet(mine);
 }
+/** Under the drawing in the middle. */
+const underIdea = () => {
+  const { x, y, size } = onPage(ZERO);
+  return { x, y: y + size * paper.scale.x * 0.54 + 4 };
+};
+/** A moment without a sound. It gets dark, one single light runs round, and then even the light bends round the idea. */
 async function stand() {
-  // Two seconds without a sound. It gets dark, and one single light runs round.
+  act = "stand";
+  teller.ready("stepOne", "stepTwo", "stepThree");
   score.figure = null;
-  hand.canThrow = false;
   sound.hush(0.12);
   for (const bed of [beds.low, beds.wind]) bed.set({ loud: 0 }, 0.12);
   view.shake = 0;
-  act = "hole";
-  document.body.classList.add("busy");
-  tellHand();
-  glide(look.exposure, { value: 0.16 }, 0.7);
-  glide(heart.light, { value: 0 }, 1.1);
-  paper.visible = false;
+  S.isStanding = true;
+  unname("nora");
+  unname("elif");
+  glide(look.exposure, { value: 0.22 }, 0.5);
   to.slow = 0.12;
-  const runner = invite({ at: V(1.9, 0, 0), state: "led", size: 0.5, light: 1.8, trail: 2 });
+  const runner = invite({ at: V(4.6, 0, 0), state: "led", size: 0.5, light: 1.8, trail: 2 });
   runner.isKept = true;
-  await film.during(2.3, (k, t) => {
-    const a = view.round * -1 + 2.4 + smooth(k) * 11;
-    const r = mix(4.6, 1.55, smooth(k));
-    runner.p.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+  await film.during(1.2, (k) => {
+    const a = view.round * -1 + 2.4 + smooth(k) * 7;
+    runner.p.set(Math.cos(a) * 3.6, 0, Math.sin(a) * 3.6);
   });
   Object.assign(runner, { state: "gone", light: 0 });
   boom();
   const start = space.heavy.value;
   look.exposure.value = 2.1;
-  glide(look.exposure, { value: 1 }, 1.8, (k) => 1 - (1 - k) ** 3);
+  glide(look.exposure, { value: 1 }, 1.6, (k) => 1 - (1 - k) ** 3);
   hole.gas.value = 1;
   to.slow = 0.42;
-  void film.during(isCalm ? 0.8 : 2.4, (k) => (space.heavy.value = mix(start, 1, isCalm ? smooth(k) : outBack(k, 1.1))));
+  eye.warm = 1;
+  void film.during(isCalm ? 0.8 : 2.2, (k) => (space.heavy.value = mix(start, 1, isCalm ? smooth(k) : outBack(k, 1.1))));
   void film.during(3.2, (k) => {
     swarm.wave.value.set(mix(0.5, 26, 1 - (1 - k) ** 2), 1 - k);
     view.shake = isCalm ? 0 : (1 - k) ** 2 * 2.4;
   });
-  glide(view, { high: 0.105, far: back(15.6), roll: film.isTall ? -0.94 : -0.2 }, 9.5);
-  await film.wait(1.5);
+  glide(view, { high: 0.105, far: back(15.6), roll: film.isTall ? -0.94 : -0.2 }, 6);
+  await film.wait(0.8);
   sound.mood("home", { loud: 0.8, open: 1500, seconds: 1.2 });
   beds.low.set({ loud: 0.35, frequency: 90 }, 2);
-  await film.wait(0.8);
-  sound.theme("organ", { beat: 1.05, loud: 0.42, answer: false, wet: 1 });
-  sound.theme("organ", { beat: 1.05, loud: 0.2, answer: false, up: -12, wet: 1 });
-  await film.wait(5.4);
-  play("whole", { loud: 0.07, beat: 0.26 });
-  hand.canThrow = true;
-  await words.say("somebody");
+  const mine = tag(film, underIdea, () => words.of("herIdea"), { className: "big", grow: [-0.5, 0] });
+  sound.theme("organ", { beat: 0.8, loud: 0.42, answer: false, wet: 1 });
+  sound.theme("organ", { beat: 0.8, loud: 0.2, answer: false, up: -12, wet: 1 });
+  await film.wait(3.4);
+  quiet(mine);
+  glide(eye, { dim: 0.52 }, 1);
+  glide(sheet.shown, { value: 0.25 }, 1);
 }
-/** Whichever picture is caught, it tells what comes next. In flight nobody can tell them apart. */
-function trade(a, b) {
-  for (const key of ["key", "file", "shape"]) [a[key], b[key]] = [b[key], a[key]];
-  [a.uniforms.picture.value, b.uniforms.picture.value] = [b.uniforms.picture.value, a.uniforms.picture.value];
+/** Step one: she says what she needs. */
+async function stepOne() {
+  act = "one";
+  nameOf("nora");
+  nameOf("elif");
+  sound.mood("warm", { loud: 0.5, open: 900, seconds: 2 });
+  beds.low.set({ loud: 0.16, frequency: 90 }, 2);
+  teller.steps(STEPS, 1);
+  const line = say("stepOne", { rest: 1.1 });
+  nora.lookAt(null);
+  nora.pose("lift", 0.6);
+  await bring("job", nora);
+  nora.pose("stand");
+  const { w, h, x, y } = shotBox(S.shot);
+  const price = tag(film, () => ({ x: x + w * (film.isTall ? 0.24 : 0.23), y: y + h * 0.27 }), () => words.of("money"), { className: "price", grow: [-0.5, -0.5] });
+  await line.at("signed");
+  mark(words.of("signedNora"), signNora("Load calculation for the footbridge"), "hers");
+  sound.air({ from: 2600, to: 3600, seconds: 0.5, loud: 0.05, pan: -0.3 });
+  await line.at("everybody");
+  quiet(price);
+  const job = await letFly(1.6);
+  const label = tag(film, () => onPage(job.at), () => words.of("herJob"), { grow: [-0.5, 1] });
+  void film.during(2.2, (k) => swarm.wave.value.set(mix(5, 24, 1 - (1 - k) ** 2), (1 - k) * 0.8));
+  caught(5);
+  // Somebody has found it.
+  elif.lookAt(fromPage(film.W * 0.6, film.H * 0.3));
+  void film.wait(0.8).then(() => elif.pose("reach"));
+  await line.done;
+  quiet(label);
+  void glide(job.uniforms.shown, { value: 0 }, 1);
 }
-async function moments() {
-  for (const [i, one] of pictures.entries()) void film.wait(i * 0.35).then(() => glide(one.uniforms.shown, { value: 1 }, 1.4));
-  sound.mood("warm", { loud: 0.55, open: 1000, seconds: 3 });
-  film.touched();
-  await film.wait(2.6);
-  while (pictures.some((one) => !one.isSeen)) {
-    const next = pictures.filter((one) => !one.isSeen).sort((a, b) => STORY.indexOf(a.key) - STORY.indexOf(b.key))[0];
-    glide(next.uniforms.lit, { value: 1 }, 1);
-    await film.until(() => wanted && !wanted.isSeen, next.key === "idea" ? 3.4 : 1.1);
-    const one = wanted && !wanted.isSeen ? wanted : next;
-    wanted = undefined;
-    if (one !== next) trade(one, next);
-    if (one.key === "contract") await pair(one);
-    else await show(one, 4.6);
+/** Step two: an offer, and one contract with two signatures. */
+async function stepTwo() {
+  act = "two";
+  teller.steps(STEPS, 2);
+  const line = say("stepTwo", { rest: 1.9 });
+  elif.pose("lift", 0.6);
+  await bring("offer", elif, 0.75);
+  elif.pose("stand");
+  await line.at("agree", 0.15);
+  await putAway(0.25);
+  await bring("contract", undefined, 0.6);
+  await line.at("both");
+  const terms = "Load calculation for the footbridge, 84,000 sats, 21 days";
+  for (const [key, sign, one, side] of [["signedNora", signNora, nora, "hers"], ["signedElif", signElif, elif, "theirs"]]) {
+    one.pose("write");
+    mark(words.of(key), sign(terms), side);
+    sound.air({ from: 2600, to: 3600, seconds: 0.5, loud: 0.05, pan: side === "hers" ? -0.4 : 0.4 });
+    await film.wait(0.6);
+    one.pose("stand");
   }
-}
-/** Two lights come out of the ring, turn round each other before the dark, and each gives the other something. Both get brighter. */
-async function pair(picture) {
-  picture.isSeen = true;
-  const c = camera.position.clone().multiplyScalar(0.47);
-  const right = V(1, 0, 0).applyQuaternion(camera.quaternion);
-  const up = V(0, 1, 0).applyQuaternion(camera.quaternion);
-  c.addScaledVector(up, 0.62);
-  const two = [0, 1].map((i) => invite({ at: c.clone().addScaledVector(right, i ? 4 : -4), state: "led", tint: i ? [1, 0.80, 0.52] : [1, 0.5, 0.16], light: 0.7, size: 1.35 }));
-  for (const one of two) one.isKept = true;
-  glide(look.dim, { value: 0.5 }, 1.4);
-  const state = { r: 3.6, a: 0.15, light: 0.9 };
-  let isTurning = true;
-  void (async () => {
-    while (isTurning)
-      await film.during(0.05, () => {
-        state.a += 0.016 * (2.6 / Math.max(state.r, 0.7)) ** 1.1;
-        two.forEach((one, i) => {
-          const a = state.a + i * Math.PI;
-          one.p.copy(c).addScaledVector(right, Math.cos(a) * state.r).addScaledVector(up, Math.sin(a) * state.r * 0.42).addScaledVector(camera.position, 0.02 * Math.sin(a));
-          one.light = state.light;
-        });
-      });
-  })();
-  sound.note("organ", 57, { loud: 0.16, long: 3, pan: -0.6, wet: 1 });
-  sound.note("organ", 64, { loud: 0.14, long: 3, pan: 0.6, wet: 1, late: 0.5 });
-  voice(two[0], "need", 3.4, { side: 1, down: -18 });
-  void film.wait(0.8).then(() => voice(two[1], "love", 3.2, { side: -1, down: 44 }));
-  await glide(state, { r: 0.85 }, 3.4, smooth);
-  // Each gives the other a spark.
-  const c2 = [invite({ at: two[0].p, state: "led", size: 0.4 }), invite({ at: two[1].p, state: "led", size: 0.4 })];
-  await film.during(0.9, (k) => c2.forEach((one, i) => one.p.lerpVectors(two[i].p, two[1 - i].p, smoother(k)).addScaledVector(up, Math.sin(k * 3.14) * (i ? -0.3 : 0.3))));
-  for (const one of c2) one.state = "gone";
   sound.thump({ note: 38, loud: 0.5 });
-  for (const [i, note] of [50, 57, 62, 66, 69, 74].entries()) sound.note("organ", note, { loud: 0.13, long: 3.4, wet: 1, late: i * 0.03 });
-  sound.note("glass", 86, { loud: 0.12, wet: 1 });
-  void film.during(0.5, (k) => (state.light = mix(0.9, 4.2, k))).then(() => glide(state, { light: 2.4 }, 1.4));
-  await film.wait(1.7);
-  await show(picture, 5.2);
-  isTurning = false;
-  await film.wait(0.1);
-  for (const one of two) Object.assign(one, { state: "free", isCaught: true, born: -1, ring: 4 + Math.random(), v: V(-one.p.z, 0, one.p.x).setLength(2.4) });
+  for (const [i, note] of [50, 57, 62, 66, 69, 74].entries()) sound.note("organ", note, { loud: 0.12, long: 2.6, wet: 1, late: i * 0.03 });
+  await line.done;
 }
-async function trouble() {
-  words.hush();
-  wanted = undefined;
-  sound.mood("tense", { loud: 0.55, open: 800, seconds: 1.2 });
-  play("broken", { loud: 0.05, beat: 0.3 });
-  // Somebody close to us tears away.
-  const a0 = Math.PI / 2 - view.round - 0.5;
-  const one = invite({ at: V(Math.cos(a0), 0, Math.sin(a0)).multiplyScalar(6.4), state: "led", light: 2.2, size: 1.5, trail: 2, tint: [1, 0.34, 0.10] });
-  one.isKept = true;
-  const v0 = Math.sqrt(pull.strength / 6.4) * pull.slow;
-  await film.during(1.6, (_, t) => {
-    const a = a0 + (t * v0) / 6.4;
-    one.p.set(Math.cos(a) * 6.4, 0.1, Math.sin(a) * 6.4);
+const rating = { nora: undefined, elif: undefined };
+/** Step three: the work goes one way, the money the other, and nobody stands between. Then a rating for each. */
+async function stepThree() {
+  act = "three";
+  teller.steps(STEPS, 3);
+  teller.ready("name", "honest");
+  void putAway(0.35);
+  glide(sheet.shown, { value: 0 }, 0.6);
+  const line = say("stepThree", { rest: 2.4 });
+  elif.pose("reach");
+  sums.visible = true;
+  const [a, b] = [hand(elif), hand(nora).add(V(0.5, 0.05, 0.1))];
+  const done = tag(film, () => onStand(V(0, 0.52, 0).add(sums.position)), () => words.of("sums"));
+  sound.air({ from: 900, to: 1700, seconds: 1, loud: 0.07 });
+  await film.during(1.35, (k) => {
+    const e = smoother(k);
+    sums.position.copy(bow(a, b, film.isTall ? 1.4 : film.H < 520 ? 1.2 : 1.9, e));
+    sums.rotation.set(0.1, Math.sin(k * 5) * 0.4 + 0.2, Math.sin(k * 6) * 0.12);
+    sums.scale.setScalar(mix(0.5, 1, smooth(k * 3)) * mix(1, 0.8, smooth(k * 3 - 2)));
   });
-  sound.air({ from: 260, to: 3000, seconds: 0.9, loud: 0.24, wet: 0.7 });
-  sound.note("gong", 37, { loud: 0.3, wet: 1 });
-  const from = one.p.clone();
-  // Up and out of the ring, into the dark where everybody sees it
-  const way = V(-0.92, 1, 0.1).applyQuaternion(camera.quaternion).normalize();
-  glide(swarm.shake, { value: isCalm ? 0.25 : 1 }, 0.5);
-  void film.during(7, (k, t) => {
-    one.p.copy(from).addScaledVector(way, t * 0.8 + t * t * 0.26);
-    one.light = 2.2 * (1 - k * 0.85);
-  }).then(() => (one.state = "gone"));
-  voice(one, "left", 4.6);
-  void film.during(1.6, (k) => (view.shake = isCalm ? 0 : (1 - k) * 1.1));
-  await film.wait(0.7);
-  await words.say("broken", { seconds: 3.1 });
-  // Somebody with a long thread of light behind.
-  const a1 = Math.PI / 2 - view.round + 1.15;
-  const next = invite({ at: V(Math.cos(a1), 0.12, Math.sin(a1)).multiplyScalar(13), state: "led", light: 2, size: 1.15, trail: 2.4, tint: [1, 0.78, 0.46] });
-  next.isKept = true;
-  void words.say("seen", { seconds: 4.6 });
-  voice(next, "kept", 5);
-  sound.note("organ", 57, { loud: 0.16, long: 3, wet: 1 });
-  await film.during(3.6, (k) => {
-    const r = mix(13, 5.6, smooth(k));
-    const a = a1 - smooth(k) * 2.0 + 0;
-    next.p.set(Math.cos(a) * r, 0.12, Math.sin(a) * r);
-  });
-  glide(swarm.shake, { value: 0 }, 1.2);
-  caught(6);
-  sound.mood("home", { loud: 0.7, open: 1300, seconds: 0.8 });
-  play("whole", { loud: 0.08, beat: 0.25 });
-  void film.during(1.6, (k) => swarm.wave.value.set(mix(4, 22, k), (1 - k) * 0.6));
-  Object.assign(next, { state: "free", isCaught: true, born: -1, ring: 5.6, v: V(next.p.z, 0, -next.p.x).setLength(1.6) });
-  await film.wait(3.2);
-}
-async function fall() {
-  words.hush();
-  act = "fall";
-  tellHand();
-  hand.canThrow = false;
-  for (const one of pictures) glide(one.uniforms.shown, { value: 0 }, 0.8);
-  sound.mood("lift", { loud: 0.8, open: 1800, seconds: 2 });
-  score.beat = 0.17;
-  beds.wind.set({ loud: 0.16, frequency: 1800 }, 2.5);
-  to.heavy = 1;
-  for (const one of guests) {
-    Object.assign(one, { state: "led" });
-    glide(one, { trail: 0 }, 1.1);
-    glide(one, { light: 0 }, 3, (k) => k * k);
-  }
-  const seats = guests.map((one) => one.p.clone());
-  void film.during(3, (k) => guests.forEach((one, i) => seats[i] && one.p.copy(seats[i]).multiplyScalar(Math.max(0.02, 1 - smooth(k))).applyAxisAngle(V(0, 1, 0), -k * k * 9)));
-  glide(hole.gas, { value: 0 }, 3.4, (k) => k ** 1.5);
-  glide(view, { far: back(12), high: 0.2 }, 4.2, (k) => k * k);
-  await glide(swarm.fall, { value: 1 }, 4, (k) => k ** 1.35);
-  // Nothing. Then white.
+  elif.pose("stand");
+  quiet(done);
+  await line.at("money", 0.25);
+  nora.pose("reach");
+  const high = film.isTall ? 1.5 : film.H < 520 ? 1 : 2;
+  const money = tag(film, () => {
+    const { x, y } = onStand(V(0, 0, 0).add(bow(hand(nora), hand(elif), high, 0.5)));
+    return { x, y: y - (film.H < 520 ? 14 : 26) };
+  }, () => words.of("money"));
+  await pay({ high, seconds: 1.3, beat: 0.1 });
+  nora.pose("stand");
+  sound.thump({ note: 38, loud: 0.4 });
+  await line.at("rates", 0.3);
+  quiet(money);
+  rating.nora = signNora(`${words.of("positive")}: ${words.of("why")}`);
+  rating.elif = signElif("Honest drawings and honest questions. I want to be there when the first person crosses.");
+  void film.during(0.4, (k) => sums.scale.setScalar(0.8 * (1 - k))).then(() => (sums.visible = false));
+  await bring("rated", undefined, 0.8);
+  mark(words.of("noraRates"), rating.nora, "hers");
+  await film.wait(0.45);
+  mark(words.of("elifRates"), rating.elif, "theirs");
+  play("whole", { loud: 0.05, beat: 0.28 });
+  await line.done;
   score.figure = null;
-  sound.hush(0.08);
-  for (const bed of [beds.low, beds.wind]) bed.set({ loud: 0 }, 0.08);
-  hole.stars.value = 0.25;
-  swarm.glow.value = 0;
-  // Only the smallest point is left where the sheet once hung.
-  heart.light.value = 0.035;
-  await film.wait(1.7);
+  teller.noSteps();
+}
+/** What Elif has from it: a good name that is hers. */
+async function goodName() {
+  act = "name";
+  void putAway(0.4);
+  unname("nora");
+  unname("elif");
+  writeGood(words, rating.nora);
+  goodPart(".plate").classList.remove("broken");
+  sound.mood("open", { loud: 0.5, open: 760, seconds: 2 });
+  glide(eye, { close: 1, dim: 0.6 }, 1.5);
+  glide(places.elif, { turn: -0.75 }, 1.4);
+  to.x = -0.1;
+  const line = say("name", { rest: 0.9 });
+  await film.wait(0.7);
+  await glide(S, { good: 1 }, 0.7, outCubic);
+  goodPart(".sig").classList.add("written");
+  elif.lookAt(fromPage(film.W * (film.isTall ? 0.5 : 0.35), film.H * 0.4, 1));
+  await line.at("secretly", -0.5);
+  // Somebody changes a single word. The check is a real one.
+  const word = goodPart(".word");
+  word.textContent = words.of("negative");
+  const forged = { ...rating.nora, content: `${words.of("negative")}: ${words.of("why")}` };
+  film.isForgeryFound = !fits(forged) && fits(rating.nora);
+  await film.wait(0.35);
+  goodPart(".plate").classList.toggle("broken", film.isForgeryFound);
+  sound.note("wood", 45, { loud: 0.35 });
+  sound.mood("tense", { loud: 0.4, open: 520, seconds: 0.5 });
+  await line.at("lock", 0.15);
+  word.textContent = words.of("positive");
+  goodPart(".plate").classList.remove("broken");
+  sound.mood("open", { loud: 0.5, open: 820, seconds: 0.6 });
+  glide(S, { copies: 1 }, 1, (k) => outBack(k, 0.8));
+  [74, 78, 81].forEach((note, i) => sound.note("glass", note, { loud: 0.08, late: i * 0.14, wet: 0.9 }));
+  await line.at("hangs", 0.1);
+  glide(S, { copies: 0 }, 0.7);
+  glide(S, { key: 1 }, 0.9, (k) => outBack(k, 0.7));
+  sound.note("bowl", 62, { loud: 0.3, wet: 0.9 });
+  sound.note("glass", 86, { loud: 0.1, wet: 1, late: 0.25 });
+  await line.at("along", 0.25);
+  elif.lookAt(null);
+  glide(places.elif, { turn: Math.PI / 2 }, 0.6);
+  elif.pose("walk");
+  to.x = -0.26;
+  const walk = glide(places.elif, { off: 3.4 }, 3.4, (k) => k * (1 - 0.25 * k * k) / 0.75);
+  await line.done;
+  await walk;
+  elif.pose("stand");
+}
+/** What it costs that nobody sits in the middle. */
+async function honest() {
+  act = "honest";
+  teller.ready("take", "next");
+  glide(S, { good: 0 }, 0.5);
+  sound.mood("night", { loud: 0.45, open: 600, seconds: 1.5 });
+  to.x = 0;
+  glide(eye, { close: 0, dim: 0.66 }, 1.5);
+  glide(places.elif, { off: 0 }, 1.5);
+  glide(places.elif, { turn: -1.05 }, 0.9);
+  elif.pose("stand");
+  const line = say("honest", { rest: 0.8 });
+  await film.wait(1.1);
+  nameOf("nora");
+  nameOf("elif");
+  const middle = spot(0.5, film.isTall ? 0.3 : 0.36);
+  let ghost = tag(film, middle, () => words.of("empty"), { className: "seat", grow: [-0.5, -0.5] });
+  void pay({ high: film.isTall ? 0.7 : film.H < 520 ? 0.4 : 0.8, seconds: 1.5, beat: 0.16 });
+  await line.at("quarrel");
+  nora.lookAt(elif);
+  elif.lookAt(nora);
+  sound.mood("tense", { loud: 0.45, open: 560, seconds: 0.8 });
+  const said = [tag(film, over(nora), () => words.of("sayNora"), { className: "says" })];
+  await film.wait(0.7);
+  said.push(tag(film, over(elif), () => words.of("sayElif"), { className: "says" }));
+  await film.wait(0.4);
+  quiet(ghost);
+  ghost = tag(film, middle, () => words.of("judge"), { className: "seat", grow: [-0.5, -0.5] });
+  await line.at("small", 0.1);
+  quiet(ghost, ...said);
+  sound.mood("warm", { loud: 0.45, open: 760, seconds: 1 });
+  // The bridge waits. Only the sheet with the sums is the first job, and it is small.
+  glide(sheet.shown, { value: 1 }, 0.8);
+  glide(eye, { dim: 0.45 }, 0.8);
+  const whole = tag(film, () => {
+    const { x, y, size } = onPage(ZERO);
+    return { x, y: y - size * paper.scale.x * 0.54 - 6 };
+  }, () => words.of("whole"));
+  await film.wait(0.5);
+  const at = film.isTall ? [0.4, 0.5] : [0.34, 0.6];
+  sums.position.copy(fromPage(film.W * at[0], film.H * at[1], 0.4));
+  sums.rotation.set(0, 0.12, -0.06);
+  sums.visible = true;
+  void film.during(0.5, (k) => sums.scale.setScalar(outBack(k, 0.8) * (film.isTall ? 1.5 : 1.1)));
+  const first = tag(film, () => onStand(V(0, film.isTall ? 0.62 : 0.46, 0).add(sums.position)), () => words.of("small"), { className: "gold" });
+  sound.note("glass", 78, { loud: 0.1, wet: 0.9 });
+  await line.at("look", 0.1);
+  if (film.isTall) quiet(first);
+  nora.pose("reach");
+  sound.note("glass", 83, { loud: 0.1, wet: 0.9, pan: 0.4 });
+  const her = tag(film, over(elif), () => words.of("rated"), { className: "gold" });
+  await line.done;
+  quiet(whole, first, her);
+  void film.during(0.4, (k) => sums.scale.setScalar(1.1 * (1 - k))).then(() => (sums.visible = false));
+  nora.pose("stand");
+}
+/** The drawing comes towards us out of all the lights, until there is only paper. Nobody falls anywhere. */
+async function fall() {
+  act = "fall";
+  unname("nora");
+  unname("elif");
+  for (const one of pictures) glide(one.uniforms.shown, { value: 0 }, 0.4);
+  sound.mood("lift", { loud: 0.8, open: 1800, seconds: 1.4 });
+  play("whole", { loud: 0.08, beat: 0.16 });
+  beds.wind.set({ loud: 0.16, frequency: 1800 }, 1.8);
+  glide(eye, { shown: 0, dim: 0 }, 0.9);
+  glide(sheet.shown, { value: 1 }, 0.6);
+  to.slow = 1;
+  void film.wait(1.3).then(() => glide(swarm.glow, { value: 0 }, 1));
+  glide(paperAt, { scale: film.isTall ? 5.2 : 3.5 }, 2.6, (k) => k ** 2.4);
+  glide(sheet.round, { value: 1.5 }, 2.4);
+  await film.wait(1.8);
+  score.figure = null;
+  for (const bed of [beds.low, beds.wind]) bed.set({ loud: 0 }, 0.4);
   look.bloom.value = 0.3;
-  void film.during(0.9, (k) => (heart.light.value = 0.035 + k * k * 26, heart.size.value = 1 + k * 7));
   sound.note("glass", 81, { loud: 0.06, wet: 1 });
-  await glide(look.white, { value: 1 }, 1.0, (k) => k ** 2.2);
+  await glide(look.white, { value: 1 }, 0.8, (k) => k ** 1.6);
 }
 function toBridge() {
   act = "bridge";
-  tellHand();
-  box.replaceChildren();
-  document.body.classList.replace("busy", "morning");
   document.body.classList.add("morning", "white");
-  Object.assign(look.bloom, { value: 0.12 });
+  look.bloom.value = 0.12;
   look.exposure.value = 0.74;
   look.split.value = 0.0007;
   look.warm.value = 0.6;
-  look.dim.value = 0;
+  for (const one of [nora, elif]) {
+    gorge.scene.add(one.group);
+    one.lookAt(null);
+    one.group.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
+  }
+  nora.lantern.visible = false;
   nora.group.position.set(0, deckAt(0), 0.05);
   nora.group.rotation.y = 2.55;
   nora.pose("stand");
-  guest.group.position.set(14.2, deckAt(14.2), 0);
-  guest.group.rotation.y = -Math.PI / 2;
-  guest.lantern.light = 1;
-  guest.pose("walk");
+  elif.group.position.set(8.2, deckAt(8.2), 0);
+  elif.group.rotation.y = -Math.PI / 2;
+  elif.lantern.light = 1;
+  elif.pose("walk");
   // The whole bridge in the picture, exactly from the side, as it was drawn.
   // On an upright phone it lies small under a high sky, seen with a wide eye.
   if (film.isTall) return void Object.assign(cam, { x: 0, y: 5, z: 47 / (Math.tan((74 * Math.PI) / 360) * gorge.camera.aspect), tx: 0, ty: 18, tz: 0, fov: 74 });
   const t = Math.tan((34 * Math.PI) / 360);
   Object.assign(cam, { x: 0, y: 0.4, z: Math.max(60, 50.5 / (t * gorge.camera.aspect)), tx: 0, ty: -3.4, tz: 0, fov: 34 });
+}
+function lookAtBridge() {
+  gorge.camera.position.set(cam.x, cam.y, cam.z);
+  gorge.camera.lookAt(cam.tx, cam.ty, cam.tz);
+  if (gorge.camera.fov !== cam.fov) {
+    gorge.camera.fov = cam.fov;
+    gorge.camera.updateProjectionMatrix();
+  }
+  gorge.camera.updateMatrixWorld();
 }
 /** From far away to close by: every second brings the same part of the way that is left. */
 function fly(to, seconds, ease = smoother) {
@@ -669,115 +829,78 @@ function fly(to, seconds, ease = smoother) {
     Object.assign(cam, { x: way.x, y: way.y, z: way.z, tx: at.x, ty: at.y, tz: at.z, fov: mix(fov, 34, e) });
   });
 }
+const onBridge = (p) => {
+  const v = p.project(gorge.camera);
+  return { x: (v.x * 0.5 + 0.5) * film.W, y: (0.5 - v.y * 0.5) * film.H };
+};
 async function morning() {
   toBridge();
   look.white.value = 1;
-  await film.wait(0.7);
-  scratch(3.0);
+  scratch(2.2);
   gorge.pencil.strong.value = 1;
-  await film.during(isCalm ? 1.5 : 3.4, (k) => (gorge.pencil.reveal.value = k));
-  await film.wait(0.7);
-  sound.mood("open", { loud: 0.35, open: 700, seconds: 4 });
+  await film.during(isCalm ? 1.2 : 2, (k) => (gorge.pencil.reveal.value = k));
+  sound.mood("open", { loud: 0.35, open: 700, seconds: 3 });
   beds.river.set({ loud: 0.035 }, 4);
   beds.wind.set({ loud: 0.02, frequency: 520 }, 4);
-  for (const [i, late] of [1.6, 4.4, 8.3, 13, 19].entries()) bird(late, (i % 3) - 1, (i % 2) * 3);
-  glide(look.white, { value: 0 }, 5.4, smooth);
-  void film.wait(1.9).then(() => glide(gorge.pencil.strong, { value: 0 }, 3.2));
-  void film.wait(2.4).then(() => document.body.classList.remove("white"));
-  await film.wait(3.1);
-  const close = film.isTall ? { x: -3.1, y: 1.9, z: 8.2, tx: 0.55, ty: 1.45, tz: 0 } : { x: -3.4, y: 1.75, z: 7.6, tx: 1.05, ty: 1.55, tz: 0 };
-  void fly(close, isCalm ? 3 : 12.5);
-  await film.wait(4.2);
-  creak(1);
-  // From the other side somebody comes.
-  const walk = film.during(15.5, (k, t) => {
-    const x = Math.max(1.42, 14.2 - t * 0.86);
-    guest.group.position.set(x, deckAt(x), 0.0);
+  for (const [i, late] of [1.2, 3.6, 6.9, 11, 16].entries()) bird(late, (i % 3) - 1, (i % 2) * 3);
+  glide(look.white, { value: 0 }, 3.4, smooth);
+  void film.wait(1.1).then(() => glide(gorge.pencil.strong, { value: 0 }, 2.4));
+  void film.wait(1.3).then(() => document.body.classList.remove("white"));
+  await film.wait(0.9);
+  const line = say("take", { rest: 1.2 });
+  const close = film.isTall ? { x: -3.1, y: 1.6, z: 8.6, tx: 0.55, ty: 0.75, tz: 0 } : { x: -3.4, y: 1.7, z: 7.6, tx: 1.05, ty: 1.2, tz: 0 };
+  void fly(close, isCalm ? 3 : 8.6);
+  // From the other side Elif comes, and what they say about her comes along.
+  const start = 9.6;
+  const walk = film.during((start - 1.42) / 0.98, (_, t) => {
+    const x = Math.max(1.42, start - t * 0.98);
+    elif.group.position.set(x, deckAt(x), 0);
   });
-  for (let i = 0; i < 11; i++) creak(5.4 + i * 0.66);
-  await film.wait(5.2);
-  nora.lookAt(guest.group);
-  await film.wait(2.2);
-  void film.during(2.4, (k) => (nora.group.rotation.y = mix(2.55, 1.5, smoother(k))));
+  creak(0.6);
+  for (let i = 0; i < 9; i++) creak(1.4 + i * 0.66);
+  await line.at("goes");
+  const name = tag(film, () => onBridge(elif.head(V()).add(V(0, 0.42, 0))), () => words.of("carried"), { className: "gold" });
+  nora.lookAt(elif.group);
+  void film.during(2.2, (k) => (nora.group.rotation.y = mix(2.55, 1.5, smoother(k))));
+  await line.done;
   await walk;
-  guest.pose("stand");
-  guest.lookAt(nora.group);
+  elif.pose("stand");
+  elif.lookAt(nora.group);
+  quiet(name);
   // The answer to the four notes of the ring.
   ANSWER.forEach((note, i) => {
-    sound.note("organ", note, { loud: 0.2, long: i === 3 ? 4 : 1.1, late: i * 1.05, wet: 1 });
-    sound.note("organ", note - 12, { loud: 0.1, long: i === 3 ? 4 : 1.1, late: i * 1.05, wet: 1 });
+    sound.note("organ", note, { loud: 0.2, long: i === 3 ? 4 : 1.1, late: i * 0.95, wet: 1 });
+    sound.note("organ", note - 12, { loud: 0.1, long: i === 3 ? 4 : 1.1, late: i * 0.95, wet: 1 });
   });
   sound.mood("home", { loud: 0.5, open: 1000, seconds: 3 });
-  guest.pose("lift", 0.55);
-  void film.wait(1.4).then(() => nora.pose("reach", 0.7));
-  glide(cam, film.isTall ? { x: -1.5, y: 1.95, z: 7.2, tx: 0.80, ty: 1.45 } : { x: -1.7, y: 1.85, z: 6.2, tx: 0.95, ty: 1.55 }, 12, smooth);
-  await film.wait(5.6);
-  await words.say("name", { seconds: 3.4 });
-  await film.wait(0.6);
-  await words.say("bring", { seconds: 4.6 });
-  await film.wait(0.6);
-  const v = guest.lantern.position(V()).project(gorge.camera);
+  elif.pose("lift", 0.55);
+  void film.wait(1).then(() => nora.pose("reach", 0.7));
+  glide(cam, film.isTall ? { x: -1.5, y: 1.7, z: 7.6, tx: 0.75, ty: 0.75 } : { x: -1.7, y: 1.8, z: 6.4, tx: 0.95, ty: 1.2 }, 9, smooth);
+  await film.wait(0.5);
+  await teller.tell("next", { rest: 0.8 });
+  const { x, y } = onBridge(elif.lantern.position(V()));
   document.body.classList.remove("morning");
   beds.river.set({ loud: 0 }, 2);
-  await words.end({ from: { x: (v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - v.y * 0.5) * innerHeight, size: 60 } });
+  await words.end({ from: { x, y, size: 60 } });
+  act = "over";
 }
 
-// ---------------------------------------------------------------------------------------------------------- to jump
-
-/** For the tour: puts the world as it is at the beginning of an act. */
-const jumps = {
-  throw() {
-    skip();
-    isLetGo = film.isReady = true;
-    act = "throw";
-    paperAt.fall = 1;
-    sheet.pale.value = 1.25;
-    lamp.isFree = true;
-    hole.gas.value = 0;
-    Object.assign(view, { far: back(21), high: 1.02, round: 0.6, roll: 0 });
+globalThis.film = Object.assign(film, {
+  words, view, space, look, guests, pictures, S, places, eye, onPage, onStand,
+  /** For the tour: runs until something is so. */
+  async to(test, most = 240) {
+    film.isBlind = true;
+    let isFound = false;
+    for (let t = 0; t < most && !(isFound = Boolean(test())); t += 0.05) await film.run(0.05, 0.05);
+    film.isBlind = false;
+    return isFound;
   },
-  grow() {
-    jumps.throw();
-    hand.count = 9;
-    weigh();
-    hand.canThrow = true;
-    for (let i = 0; i < 9; i++) throwOne();
-  },
-  stand() {
-    jumps.grow();
-    Object.assign(view, { high: 0.62, far: back(19.5), roll: film.isTall ? -0.5 : -0.09 });
-    pull.strength = 62;
-    to.heavy = space.heavy.value = 0.42;
-    swarm.come.value = 1;
-    hole.gas.value = 0.75;
-    heart.light.value = 1.5;
-  },
-  moments() {
-    jumps.stand();
-    glides.clear();
-    act = "hole";
-    document.body.classList.add("busy");
-    paper.visible = false;
-    heart.light.value = 0;
-    space.heavy.value = hole.gas.value = 1;
-    pull.slow = to.slow = 0.42;
-    Object.assign(view, { high: 0.105, far: back(15.6), roll: film.isTall ? -0.94 : -0.2 });
-  },
-};
-const ACTS = { sheet: letGo, first, throw: gather, grow, stand, moments, trouble, fall, bridge: morning };
-async function from(name) {
-  const names = Object.keys(ACTS);
-  if (name !== "sheet") (jumps[name] ?? { first: jumps.throw, trouble: jumps.moments, fall: jumps.moments, bridge: () => skip() }[name])();
-  for (const one of names.slice(names.indexOf(name))) {
-    film.act = one;
-    globalThis.ascent?.bookmark(one).catch(() => {});
-    await ACTS[one]();
-  }
-}
-film.start();
+});
+Object.defineProperties(film, { act: { get: () => act }, line: { get: () => document.getElementById("together-line").textContent } });
+places.elif.off = 8;
+stepStand(0, true);
+document.fonts?.load?.("400 24px Fraunces").catch(() => {});
+film.start(renderer);
 aim(0);
-let wish;
-globalThis.ascent?.onSpot?.((spot) => (wish = Object.hasOwn(ACTS, spot) ? spot : undefined));
-globalThis.film = Object.assign(film, { view, space, hole, swarm, look, cam, gorge, pictures, hand, guests, words, throwOne, to, onPage, paper, get state() { return act; }, get seen() { return pictures.filter((one) => one.isSeen).length; } });
 await film.wait(0.25);
-void from(wish ?? "sheet");
+for (const one of [idea, sites, gravity, stand, stepOne, stepTwo, stepThree, goodName, honest, fall, morning]) await one();

@@ -1,0 +1,86 @@
+{
+ "en": {
+  "photos": {
+   "line": "Think of something you wrote online ten years ago. Who is looking after it right now?",
+   "seconds": 5.59
+  },
+  "tide": {
+   "line": "Services close down, and companies change their minds. And then the words of many years go out with the tide.",
+   "seconds": 7.69
+  },
+  "yours": {
+   "line": "It was a nice beach. It just wasn't yours.",
+   "seconds": 3.13
+  },
+  "idea": {
+   "line": "What you want to keep needs a place that belongs to you.",
+   "seconds": 3.24
+  },
+  "stepOne": {
+   "line": "That place is Beacon. It is a relay of your own, on a small computer at home. The same one that Moonstone runs on, if you like.",
+   "seconds": 9.11
+  },
+  "stepTwo": {
+   "line": "You add it to your app, once. From then on, whatever you post is kept here as well.",
+   "seconds": 6.19
+  },
+  "stepThree": {
+   "line": "If it disappears out there, you still have it. And you can send it out again.",
+   "seconds": 4.67
+  },
+  "honest": {
+   "line": "Like everything at home it needs a little care: power, and now and then a backup.",
+   "seconds": 5.06
+  },
+  "take": {
+   "line": "The copy that counts is the one that belongs to you.",
+   "seconds": 3.32
+  },
+  "next": {
+   "line": "So now your words are yours. But what about your money? To see that, we have to start with a loaf of bread.",
+   "seconds": 7.48
+  }
+ },
+ "de": {
+  "photos": {
+   "line": "Denk an etwas, das du vor zehn Jahren ins Netz geschrieben hast. Wer passt heute eigentlich darauf auf?",
+   "seconds": 5.13
+  },
+  "tide": {
+   "line": "Dienste machen zu, Firmen überlegen es sich anders. Und dann nimmt die Flut mit, was du in vielen Jahren geschrieben hast.",
+   "seconds": 6.94
+  },
+  "yours": {
+   "line": "Es war ein schöner Strand. Er hat dir nur nie gehört.",
+   "seconds": 2.94
+  },
+  "idea": {
+   "line": "Was du behalten willst, braucht einen Platz, der dir gehört.",
+   "seconds": 2.66
+  },
+  "stepOne": {
+   "line": "Dieser Platz heißt Beacon. Das ist dein eigenes Relay, auf einem kleinen Rechner zu Hause. Gern auf demselben, auf dem auch Moonstone läuft.",
+   "seconds": 7.91
+  },
+  "stepTwo": {
+   "line": "Du trägst es einmal in deiner App ein. Ab dann liegt alles, was du postest, auch hier.",
+   "seconds": 4.39
+  },
+  "stepThree": {
+   "line": "Verschwindet es da draußen, hast du es immer noch. Und du kannst es noch einmal losschicken.",
+   "seconds": 4.17
+  },
+  "honest": {
+   "line": "Wie alles zu Hause will es ein bisschen Pflege: Strom, und ab und zu eine Sicherung.",
+   "seconds": 4.85
+  },
+  "take": {
+   "line": "Es zählt die Kopie, die dir gehört.",
+   "seconds": 1.95
+  },
+  "next": {
+   "line": "Deine Worte gehören jetzt also dir. Und dein Geld? Um das zu sehen, fangen wir mit einem Laib Brot an.",
+   "seconds": 6.22
+  }
+ }
+}

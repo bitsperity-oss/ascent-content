@@ -85,7 +85,7 @@ function rock(side) {
   g.computeVertexNormals();
   return g;
 }
-const stone = skin(
+export const stone = skin(
   { roughness: 0.95 },
   {
     paint: `

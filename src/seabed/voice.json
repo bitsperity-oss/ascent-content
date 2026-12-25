@@ -1,0 +1,24 @@
+{
+ "en": {
+  "line": 5.91,
+  "trust": 6.04,
+  "idea": 11.17,
+  "stepOne": 10.17,
+  "stepTwo": 8.64,
+  "stepThree": 6.05,
+  "name": 14.24,
+  "take": 2.9,
+  "next": 3.31
+ },
+ "de": {
+  "line": 6.38,
+  "trust": 5.22,
+  "idea": 9.75,
+  "stepOne": 8.7,
+  "stepTwo": 7.48,
+  "stepThree": 4.79,
+  "name": 13.79,
+  "take": 2.73,
+  "next": 2.85
+ }
+}

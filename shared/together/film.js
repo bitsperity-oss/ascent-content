@@ -65,11 +65,13 @@ export function createFilm({ step = () => {}, draw = () => {}, resize = () => {}
       ratio = to;
       fit();
     },
-    start() {
+    /** With `renderer` the card writes all its programs side by side while the star waits, instead of one after the other in the first picture. */
+    async start(renderer) {
       fit();
       addEventListener("resize", fit);
       addEventListener("webglcontextlost", beginAnew, { capture: true });
       for (const kind of ["pointerdown", "pointermove", "keydown", "wheel"]) addEventListener(kind, (event) => (kind !== "pointermove" || event.buttons || event.pointerType === "mouse") && film.touched(), { capture: true, passive: true });
+      if (renderer) await prepare(renderer);
       requestAnimationFrame(frame);
     },
   };
@@ -80,6 +82,20 @@ export function createFilm({ step = () => {}, draw = () => {}, resize = () => {}
     film.isTall = innerWidth < innerHeight * 0.95;
     film.ratio = ratio;
     resize({ W: film.W, H: film.H, ratio });
+  }
+  /** Goes once through the whole picture without drawing it: whatever would be drawn is only compiled. Then waits until the card is done. */
+  async function prepare(renderer) {
+    const { render, debug } = renderer;
+    debug.checkShaderErrors = false;
+    renderer.render = (scene, camera) => renderer.compile(scene, camera);
+    try {
+      draw(0);
+    } finally {
+      renderer.render = render;
+      renderer.setRenderTarget(null);
+    }
+    const latest = performance.now() + 6000;
+    while (performance.now() < latest && !renderer.info.programs.every((one) => one.isReady())) await new Promise((next) => setTimeout(next, 30));
   }
   function tick(dt) {
     film.time += dt;
@@ -131,7 +147,9 @@ export function createFilm({ step = () => {}, draw = () => {}, resize = () => {}
     const passed = before === undefined ? 0 : (now - before) / 1000;
     before = now;
     if (passed > 0) measure(passed);
-    tick(Math.min(0.05, passed));
+    // A slow machine shows fewer pictures, but the film takes as long as everywhere: the narrator does not wait.
+    const steps = Math.ceil(Math.min(0.4, passed) / 0.05) || 1;
+    for (let i = 0; i < steps; i++) tick(Math.min(0.4, passed) / steps);
     draw(Math.min(0.05, passed));
     requestAnimationFrame(frame);
   }

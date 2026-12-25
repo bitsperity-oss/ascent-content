@@ -210,8 +210,8 @@ export function pack(meshes) {
     const way = mesh.normal.map((v) => Math.round(v * 63) + 64);
     const look = [];
     for (let i = 0; i < count; i++) look.push(...[0, 1, 2].map((m) => max(0, min(255, Math.round(mesh.colour[i * 3 + m] / 2) * 2))), Math.round(mesh.shade[i] * 63) * 4, mesh.mat[i], Math.round(mesh.edge[i] * 15) * 17);
-    list.push([name, count, +size.toFixed(5), mesh.index.length]);
-    parts.push(delta(place, 3, 2), delta(way, 3, 1), delta(look, 6, 1), delta(mesh.index, 3, 3));
+    list.push([name, count, +size.toFixed(5), mesh.index.length, mesh.far?.length ?? 0]);
+    parts.push(delta(place, 3, 2), delta(way, 3, 1), delta(look, 6, 1), delta(mesh.index, 3, 3), delta(mesh.far ?? [], 3, 3));
   }
   const head = Buffer.from(JSON.stringify(list));
   const long = Buffer.alloc(4);

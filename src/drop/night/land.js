@@ -168,7 +168,7 @@ float moonHere; // how much of the moon reaches the last spot that was asked for
 vec3 lightOn(vec3 p, vec3 n, float sees){
   float hole = lightHere(p); moonHere = moonlit(p, n) * hole;
   vec3 c = SILVER * .92 * max(dot(n, gleam), 0.) * moonHere * flag(p);
-  c += vec3(.032,.049,.090) * (.45 + .55 * n.y) * sees * mix(1.15, .85, cover);
+  c += vec3(.050,.074,.128) * (.45 + .55 * n.y) * sees * mix(1.15, .85, cover);
   vec3 f = vec3(clamp(p.x, -150. * sqrt(roar), 150. * sqrt(roar)), clamp(p.y, 0., ${HIGH}.), ${FOOT}.) - p; float d = length(f);
   c += SILVER * .30 * sqrt(roar) * (.35 + .65 * max(dot(n, f / d), 0.)) * 90. / (90. + d) * exp(-d * .0032) * hole;
   vec3 s = star.xyz - p; d = length(s); vec3 gold_ =  GOLD * star.w * (.25 + .75 * max(dot(n, s / (d + 1.)), 0.)) * 1500. / (900. + d * d);

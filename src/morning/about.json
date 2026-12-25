@@ -2,19 +2,19 @@
   "name": "morning",
   "title": { "en": "Morning", "de": "Am Morgen" },
   "summary": {
-    "en": "The longest night in the valley is over. Pull up the sun and see who carried all those lights.",
-    "de": "Die längste Nacht im Tal ist vorbei. Zieh die Sonne hoch und schau, wer all die Lichter getragen hat."
+    "en": "What is bitsperity for? The whole answer in two and a half minutes: your voice, your money, and what people build together.",
+    "de": "Wozu gibt es bitsperity? Die ganze Antwort in zweieinhalb Minuten: deine Stimme, dein Geld, und was Menschen zusammen bauen."
   },
   "description": {
-    "en": "The last film of a series. The hill, the wall and the five people on it are where you left them, and their lanterns still burn. Then your hand lifts the sun over the mountains, and the valley wakes place by place: a bridge, a market, a song, a letter nobody else opens.\n\nEvery place has a voice of its own. At the end they all sound together, and there is room for one light more. Best with sound.",
-    "de": "Der letzte Film einer Reihe. Der Hügel, die Mauer und die fünf darauf sind noch da, wo du sie verlassen hast, und ihre Laternen brennen noch. Dann hebt deine Hand die Sonne über die Berge, und das Tal wacht auf, Ort für Ort: eine Brücke, ein Markt, ein Lied, ein Brief, den sonst niemand öffnet.\n\nJeder Ort hat seine eigene Stimme. Am Ende klingen alle zusammen, und für ein Licht ist noch Platz. Am schönsten mit Ton."
+    "en": "Who are you online without a company? Where are your words kept? What is your money made of, how do you find people for an idea, and how do you learn what you need for it? This film asks each question once and shows the tool that answers it: Moonstone, Beacon, Bitcoin, Lightning, Cashu, Horizon and Ascent.\n\nAt the end a bridge stands in the sun, and you know where to begin. You need to know nothing beforehand. It is the last film of the series, and whoever has seen the others will recognise every place. Best with sound.",
+    "de": "Wer bist du im Netz ohne eine Firma? Wo liegen deine Worte? Woraus ist dein Geld, wie findest du Leute für eine Idee, und wie lernst du, was du dafür brauchst? Dieser Film stellt jede Frage einmal und zeigt das Werkzeug, das sie beantwortet: Moonstone, Beacon, Bitcoin, Lightning, Cashu, Horizon und Ascent.\n\nAm Ende steht eine Brücke in der Sonne, und du weißt, womit du anfangen kannst. Vorwissen brauchst du keins. Es ist der letzte Film der Reihe, und wer die anderen gesehen hat, erkennt jeden Ort wieder. Am schönsten mit Ton."
   },
   "kind": "story",
   "place": ["Society", "bitsperity"],
-  "tags": ["bitsperity", "light", "morning", "sunrise", "village", "decentralization", "people", "lantern"],
+  "tags": ["bitsperity", "nostr", "bitcoin", "decentralization", "beginners", "identity", "community", "valley"],
   "languages": ["en", "de"],
   "preview": "preview.webp",
-  "minutes": 4,
+  "minutes": 3,
   "devices": ["phone", "desktop"],
   "license": "MIT AND CC-BY-SA-4.0"
 }

@@ -1,12 +1,14 @@
-// The village: houses under steep roofs, palms, and everybody who lives there, on the slope over the lagoon.
+// The village: houses under steep roofs, palms, and everybody who lives there, each with a book of their own, on the slope over the lagoon.
 import * as THREE from "three";
 import { clamp, follow, isCalm, outBack, smooth } from "../../../shared/together/film.js";
-import { createFolk, createPictures } from "./folk.js";
-import { LIE, createMemory } from "./memory.js";
+import { createBooks } from "./book.js";
+import { createFolk } from "./folk.js";
+import { ME, createLedger } from "./ledger.js";
 import { between, egg, join, limb, many, noise3, place, random, reseed, skin } from "./nets.js";
+import { createSmallPages, SMALL } from "./pages.js";
 import { ground } from "./reef.js";
 import { createSmoke } from "./spray.js";
-import { isSmall, matter, scene } from "./stage.js";
+import { camera, isSmall, matter, scene } from "./stage.js";
 
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d, 1, 1, 1);
 const flatten = (g) => { const f = g.toNonIndexed(); f.computeVertexNormals(); return f; };
@@ -108,7 +110,21 @@ const basket = () => {
   return g;
 };
 
-export function createShore({ isTall }) {
+/** Who stands in front, where one can read the books. The news goes from one to the next in this order. */
+export const CAST = { ida: 0, first: 1, middle: 2, liar: 3, amara: 4 };
+const FRONT = {
+  wide: [[-4.15, -13.5], [-2.1, -14.0], [0, -13.6], [2.1, -14.0], [4.15, -13.5]],
+  tall: [[-1.12, -12.9], [1.12, -13.1], [0.05, -15.6], [-1.5, -18.2], [1.55, -18.2]],
+};
+const WHO = [
+  { role: "old", tall: 1.0, is: { grey: 1, bent: 0.1, long: 1, left: 0.4 } },
+  { role: "tells", tall: 0.98, is: { left: 0.2, long: 1, broad: 0.94 } },
+  { role: "adult", tall: 1.06, is: { left: 0.75, broad: 1.12 } },
+  { role: "adult", tall: 1.04, is: { left: 0.95, broad: 1.05 } },
+  { role: "adult", tall: 1.0, is: { left: 0.4, long: 1, broad: 0.92 } },
+];
+
+export function createShore({ isTall }, of) {
   reseed(isTall ? 4242 : 2024);
   const group = new THREE.Group();
   const houses = isTall ? [[-6.5, -27, 0.35], [6.8, -28, -0.4], [0.5, -36, 0.05], [-13, -24, 0.7], [13.5, -23, -0.7]] : [[-14.5, -22.5, 0.5], [14.8, -23, -0.5], [-6.2, -34, 0.18], [7.5, -34.5, -0.2], [-24, -20, 0.8], [24.5, -20.5, -0.85], [0.5, -43, 0]];
@@ -126,15 +142,19 @@ export function createShore({ isTall }) {
   }
   group.add(many(palmGeometry(), palmLook(), palms));
 
-  // Everybody stands with somebody: families and neighbours in open half circles from which they see the water and each other.
-  const [few, all] = isTall ? [26, 84] : [34, 118];
+  // Behind them everybody stands with somebody: families and neighbours in open half circles from which they see the water and each other.
+  const all = isTall ? 34 : 46;
   const EXTRA = 3;
   const places = [];
-  const HEARTH = isTall ? { x: -1.9, z: -16.6 } : { x: -5.4, z: -16.4 };
+  const HEARTH = isTall ? { x: -2.3, z: -21.5 } : { x: -6.6, z: -18.6 };
   const trunks = palms.map((m) => [m.elements[12], m.elements[14]]);
   const wide = isTall ? 0.21 : 0.44;
   const seenAt = (x, y, z) => [(x / (7.5 - z)) * 34, (y / (7.5 - z)) * 40];
-  const settle = (cx, cz, size, isFirst, gap, r) => {
+  FRONT[isTall ? "tall" : "wide"].forEach(([x, z], i) => {
+    const y = ground(x, z);
+    places.push({ x, y, z, seen: seenAt(x, y, z), isCast: true, turn: -x * 0.05, next: i < 4 ? i + 1 : undefined, big: isTall ? [0.74, 0.74, 0.8, 0.86, 0.86][i] : 0.8, ...WHO[i] });
+  });
+  const settle = (cx, cz, size, gap, r) => {
     const group = [];
     const start = between(-0.45, 0.15);
     for (let i = 0; i < size; i++) {
@@ -146,42 +166,39 @@ export function createShore({ isTall }) {
       if (trunks.some(([a_, b_]) => Math.hypot(a_ - x, b_ - z) < 0.75)) return false;
       const seen = seenAt(x, y, z);
       if (places.some((p) => Math.hypot(p.x - x, p.z - z) < gap * 0.85 || Math.hypot(p.seen[0] - seen[0], p.seen[1] - seen[1]) < gap * 0.5)) return false;
-      group.push({ x, y, z, seen, isFirst, turn: Math.atan2(cx - x, cz + r * 1.1 - z) * (size === 1 ? 0 : 1) + between(-0.2, 0.2) });
+      group.push({ x, y, z, seen, turn: Math.atan2(cx - x, cz + r * 1.1 - z) * (size === 1 ? 0 : 1) + between(-0.2, 0.2) });
     }
     places.push(...group);
     return group;
   };
-  const seats = settle(HEARTH.x, HEARTH.z, 6, true, 0.6, 1.5) || [];
-  seats.forEach((p, i) => Object.assign(p, { byFire: true, role: ["child", "old", "sits", "old", "sits", "child"][i] }));
+  const seats = settle(HEARTH.x, HEARTH.z, 6, 0.6, 1.5) || [];
+  seats.forEach((p, i) => (p.role = ["child", "old", "sits", "old", "sits", "child"][i]));
   const sizes = [4, 5, 3, 2, 4, 3, 5, 2, 1];
   for (let gap = 1.9, n = 0, tries = 0; places.length < all; tries++) {
     if (tries % 400 === 399) gap *= 0.95;
-    const isFirst = places.length < few;
-    const size = Math.min(sizes[n % sizes.length], (isFirst ? few : all) - places.length);
-    const far = isFirst ? between(20.5, 30) : between(20, isTall ? 46 : 40);
-    if (settle(between(-1, 1) * wide * far * (isFirst ? 0.86 : 1), 7.5 - far, size, isFirst, gap, 0.35 + 0.27 * size)) n++;
+    const size = Math.min(sizes[n % sizes.length], all - places.length);
+    const far = isTall ? between(28, 41) : between(25.5, 37);
+    if (settle(between(-1, 1) * wide * far, 7.5 - far, size, gap, 0.35 + 0.27 * size)) n++;
   }
   const roles = ["adult", "adult", "old", "adult", "child", "adult", "adult", "child", "adult", "tells", "adult", "sits"];
   places.forEach((p, i) => {
     p.role ??= roles[Math.floor(random() * roles.length)];
     const isChild = p.role === "child";
     const isOld = p.role === "old";
-    p.sits = p.role === "sits" || (isOld && random() < 0.55) || (isChild && seats.includes(p));
-    p.tall = isChild ? between(0.5, 0.76) : isOld ? between(0.87, 0.97) : between(0.9, 1.1);
-    p.is = { grey: isOld ? between(0.6, 1) : 0, bent: isOld ? between(0.12, 0.34) : p.sits ? 0.1 : 0, sits: p.sits ? 1 : 0, left: p.role === "tells" ? 0.1 : [0.05, 0.75, 0.95, 0.4][i % 4], long: random() < 0.42 ? 1 : 0, broad: isChild ? 0.94 : between(0.88, 1.16), head: isChild ? 1.24 : 1 };
-    p.shown = 0;
-    p.flip = 0;
-    p.arms = p.nod = p.glow = p.yaw = p.no = 0;
+    p.sits = p.role === "sits" || (isOld && !p.isCast && random() < 0.55) || (isChild && seats.includes(p));
+    p.tall ??= isChild ? between(0.5, 0.76) : isOld ? between(0.87, 0.97) : between(0.9, 1.1);
+    p.is = p.is ? { sits: 0, grey: 0, bent: 0, long: 0, broad: 1, head: 1, ...p.is } : { grey: isOld ? between(0.6, 1) : 0, bent: isOld ? between(0.12, 0.34) : p.sits ? 0.1 : 0, sits: p.sits ? 1 : 0, left: p.role === "tells" ? 0.1 : [0.05, 0.75, 0.95, 0.4][i % 4], long: random() < 0.42 ? 1 : 0, broad: isChild ? 0.94 : between(0.88, 1.16), head: isChild ? 1.24 : 1 };
+    p.big ??= isTall ? 0.5 : 0.44;
+    p.shown = p.leaf = p.grey = p.struck = p.pulse = 0;
+    p.old = p.page = SMALL.empty;
+    p.arms = p.nod = p.glow = p.yaw = p.no = p.hop = 0;
     p.i = i;
-    p.walk = 0;
     // Some talk with their hands, some point out to the sea
     p.own = p.role === "tells" ? between(0.5, 0.72) : random() < 0.35 ? between(0.1, 0.36) : 0;
     p.pace = between(0.5, 1.3);
     p.chest = (p.sits ? 0.5 : 1.1) * p.tall;
   });
-  const memory = createMemory(places, { pace: 0.75 });
-  memory.heads.forEach((head, i) => (head.isHere = places[i].isFirst));
-  memory.near();
+  const ledger = createLedger(places);
   const folk = createFolk(all + EXTRA);
   places.forEach((p, i) => folk.is(i, p.is));
   // A child that runs along the water, one that runs after it, and somebody who dozes in the shade
@@ -189,7 +206,8 @@ export function createShore({ isTall }) {
   folk.is(all + 1, { head: 1.28, broad: 0.94, long: 1 });
   folk.is(all + 2, { sits: 1, grey: 0.8, bent: 0.42, left: 0.9 });
   const shade = isTall ? { x: 5.3, z: -15 } : { x: 11.4, z: -14.6 };
-  const pictures = createPictures(all);
+  const pages = createSmallPages(of);
+  const books = createBooks(all, pages);
   const hearth = (() => {
     const parts = [];
     for (let i = 0; i < 9; i++) {
@@ -202,7 +220,7 @@ export function createShore({ isTall }) {
     return mesh;
   })();
   const smoke = createSmoke([[HEARTH.x, ground(HEARTH.x, HEARTH.z) + 0.35, HEARTH.z, 0.75], ...(isTall ? [[4.2, 0, -30, 1.3]] : [[-11.2, 0, -27, 1.3], [10.6, 0, -30, 1.5]]).map(([x, , z, big]) => [x, ground(x, z) + 0.4, z, big])]);
-  group.add(folk.mesh, pictures.mesh, hearth, smoke.mesh);
+  group.add(folk.mesh, books.mesh, hearth, smoke.mesh);
 
   // What is given for it
   const food = many(basket(), matter({ fragment: "float k = tone.r; c = mix(vec3(.62, .44, .22) * (.75 + .35 * sin(loc.y * 90.) * sin(atan(loc.x, loc.z) * 24.)), mix(vec3(.30, .52, .10), vec3(.95, .55, .10), step(.0, loc.x + loc.z)), k);" }), Array.from({ length: 50 }, () => new THREE.Matrix4().makeScale(0, 0, 0)));
@@ -210,104 +228,105 @@ export function createShore({ isTall }) {
   const baskets = Array.from({ length: 50 }, () => ({ t: 9, from: places[0], to: places[0], late: 0 }));
   scene.add(group);
 
-  const NIGHT = [0.055, 0.02, 0.1];
   const m = new THREE.Matrix4();
-  const onHead = (p) => p.y + (p.sits ? 1.18 : 1.78) * p.tall + 0.74;
+  const at = new THREE.Vector3();
+  const turn = new THREE.Euler();
+  const PAGES = { [CAST.ida]: SMALL.ida, [CAST.amara]: SMALL.amara, [ME]: SMALL.me };
+  /** The leaf turns, and then another owner stands in the book. */
+  const turnTo = (p, page) => {
+    p.old = p.page;
+    p.page = page;
+    p.leaf = 0.001;
+  };
+  const middle = (p) => p.y + (p.sits ? 1.18 : 1.78) * p.tall + 0.2 + 0.69 * p.big;
   const shore = {
-    group, places, memory, folk, pictures, smoke, few, all,
-    /** Called for everybody whose picture changes: (place, picture, before). */
-    onChange: () => {},
-    top: onHead,
+    group, places, ledger, folk, books, pages, smoke, all,
+    /** Called for everything that happens in the books. */
+    onNews: () => {},
+    /** Where the book of somebody is, and how large. */
+    book: (i) => ({ x: places[i].x, y: middle(places[i]), z: places[i].z, big: places[i].big }),
+    /** Everybody writes down whose stone it is: the books come one after the other, out from the middle. */
+    open(owner, seconds = 2.5) {
+      ledger.write(owner);
+      const far = (p) => (p.isCast ? 0 : Math.hypot(p.x, p.z + 13.5));
+      const most = Math.max(...places.map(far));
+      for (const p of places) {
+        p.old = p.page = PAGES[owner];
+        p.leaf = 0;
+        p.due = p.isCast ? 0.05 + p.i * 0.16 : 0.9 + (far(p) / most) * seconds;
+      }
+    },
+    clear() {
+      for (const p of places) Object.assign(p, { shown: 0, isShown: false, due: undefined });
+    },
     /** Somebody pays the one who had the stone: baskets go over in an arc, one by one. */
     pay(from, to, count = 50) {
       baskets.forEach((one, i) => i < count && Object.assign(one, { t: 0, from, to, late: i * 0.045, side: between(-1, 1), out: Math.sqrt(random()) }));
     },
-    /** Everybody is of one mind: arms and signs go up in a wave that starts at whoever has the stone. */
+    /** Everybody is of one mind: a wave of arms and books that starts at the new owner. */
     agree() {
-      const from = places[shore.truth?.owner ?? 0];
+      const from = places[CAST.amara];
       for (const p of places) p.hop = 0.55 + Math.hypot(p.x - from.x, p.z - from.z) * 0.055;
     },
-    /** One of the first is not there yet and comes running when the others begin to talk. */
-    late(i) {
-      memory.heads[i].isHere = false;
-      memory.heads[i].picture = undefined;
-      places[i].isAway = true;
-      memory.near();
-    },
-    hurry(i) {
-      places[i].isAway = false;
-      places[i].walk = 1.5;
-    },
-    come() {
-      memory.heads.forEach((head, i) => {
-        if (head.isHere) return;
-        places[i].walk = 1 + random() * 0.5;
-      });
+    /** What is not accepted loses its colour and is struck out. */
+    strike() {
+      places[CAST.liar].isStruck = true;
     },
     update(dt, time) {
       if (!group.visible) return;
-      for (const { head, from } of memory.step(dt)) {
-        const i = memory.heads.indexOf(head);
-        const p = places[i];
-        p.flip = 1;
-        p.glow = 1;
-        if (from) {
-          const q = places[memory.heads.indexOf(from)];
-          q.arms = 1;
-          q.yaw = clamp(Math.atan2(p.x - q.x, p.z - q.z) - q.turn, -1.3, 1.3);
+      for (const one of ledger.step(dt)) {
+        const p = one.book.place;
+        if (one.isTelling !== undefined) {
+          const q = places[one.isTelling];
+          p.arms = 1;
           p.yaw = clamp(Math.atan2(q.x - p.x, q.z - p.z) - p.turn, -1.3, 1.3);
+          q.yaw = clamp(Math.atan2(p.x - q.x, p.z - q.z) - q.turn, -1.3, 1.3);
+          continue;
         }
-        p.nod = 1;
-        shore.onChange(p, head.picture);
+        p.pulse = 1;
+        if (one.isLooking) {
+          p.nod = 1;
+          if (one.isRight) p.old = p.page = SMALL.checked;
+        } else if (one.isRight) {
+          p.glow = 1;
+          turnTo(p, PAGES[one.book.owner]);
+        } else p.no = 1;
+        shore.onNews(p, one);
       }
       places.forEach((p, i) => {
-        const head = memory.heads[i];
-        const isLate = p.isFirst && p.walk > 0;
-        if (p.walk > 0) {
-          p.walk = Math.max(0, p.walk - dt * 0.42);
-          if (p.walk === 0 && !head.isHere) {
-            head.isHere = true;
-            const most = memory.most();
-            head.picture = { ...(shore.truth ?? memory.heads.find(({ picture }) => picture?.owner === most)?.picture) };
-            p.flip = p.glow = p.nod = 1;
-            shore.onChange(p, head.picture);
-            memory.near();
-          }
-        }
         p.arms = follow(p.arms, 0, dt, 1.1);
         p.nod = follow(p.nod, 0, dt, 2.2);
         p.glow = follow(p.glow, 0, dt, 1.4);
         p.yaw = follow(p.yaw, 0, dt, 0.5);
-        p.flip = Math.max(0, p.flip - dt * 2.4);
-        // Whoever knows better shakes the head at a lie next door
-        const isAsked = head.isHere && head.picture && head.picture.owner !== LIE && head.near.some(({ picture }) => picture?.owner === LIE);
-        p.no = follow(p.no, isAsked ? 1 : 0, dt, isAsked ? 7 : 2);
+        p.no = follow(p.no, 0, dt, 0.55);
+        p.pulse = follow(p.pulse, 0, dt, p.isCast ? 1.5 : 2.6);
+        if (p.leaf > 0 && (p.leaf += dt / 0.7) >= 1) (p.leaf = 0), (p.old = p.page);
+        if (p.due !== undefined && (p.due -= dt) <= 0) (p.isShown = true), (p.due = undefined);
+        p.shown = p.isShown ? Math.min(1, p.shown + dt / 0.75) : 0;
+        p.grey = follow(p.grey, p.isStruck ? 0.75 : 0, dt, 2.5);
+        p.struck = follow(p.struck, p.isStruck ? 1 : 0, dt, 5);
         let up = 0;
         if (p.hop > 0) {
           p.hop = Math.max(0, p.hop - dt);
           up = p.hop < 0.55 ? Math.sin((p.hop / 0.55) * Math.PI) : 0;
         }
-        const isLying = head.picture?.owner === LIE;
-        const isSeen = head.isHere || (p.walk > 0 && !p.isAway);
-        const away = (isLate ? p.walk * 11 : smooth(p.walk) * 9);
-        folk.stride(i, p.walk > 0 ? 1 : 0);
-        const [x, z] = [p.x + Math.sign(p.x || 1) * away * 0.6, p.z - away];
-        const y = away ? ground(x, z) + Math.abs(Math.sin(time * 6 + i)) * 0.07 : p.y;
-const face = p.walk > 0 ? Math.atan2(Math.sign(p.x || 1) * -0.6, 1) : p.turn;
+        const isLying = ledger.books[i].owner === ME;
         const talk = p.own * (0.72 + 0.28 * Math.sin(time * p.pace * 1.7 + i));
-        folk.set(i, x, y + up * (p.sits ? 0 : 0.1), z, face, isSeen ? p.tall : 0, [Math.max(p.arms, talk, up * 1.1, isLying ? 0.55 : 0), p.yaw * (1 - p.no) + 0.3 * Math.sin(time * 0.31 * p.pace + i * 3.7) + p.no * 0.6 * Math.sin(time * 8 + i), Math.sin(p.nod * Math.PI) * 1, p.glow]);
-        p.shown = follow(p.shown, head.isHere && head.picture ? 1 : 0, dt, 6);
-        const { owner = i } = head.picture ?? {};
-        const isLie = owner === LIE;
-        const bob = 0.05 * Math.sin(time * 1.3 + i * 2.1);
-        p.has = follow(p.has ?? 0, !isLie && head.isHere && shore.truth?.owner === i ? 1 : 0, dt, 5);
-        const wave = isCalm ? 0.5 : 1;
-        pictures.set(i, x, onHead(p) + bob + up * 0.5 * wave, z, 0.5 * p.shown * (1 + 0.45 * p.glow * p.glow), isLie ? NIGHT : folk.tone(owner), isLie ? NIGHT : folk.face(owner), smooth(p.flip), isLie, p.no * 0.42 * wave * Math.sin(time * 8 + i), p.has);
+        const no = smooth(p.no * 1.6) * Math.sin(time * 8 + i);
+        folk.set(i, p.x, p.y + up * (p.sits ? 0 : 0.1), p.z, p.turn, p.tall, [Math.max(p.arms, talk, up * 1.1, isLying && !p.isStruck ? 0.7 : 0), p.yaw + (p.isCast ? 0.1 : 0.3) * Math.sin(time * 0.31 * p.pace + i * 3.7) + 0.6 * no, Math.sin(p.nod * Math.PI) + (p.isStruck ? 0.8 : 0), p.glow]);
+        const bob = (isCalm ? 0.01 : 0.035) * Math.sin(time * 1.3 + i * 2.1);
+        at.set(p.x, middle(p) + bob + up * 0.35 * (isCalm ? 0.5 : 1), p.z);
+        // Every book looks straight out of the picture, so that it can be read
+        turn.copy(camera.rotation);
+        turn.y += 0.06 * Math.sin(time * 0.7 + i * 3);
+        turn.z += (isCalm ? 0.03 : 0.07) * no + (isLying && !p.isStruck && !isCalm ? 0.03 * Math.sin(time * 13) : 0);
+        const come = p.shown > 0 ? outBack(p.shown * 1.25) : 0;
+        books.set(i, at, turn, p.big * come * (1 + 0.13 * p.pulse), { cells: [SMALL.stone, p.old, p.page, smooth(p.leaf)], glow: 0.12 * p.pulse, grey: p.grey, open: smooth(p.shown * 1.4 - 0.4), struck: p.struck });
       });
-      const run = time * 0.42;
       for (const [k, late] of [[0, 0], [1, 0.42]]) {
-        const a = run - late;
-        const x = (isTall ? 2.6 : 6.5) * Math.sin(a);
+        // Two children who run along the water
+        const a = time * 0.42 - late;
+        const x = (isTall ? 4.4 : 8.6) + (isTall ? 0.8 : 1.6) * Math.sin(a);
         const z = -12.6 - 0.5 * Math.cos(a * 2.3);
         folk.stride(all + k, 1);
         folk.set(all + k, x, ground(x, z) + Math.abs(Math.sin(time * 5.5 + k)) * 0.09, z, Math.cos(a) > 0 ? 1.45 : -1.45, k ? 0.56 : 0.66, [0.42 + 0.2 * Math.sin(time * 5.5 + k), 0, 0, 0]);
@@ -318,13 +337,13 @@ const face = p.walk > 0 ? Math.atan2(Math.sign(p.x || 1) * -0.6, 1) : p.turn;
         const k = clamp((one.t - one.late) / 0.8);
         const { from, to } = one;
         const a = i * 2.399;
-        const r = 0.55 + 0.085 * i ** 0.62 * 1.9;
+        const r = 0.5 + 0.12 * i ** 0.62;
         const [tx, tz] = [to.x + Math.cos(a) * r, to.z + 0.35 + Math.sin(a) * r * 0.8];
         const e = smooth(k);
         const x = from.x + (tx - from.x) * e;
-        const z = from.z + (tz - from.z) * e;
-        const y = (from.y + 1) * (1 - e) + (ground(tx, tz) + 0.2) * e + Math.sin(e * Math.PI) * (1.6 + Math.hypot(to.x - from.x, to.z - from.z) * 0.16);
-        const size = k <= 0 ? 0 : outBack(Math.min(1, k * 4)) * (1 - smooth((one.t - 9) / 1.4));
+        const z = from.z + (tz - from.z) * e + 0.9 * Math.sin(e * Math.PI); // in front of the people, under the books
+        const y = (from.y + 0.8) * (1 - e) + (ground(tx, tz) + 0.17) * e + Math.sin(e * Math.PI) * 0.35;
+        const size = k <= 0 ? 0 : 0.85 * outBack(Math.min(1, k * 4)) * (1 - smooth((one.t - 6.5) / 1.2));
         food.setMatrixAt(i, m.makeRotationY(a).scale(new THREE.Vector3(size, size, size)).setPosition(x, y, z));
       });
       food.instanceMatrix.needsUpdate = true;

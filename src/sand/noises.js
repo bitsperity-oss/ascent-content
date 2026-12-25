@@ -1,4 +1,4 @@
-// What is heard besides notes: the sea, the grain under the stick, birds, and an engine that is not from here.
+// What is heard besides notes: the sea, the grain under the stick, birds.
 import { clamp, isCalm } from "../../shared/together/film.js";
 import { hertz, sound } from "../../shared/together/sound.js";
 
@@ -35,47 +35,16 @@ function glide(points, { loud = 0.1, type = "sine", pan = 0, shake = 0, late = 0
   tone.stop(now + long + 0.1);
 }
 
-let engine;
-function drive(ufo) {
-  const inside = sound.inside;
-  if (!inside || inside.audio.state !== "running") return;
-  const { audio, dry, hall, gain } = inside;
-  if (!engine) {
-    const level = gain(0);
-    const side = new StereoPannerNode(audio, { pan: 0 });
-    level.connect(side);
-    side.connect(dry);
-    side.connect(gain(0.5, hall));
-    const tones = [["sine", 1, 0.6], ["sine", 1.5, 0.25], ["triangle", 0.5, 0.35]].map(([type, times, part]) => {
-      const tone = new OscillatorNode(audio, { type, frequency: 100 });
-      tone.connect(gain(part, level));
-      tone.start();
-      return { tone, times };
-    });
-    const slow = new OscillatorNode(audio, { frequency: 6.5 });
-    for (const { tone } of tones) slow.connect(gain(26, tone.detune));
-    slow.start();
-    engine = { level, side, tones };
-  }
-  // It sings higher when it is in a hurry.
-  const fast = Math.min(14, ufo.speed.length());
-  const pitch = hertz(50) * 2 ** ((fast * 1.15 + ufo.speed.y * 0.5) / 12);
-  for (const { tone, times } of engine.tones) tone.frequency.setTargetAtTime(pitch * times, audio.currentTime, 0.06);
-  engine.level.gain.setTargetAtTime((ufo.hum ?? 0) * (0.05 + Math.min(0.07, fast * 0.012)), audio.currentTime, 0.12);
-  engine.side.pan.setTargetAtTime(clamp(ufo.at.x * 0.1, -0.9, 0.9), audio.currentTime, 0.1);
-}
-
 export const noises = {
   glide,
   quiet: 1,
-  step(dt, { speed, x, level, rush, ufo, night }) {
+  step(dt, { speed, x, level, rush, night }) {
     const q = noises.quiet;
     const up = clamp(level * 1.6, 0, 1);
     surf.set({ loud: (0.10 + up * 0.13 + Math.min(0.25, rush * 0.4)) * q, frequency: 380 + up * 500 + rush * 900 }, 0.2);
     hiss.set({ loud: (0.011 + Math.min(0.05, rush * 0.09)) * q * (1 - night * 0.4), frequency: 3000 }, 0.25);
     grit.set({ loud: Math.min(0.17, speed * 0.022), frequency: 1700 + Math.min(2600, speed * 330), pan: clamp(x * 0.14, -0.8, 0.8) }, 0.03);
     wind.set({ loud: 0.02 * q }, 0.5);
-    if (ufo.hum || engine) drive(ufo);
   },
   dip: () => sound.air({ from: 1500, to: 420, seconds: 0.11, loud: 0.14, q: 0.8 }),
   wave: (loud = 0.3, pan = 0) => sound.air({ from: 300, to: 1300, seconds: 1.6, attack: 0.6, loud, pan, q: 0.5 }),
@@ -87,7 +56,11 @@ export const noises = {
     for (let i = 0; i < 3; i++) glide([[0, 1150], [0.07, 1750], [0.26, 1050]], { type: "triangle", loud: 0.03, pan, late: i * 0.29 + Math.random() * 0.04, shake: 30 });
   },
   scuttle: (pan = 0) => { for (let i = 0; i < 9; i++) sound.note("wood", 88 + (i % 3) * 2, { loud: 0.045, late: i * 0.045, pan, wet: 0.15 }); },
-  whoops: () => glide([[0, 1100], [0.75, 210]], { loud: 0.12, shake: 20 }),
+  /** Something heavy comes up through the sand. */
+  rise(seconds) {
+    sound.air({ from: 160, to: 620, seconds, attack: 0.5, loud: 0.34, q: 0.5, type: "lowpass" });
+    sound.air({ from: 1500, to: 2600, seconds: seconds * 0.9, attack: 0.3, loud: 0.07, q: 0.7 });
+  },
   oh: () => glide([[0, 300], [0.12, 520], [0.4, 330]], { loud: 0.09, type: "triangle" }),
   hm: () => glide([[0, 240], [0.18, 230], [0.32, 420]], { loud: 0.09, type: "triangle" }),
   yes: () => { glide([[0, 420], [0.1, 640]], { loud: 0.09, type: "triangle" }); glide([[0, 640], [0.14, 960]], { loud: 0.09, type: "triangle", late: 0.14 }); },

@@ -1,129 +1,108 @@
-/** Plays Give It Gravity from the sheet to the bridge: with the hand where a hand is needed, ahead of the clock where one only watches. */
-export default async function ({ page, work, snap, drag, size }) {
-  await work.waitForFunction(() => globalThis.film);
-  const film = (code, what) => work.evaluate(code, what);
-  const run = (seconds) => film((s) => globalThis.film.run(s), seconds);
-  const must = (isTrue, what) => {
-    if (!isTrue) throw new Error(what);
+/**
+ * Plays the film from the first evening to the bridge, with a picture for every sentence that matters. Nothing in it waits for a hand, so
+ * MOMENT=idle is the same film. It throws when something never comes, and when a changed rating is not found out.
+ */
+export default async function ({ page, work, snap, size }) {
+  await work.waitForFunction(() => globalThis.film?.to, null, { timeout: 20000 });
+  const ask = (code) => work.evaluate(code);
+  const isSharp = size === "sharp";
+  const run = async (seconds, what, options) => {
+    await work.evaluate((seconds) => film.run(seconds), seconds);
+    // The words fade in their own time, not in that of the film.
+    await page.waitForTimeout(620);
+    if (what) await snap(what, options);
   };
-  /** Runs ahead until the film is in this act. */
-  const reach = async (act, atMost = 90) => {
-    for (let i = 0; i < atMost; i++) {
-      if ((await film(() => globalThis.film.act)) === act) return;
-      await run(1);
-    }
-    throw new Error(`The film never came to ${act}, it stands in ${await film(() => globalThis.film.act)}`);
+  const when = async (test, most = 60) => {
+    if (!(await ask(`film.to(() => ${test}, ${most})`))) throw new Error(`This never came: ${test}. Act: ${await ask("film.act")}, line: ${await ask("film.line")}`);
   };
-  const picture = async (name, options) => {
-    // Stills are looked at in every pixel the screen has.
-    if (size === "sharp") await film(() => (globalThis.film.sharpen(2), globalThis.film.run(1 / 60)));
-    await page.waitForTimeout(350);
-    await snap(name, options);
-  };
-  const { width: W, height: H } = page.viewportSize();
-  if (size !== "sharp") await film(() => globalThis.film.sharpen(1));
+  const tag = (text) => `[...document.querySelectorAll(".tag")].some((one) => one.textContent.includes(film.words.of("${text}")))`;
+  await ask(`film.sharpen(${isSharp ? 2 : 1})`);
+  // The clock stands still while a picture is taken: the film only goes on when it is asked to.
+  await ask("{ const [next, now] = [requestAnimationFrame.bind(window), performance.now()]; window.requestAnimationFrame = (then) => next(() => then(now)); }");
 
-  await run(5.6);
-  await picture("01-sheet");
-  await drag({ x: W * 0.5, y: H * 0.4 }, { x: W * 0.58, y: H * 0.5 });
-  await run(1.6);
-  await picture("02-falls");
-  await reach("first", 12);
-  await run(1);
-  await picture("03-alone");
-  await run(3);
-  await picture("03-somebody-passes");
-  for (let i = 0; i < 20 && (await film(() => globalThis.film.hand.count)) < 1; i++) await run(0.5);
-  await run(1.6);
-  await picture("03-stays");
-  await reach("throw", 12);
-
-  // The hand throws, then a key does.
-  const before = await film(() => globalThis.film.hand.count);
-  for (const [a, b] of [[[0.2, 0.72], [0.36, 0.76]], [[0.82, 0.6], [0.8, 0.44]], [[0.3, 0.2], [0.2, 0.3]]]) {
-    await drag({ x: W * a[0], y: H * a[1] }, { x: W * b[0], y: H * b[1] });
-    await run(0.7);
-  }
-  await picture("04-thrown");
-  await run(5);
-  must((await film(() => globalThis.film.hand.count)) > before, "No thrown light was caught");
-  const many = await film(() => globalThis.film.guests.length);
-  await work.focus("#hand");
-  await page.keyboard.press("Enter");
-  await run(0.1);
-  must((await film(() => globalThis.film.guests.length)) > many, "The button did not throw a light");
-  await film(() => document.activeElement.blur());
-  await run(3);
-  await picture("05-more");
-  await reach("grow", 60);
-  await run(7);
-  await picture("06-disk");
-  await reach("stand", 20);
-  await run(1.7);
-  await picture("07-silence");
-  await run(0.9);
-  await picture("08-there");
-  if (size === "sharp") {
-    await run(7.2);
-    await film(() => (globalThis.film.look.exposure.value = 0.86));
-    await picture("preview", { style: "p, button { visibility: hidden !important }", clip: { x: 130, y: 0, width: 1024, height: 640 } });
-    await film(() => (globalThis.film.look.exposure.value = 1));
-    await run(2.3);
-  } else await run(9.5);
-  await picture("09-horizon");
-  must((await film(() => globalThis.film.space.heavy.value)) > 0.99, "The hole did not grow");
-
-  await reach("moments", 20);
-  await run(2);
-  // A picture is caught out of the ring.
-  const at = await film(() => {
-    const all = globalThis.film.pictures.map((one, i) => ({ i, ...globalThis.film.onPage(one.at) }));
-    return all.find(({ x, y }) => x > 40 && x < innerWidth - 40 && y > 90 && y < innerHeight - 90);
-  });
-  if (at) {
-    await drag(at, at);
+  await run(0.1, "00-first-frame");
+  await run(1.2, "00-star");
+  await when("document.querySelector('.tag.name')");
+  await run(2, "01-an-idea");
+  await when(tag("aSong"));
+  await run(0.8, "02-or-a-song");
+  await when(tag("nobody"));
+  await run(1, "03-alone");
+  await when("film.act === 'sites' && document.querySelectorAll('.tag.name').length > 1");
+  await run(0.7, "04-a-website");
+  await when(tag("theCut"));
+  await run(0.8, "05-it-keeps-a-part");
+  await when("document.querySelector('#site.left')");
+  await run(1.3, "06-reviews-stay");
+  await when("film.act === 'pull' && film.S.come > 0.99");
+  await run(0.8, "07-say-it");
+  await when("film.S.find > 0.99 && document.querySelector('#find .box span').textContent === film.words.of('find').word");
+  await run(0.1, "08-she-searches");
+  await when(tag("sayHelp"));
+  await run(0.3, "08-she-answers");
+  await when("film.act === 'pull' && film.guests.length > 2");
+  await run(0.6, "09-they-come");
+  await run(2.9, "09-they-stay");
+  await when("film.act === 'stand'");
+  await run(0.8, "10-silence");
+  await run(1.2, "11-there");
+  if (isSharp) {
     await run(2.4);
-    must(await film((i) => globalThis.film.pictures[i].isSeen, at.i), "The picture that was touched did not come");
-  } else await run(5);
-  await picture("10-caught");
-  await run(6);
-  await picture("11-next");
-  await film(() => globalThis.film.pictures.forEach((one) => one.key !== "contract" && (one.isSeen = true)));
-  for (let i = 0; i < 20 && !(await film(() => globalThis.film.pictures.find((one) => one.key === "contract").isSeen)); i++) await run(0.5);
-  await run(4.7);
-  await picture("12-two");
-  await run(4);
-  await picture("13-contract");
-  await reach("trouble", 30);
-  await run(3.4);
-  await picture("14-broken");
-  await run(3.4);
-  await picture("15-somebody-else");
-  await reach("fall", 20);
-  await run(2.9);
-  await picture("16-falls-in");
-  await reach("bridge", 10);
-  await run(4.6);
-  await picture("17-pencil");
-  await run(3.4);
-  await picture("18-wood");
-  await run(1.8);
-  await picture("18-long");
-  await run(4.4);
-  await picture("19-nora");
-  await run(10.5);
-  await picture("20-both");
-  if (size === "sharp") await picture("bridge", { style: "p, button { visibility: hidden !important }" });
-  await run(5);
-  await picture("21-name");
-  for (let i = 0; i < 40 && !(await work.$("#together-end.shown")); i++) await run(1);
-  await run(2);
-  await picture("22-end");
-  await work.click(".together-ask, #together-ask");
-  await picture("23-truth");
+    await ask("film.look.exposure.value = 0.9");
+    await run(1 / 60, "preview", { style: "p, button, ol { visibility: hidden !important }", clip: { x: 32, y: 0, width: 1216, height: 760 } });
+    await ask("film.look.exposure.value = 1");
+  } else await run(2.3, "12-the-idea-has-weight");
+  await when("film.act === 'one' && document.querySelector('.mark')");
+  await run(0.9, "13-step-one");
+  await when(tag("herJob"));
+  await run(1.1, "14-everybody-can-find-it");
+  await when("film.act === 'two' && film.S.come > 0.99");
+  await run(0.3, "15-an-offer");
+  await when("film.act === 'two' && document.querySelectorAll('.mark').length > 1");
+  await run(1.2, "16-both-sign");
+  await when(tag("sums"));
+  await run(0.6, "17-the-work");
+  await when(`[...document.querySelectorAll(".tag")].some((one) => one.textContent.includes(film.words.of("money")[0]))`);
+  await run(1, "18-the-money");
+  await when("film.act === 'three' && document.querySelectorAll('.mark').length > 1");
+  await run(1.2, "19-each-rates");
+  await when("film.act === 'name' && film.S.good > 0.99");
+  await run(0.7, "20-signed-too");
+  await when("document.querySelector('#good .broken')");
+  await run(0.4, "21-nobody-changes-it");
+  if (!(await ask("film.isForgeryFound"))) throw new Error("A changed rating was not found out");
+  await when("film.S.copies > 0.99");
+  await run(0.5, "22-many-places");
+  await when("film.S.key > 0.99");
+  await run(0.8, "23-on-her-key");
+  await when("film.places.elif.off > 1.6");
+  await run(0.1, "24-takes-it-along");
+  await when(tag("empty"));
+  await run(1.2, "25-nobody-between");
+  await when(tag("judge"));
+  await run(0.8, "26-no-judge");
+  await when(tag("small"));
+  await run(0.6, "27-start-small");
+  await when("film.act === 'honest' && document.querySelector('.tag.gold small')");
+  await run(0.7, "28-look-who");
+  await when("film.act === 'fall'");
+  await run(1.4, "29-the-drawing-comes");
+  await when("film.act === 'bridge'");
+  await run(1.8, "30-pencil");
+  await run(3, "31-take-home");
+  await when(tag("carried"));
+  await run(1.6, "32-goes-along");
+  await when(`film.line === film.words.of("next")`);
+  await run(2, "33-next");
+  await when("document.querySelector('#together-end')", 60);
+  await run(0.5, "34-end");
+  await work.click("#together-ask");
+  await page.waitForTimeout(300);
+  await snap("35-truth");
   await page.keyboard.press("Escape");
-  // The page reports that it was closed in its own time, and the film ends after that.
   await work.waitForFunction(() => !document.querySelector("dialog[open]"));
-  for (let i = 0; i < 20 && !(await film(() => globalThis.film.words.isOver)); i++) await run(1);
-  must(await film(() => globalThis.film.words.isOver), "The film did not end");
+  // The page reports that it was closed in its own time, and the film ends after that.
+  for (let i = 0; i < 25 && !(await ask("film.words.isOver")); i++) await run(1);
+  if (!(await ask("film.words.isOver"))) throw new Error("The film did not end");
+  console.log(`The film took ${Math.round(await ask("film.time"))} seconds.`);
 }

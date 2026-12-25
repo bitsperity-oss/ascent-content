@@ -38,22 +38,8 @@ s.glow = dye * pow(1. - max(dot(s.n, normalize(eye - P)), 0.), 3.) * around(P, s
   return known.get(key);
 }
 
-const WINTER = { scarf: true };
-/** Who comes to the counter, in this order. The first is Ida. */
-export const CAST = [
-  { who: "ida" },
-  { who: "tomas" },
-  { seed: 4, child: true, look: { ...WINTER, garment: "coat", head: "beanie", hair: "short", beard: 0, height: 1.2, colors: { coat: "#d9694f", accent: "#2f6f8a" } } },
-  { who: "nora" },
-  { seed: 9, look: { ...WINTER, garment: "coat", head: "beanie", hair: "bob", beard: 0, belly: 0, height: 1.66, colors: { coat: "#a8322a", accent: "#e9dcc4" } } },
-  { who: "jonas" },
-  { who: "amara" },
-  { seed: 21, look: { garment: "cloak", head: "hood", hair: "none", scarf: false, beard: 0, height: 1.7, colors: { coat: "#3d4a63" } } },
-  { who: "yuki" },
-  { seed: 33, look: { ...WINTER, garment: "coat", head: "cap", hair: "short", beard: 1, belly: 0.8, height: 1.76, colors: { coat: "#5d6b3a", accent: "#e0c690" } } },
-  { who: "elif" },
-  { seed: 52, look: { ...WINTER, garment: "coat", head: "beanie", hair: "bob", beard: 0, height: 1.64, colors: { coat: "#c9b48a", accent: "#7a3350" } } },
-];
+/** Who comes to the counter: Ida, and later the baker. */
+export const CAST = [{ who: "ida" }, { who: "tomas" }];
 
 /** Puts somebody on a set. `size` for the desk, where a hand is as large as an envelope. */
 export function guest(set, options, { size = 1, detail = 1, props = false } = {}) {

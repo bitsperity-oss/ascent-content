@@ -1,0 +1,110 @@
+{
+ "en": {
+  "outage": {
+   "line": "On the fourth of October 2021, Facebook, Instagram and WhatsApp went dark. For more than five hours, for almost three billion people.",
+   "seconds": 10.36
+  },
+  "command": {
+   "line": "One wrong command, inside one company, was enough.",
+   "seconds": 3.57
+  },
+  "hang": {
+   "line": "Most of what we do online works like this. We all hang on one lamp, and somebody else holds the cord.",
+   "seconds": 7.03
+  },
+  "own": {
+   "line": "There is another way. Everybody runs a small piece of it themselves. Then everybody has a lamp of their own.",
+   "seconds": 7.19
+  },
+  "pass": {
+   "line": "And you pass the light on. You lose nothing by it, and now there are two.",
+   "seconds": 5.23
+  },
+  "nobody": {
+   "line": "Nobody is in charge here. If one lamp goes out, all the others keep burning.",
+   "seconds": 6.15
+  },
+  "three": {
+   "line": "Three things should never hang on somebody else's cord.",
+   "seconds": 3.02
+  },
+  "stepOne": {
+   "line": "Your voice. Who you are, and what you say.",
+   "seconds": 3.5
+  },
+  "stepTwo": {
+   "line": "Your money. What you have earned and saved.",
+   "seconds": 2.9
+  },
+  "stepThree": {
+   "line": "And what you build and learn together with others.",
+   "seconds": 3.03
+  },
+  "name": {
+   "line": "bitsperity makes tools for these three. They run at home, on a computer the size of a book, and they find each other out there.",
+   "seconds": 8.19
+  },
+  "take": {
+   "line": "What has no single switch, nobody can switch off for everybody.",
+   "seconds": 4.18
+  },
+  "next": {
+   "line": "But without a company, who gives you your account?",
+   "seconds": 2.53
+  }
+ },
+ "de": {
+  "outage": {
+   "line": "Am vierten Oktober 2021 waren Facebook, Instagram und WhatsApp auf einmal weg. Mehr als fünf Stunden lang, für fast drei Milliarden Menschen.",
+   "seconds": 8.39
+  },
+  "command": {
+   "line": "Ein falscher Befehl in einer einzigen Firma hat gereicht.",
+   "seconds": 2.75
+  },
+  "hang": {
+   "line": "Das meiste, was wir online tun, läuft so. Wir hängen alle an einer Lampe, und die Schnur hat jemand anders in der Hand.",
+   "seconds": 6.67
+  },
+  "own": {
+   "line": "Es geht auch anders. Jeder betreibt selbst ein kleines Stück davon. Dann hat jeder seine eigene Lampe.",
+   "seconds": 6.02
+  },
+  "pass": {
+   "line": "Und das Licht gibst du weiter. Dir fehlt danach nichts, und jetzt sind es zwei.",
+   "seconds": 4.7
+  },
+  "nobody": {
+   "line": "Hier hat niemand das Sagen. Geht eine Lampe aus, brennen alle anderen weiter.",
+   "seconds": 4.24
+  },
+  "three": {
+   "line": "Drei Dinge sollten nie an einer fremden Schnur hängen.",
+   "seconds": 2.62
+  },
+  "stepOne": {
+   "line": "Deine Stimme. Wer du bist, und was du sagst.",
+   "seconds": 3.27
+  },
+  "stepTwo": {
+   "line": "Dein Geld. Was du verdient und gespart hast.",
+   "seconds": 2.87
+  },
+  "stepThree": {
+   "line": "Und das, was du mit anderen zusammen baust und lernst.",
+   "seconds": 2.53
+  },
+  "name": {
+   "line": "bitsperity baut Werkzeuge für diese drei. Sie laufen bei dir zu Hause, auf einem Rechner so groß wie ein Buch, und finden sich draußen gegenseitig.",
+   "seconds": 8.52
+  },
+  "take": {
+   "line": "Was keinen gemeinsamen Schalter hat, kann niemand für alle ausschalten.",
+   "seconds": 3.73
+  },
+  "next": {
+   "line": "Aber ohne eine Firma: Wer gibt dir dann dein Konto?",
+   "seconds": 3.15
+  }
+ }
+}

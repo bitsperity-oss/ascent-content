@@ -1,0 +1,86 @@
+{
+ "en": {
+  "paid": {
+   "line": "Somebody buys your car and pays with bitcoin. A week later they want the payment to never have happened, and keep the car.",
+   "seconds": 7.76
+  },
+  "book": {
+   "line": "If one person held the pen, they would only have to talk to that person. But thousands of computers keep this book.",
+   "seconds": 6.88
+  },
+  "stepOne": {
+   "line": "Payments are collected on a page. In Bitcoin a page is called a block.",
+   "seconds": 5.0
+  },
+  "stepTwo": {
+   "line": "Every page is sealed onto the one before it. Change a single digit, and all the seals after it break.",
+   "seconds": 7.18
+  },
+  "stepThree": {
+   "line": "Sealing a page is like trying numbers on a padlock until one fits. Machines all over the world need about ten minutes for each page. Whoever changes an old one has to do it all again.",
+   "seconds": 12.4
+  },
+  "race": {
+   "line": "And meanwhile the others keep writing. You would have to be faster than all of them together.",
+   "seconds": 5.4
+  },
+  "deeper": {
+   "line": "So with every new page, the old ones become safer.",
+   "seconds": 3.89
+  },
+  "honest": {
+   "line": "That also means: if you send a payment by mistake, nobody can call it back for you.",
+   "seconds": 5.77
+  },
+  "take": {
+   "line": "What is deep in the book stays there. Cheating would cost more work than anybody has.",
+   "seconds": 6.0
+  },
+  "next": {
+   "line": "And who decides how many bitcoin there are?",
+   "seconds": 2.37
+  }
+ },
+ "de": {
+  "paid": {
+   "line": "Jemand kauft dein Auto und zahlt mit Bitcoin. Eine Woche später soll es die Zahlung nie gegeben haben, und das Auto will er behalten.",
+   "seconds": 6.86
+  },
+  "book": {
+   "line": "Hätte ein Einziger den Stift in der Hand, müsste er nur den überreden. Aber dieses Buch führen Tausende Computer.",
+   "seconds": 6.59
+  },
+  "stepOne": {
+   "line": "Zahlungen werden auf einer Seite gesammelt. Bei Bitcoin heißt so eine Seite Block.",
+   "seconds": 4.91
+  },
+  "stepTwo": {
+   "line": "Jede Seite wird auf die davor gesiegelt. Ändere eine einzige Ziffer, und alle Siegel danach brechen.",
+   "seconds": 5.46
+  },
+  "stepThree": {
+   "line": "Eine Seite siegeln, das ist wie an einem Zahlenschloss probieren, bis eine Zahl passt. Maschinen auf der ganzen Welt brauchen für jede Seite etwa zehn Minuten. Wer eine alte ändert, muss alles noch einmal machen.",
+   "seconds": 10.87
+  },
+  "race": {
+   "line": "Und die anderen schreiben währenddessen weiter. Du müsstest schneller sein als sie alle zusammen.",
+   "seconds": 4.34
+  },
+  "deeper": {
+   "line": "Mit jeder neuen Seite werden die alten also sicherer.",
+   "seconds": 2.7
+  },
+  "honest": {
+   "line": "Das heißt aber auch: Schickst du eine Zahlung aus Versehen ab, kann sie dir niemand zurückholen.",
+   "seconds": 4.95
+  },
+  "take": {
+   "line": "Was tief im Buch steht, bleibt dort. Betrügen würde mehr Arbeit kosten, als irgendwer hat.",
+   "seconds": 5.09
+  },
+  "next": {
+   "line": "Und wer bestimmt, wie viele Bitcoin es gibt?",
+   "seconds": 2.34
+  }
+ }
+}

@@ -4,7 +4,7 @@ import { clear, GLSL, scene, screen, solid, THREE, world } from "./stage.js";
 
 const box = new THREE.BoxGeometry(1, 1, 1);
 /** Blocks that are there between two moments. kind: 0 stone, 1 wood, 2 striped cloth, 3 dark. */
-function blocks(list, built) {
+export function blocks(list, built) {
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setIndex(box.index);
   geometry.setAttribute("position", box.attributes.position);
@@ -217,16 +217,18 @@ beads.setAttribute("i_at", wetAt);
 beads.setAttribute("i_is", wetIs);
 const wet = new THREE.Mesh(beads, new THREE.ShaderMaterial({
   uniforms: { ...world, ...screen },
-  vertexShader: `attribute vec4 i_at, i_is; varying vec3 p, n; varying float flat_;
-void main(){ vec3 v = position; vec3 s = i_is.xyz * i_at.w; flat_ = i_is.w; n = normalize(v / i_is.xyz);
+  vertexShader: `attribute vec4 i_at, i_is; varying vec3 p, n; varying float flat_, mid;
+void main(){ vec3 v = position; mid = length(position.xz); vec3 s = i_is.xyz * i_at.w; flat_ = i_is.w; n = normalize(v / i_is.xyz);
   if (i_is.w > .5) { float r = length(v.xz); v.xz *= mix(1., 1. / max(max(r, abs(v.y)), .3), .8); v.y = clamp(v.y * 2.5, -1., 1.); n = normalize(vec3(position.x, position.y * 4., position.z)); }
   p = i_at.xyz + v * s; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
-  fragmentShader: `${GLSL} varying vec3 p, n; varying float flat_; uniform sampler2D behind; uniform mat4 view; uniform vec2 size;
+  fragmentShader: `${GLSL} varying vec3 p, n; varying float flat_, mid; uniform sampler2D behind; uniform mat4 view; uniform vec2 size;
 void main(){
   vec3 m = normalize(n), v = normalize(p - eye); float c = max(dot(m, -v), 0.), f = .03 + .97 * edgeOn(c);
   vec4 a = view * vec4(p - m * .001, 1.); vec2 u = a.xy / a.w * .5 + .5; float far = length(p - eye);
   vec3 side = m - v * dot(m, v); vec4 b = view * vec4(p - side * .20 / (1. + flat_ * 2.), 1.); vec2 w = b.xy / b.w * .5 + .5;
-  vec3 col = texture2D(behind, w).rgb * mix(vec3(.93, .97, .98), vec3(.62, .85, .92), flat_);
+  vec3 col = texture2D(behind, w).rgb * mix(vec3(.93, .97, .98), vec3(.50, .80, .92), flat_);
+  // A coin has a rim, and a milky heart.
+  if (flat_ > .5) { float rim = smoothstep(.10, .0, abs(mid - .80)); col = mix(col, vec3(.50, .80, .92), .34 + .16 * texture2D(noise, p.xz * .5).b); col += vec3(.55, .68, .72) * rim * .55; col *= 1. - .30 * smoothstep(.08, .0, abs(mid - .68)); }
   col *= mix(1., .30, smoothstep(.55, .08, c));
   // The far side glows.
   float g = max(dot(normalize(side + vec3(0., -.35, 0.)), -normalize(sun - v * dot(sun, v))), 0.);

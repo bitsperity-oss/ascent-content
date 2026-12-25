@@ -1,4 +1,49 @@
-:root { --line-glow: 0 0 5px rgb(4 9 26 / .75), 0 0 22px rgb(4 9 26 / .9), 0 0 60px rgb(4 9 26 / .8); }
+:root { --line-glow: 0 0 5px rgb(4 6 14 / .8), 0 0 22px rgb(4 6 14 / .9); }
 #picture { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#hands button { position: fixed; z-index: 5; translate: -50% -50%; width: 90px; height: 90px; border-radius: 50%; pointer-events: none; }
+
+/* What one may touch. The pulse in the middle says so. */
+#hands button { position: fixed; z-index: 12; translate: -50% -50%; padding: 0; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
 #hands button[hidden] { display: none; }
+#hands button:first-child { border-radius: 50%; }
+#hands button:first-child::after { content: ""; position: absolute; left: 50%; top: 50%; width: 170px; height: 170px; margin: -85px 0 0 -85px; border: 3px solid #ffd98c; border-radius: 50%; opacity: 0; animation: ring 1.7s infinite ease-out; }
+@keyframes ring { from { scale: .55; opacity: 1; } to { scale: 1.25; opacity: 0; } }
+
+/* What a thing in the picture is: a small tag of the same paper as the envelopes. */
+.tag { position: fixed; z-index: 10; left: 0; top: 0; width: max-content; margin: 0; pointer-events: none; }
+.tag span {
+  display: grid;
+  padding: .3em .75em .36em;
+  color: #2f2029;
+  background: linear-gradient(175deg, #fbf1dd, #ecd9b6);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgb(8 4 8 / .6), 0 8px 20px rgb(8 4 8 / .45);
+  font-size: clamp(16px, 1.5vw, 21px);
+  line-height: 1.2;
+  text-align: center;
+  rotate: var(--lean, 0deg);
+  opacity: 0;
+  translate: 0 8px;
+  transition: opacity .35s, translate .45s cubic-bezier(.2, .8, .3, 1);
+}
+.tag.shown span { opacity: 1; translate: 0 0; }
+.tag b { font-weight: 560; }
+.tag small { font-size: .84em; color: #6b5449; }
+.tag.loud span { background: linear-gradient(175deg, #ffe3a3, #fbc65f); }
+.tag.loud small { color: #5f3f16; }
+.tag.good span { background: linear-gradient(175deg, #dfe8ff, #b4c8fb); color: #16245a; }
+.tag.good small { color: #2f4283; }
+.tag.tap span { color: #fff4e2; background: linear-gradient(175deg, #b52a24, #8c1714); animation: tap 1.3s infinite alternate ease-in-out; }
+.tag.small span { padding: .1em .5em .16em; font-size: 15px; background: linear-gradient(175deg, #ffe3a3, #fbc65f); }
+@keyframes tap { to { scale: 1.06; } }
+
+/* The steps stand on snow and on wood. */
+#together-steps { padding: 7px 18px 7px 10px; background: rgb(10 8 14 / .76); border-radius: 24px; }
+#together-steps li { opacity: .7; }
+@media (max-aspect-ratio: 95/100) { #together-steps { left: 12px; border-radius: 16px; } .tag span { font-size: 16px; } }
+@media (max-height: 480px) {
+  .tag span { font-size: 14px; }
+  .tag.small span { font-size: 12px; }
+  #together-line.told { bottom: 14px; padding: 0 34px; }
+  #together-steps { top: 8px; padding-block: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .tag span { translate: none; } .tag.tap span, #hands button:first-child::after { animation: none; opacity: 1; } }

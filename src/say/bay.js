@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { drawKnot, knotOf } from "./knot.js";
 import { PAPER, paper, setLetters, shapeOf, writeLetters, KNOT, PAGE } from "./lantern.js";
-import { camera, CLIP, dice, GLSL, scene, world } from "./stage.js";
+import { CLIP, dice, GLSL, scene, world } from "./stage.js";
 
 const CELL = 256;
 const TALL = 340;
@@ -45,12 +45,12 @@ let count = 0;
 let mesh;
 let sparks;
 export const swarm = {
-  uniforms: { ...world, paper: { value: paper }, pages: { value: pages }, wave: { value: -1 }, from: { value: new THREE.Vector3() }, gone: { value: new THREE.Vector4(0, 0, 0, -1) }, joy: { value: 0 }, breath: { value: new THREE.Vector4(0, 0, 0, -99) } },
-  spots: [],
+  uniforms: { ...world, paper: { value: paper }, pages: { value: pages }, wave: { value: -1 }, from: { value: new THREE.Vector3() }, breath: { value: new THREE.Vector4(0, 0, 0, -99) } },
+  count: 0,
 };
 
 const MOVE = `
-uniform float wave, joy; uniform vec3 from; uniform vec4 gone, breath;
+uniform float wave; uniform vec3 from; uniform vec4 breath;
 attribute vec4 spot; attribute vec4 more; // place and size; voice, turn, beat, number
 vec3 drift(out float lit_){
   float b = more.z;
@@ -61,19 +61,18 @@ vec3 drift(out float lit_){
   p.y -= (1. - lit_) * .6;
   float ring = time - breath.w; float r = distance(p, breath.xyz);
   p.y += .28 * exp(-sq((r - ring * 16.) * .22)) * exp(-ring * .5) * step(0., ring);
-  if (abs(more.w - gone.w) < .5) lit_ = 0.;
   return p;
 }
 float power(float lit_){
   float ring = time - breath.w; float r = distance(spot.xyz, breath.xyz);
-  return lit_ * (.86 + .14 * sin(time * (.7 + fract(more.z) * .9) + more.z * 7.) + joy * .3 + 1.1 * exp(-sq((r - ring * 16.) * .16)) * exp(-ring * .45) * step(0., ring));
+  return lit_ * (.86 + .14 * sin(time * (.7 + fract(more.z) * .9) + more.z * 7.) + 1.1 * exp(-sq((r - ring * 16.) * .16)) * exp(-ring * .45) * step(0., ring));
 }`;
 
 /**
  * Hangs the lanterns so that the picture is composed as it is seen from `eye`: near ones apart from each other, many far away, an open middle.
- * `view` is { position, target, fov, aspect }.
+ * `view` is { position, target, fov, aspect }. `free` are places in the window, [left, right, low, high] from -1 to 1, where no near one hangs.
  */
-export function hang(view, { many = 1500, seed = 11 } = {}) {
+export function hang(view, { many = 1500, seed = 11, free = [] } = {}) {
   if (mesh) scene.remove(mesh, sparks), mesh.children.forEach((part) => part.geometry.dispose()), sparks.geometry.dispose();
   const random = dice(seed);
   const eye = new THREE.PerspectiveCamera(view.fov, view.aspect, 0.1, 1000);
@@ -105,6 +104,7 @@ export function hang(view, { many = 1500, seed = 11 } = {}) {
     if (far > 16 && Math.sin(x * 2.9 + Math.sin(y * 2.6 + 0.6) * 1.5 + 0.9) * 0.5 + 0.5 < random() * 0.92) continue;
     // The middle is kept free for the one that came from here.
     if (far < 24 && Math.abs(x) < Math.max(0.3 / view.aspect, 0.16) && y > -0.8 && y < 0.16) continue;
+    if (far < 15 && free.some(([left, right, low, high]) => x > left && x < right && y > low && y < high)) continue;
     // And the lower edge for the spoken line.
     if (far < 18 && Math.abs(x) < 0.5 && y > -1.02 && y < -0.62) continue;
     taken.push({ x, y, wide, far });
@@ -120,7 +120,7 @@ export function hang(view, { many = 1500, seed = 11 } = {}) {
     places.set([one.at.x, one.at.y, one.at.z, one.size], i * 4);
     more.set([one.voice, one.turn, one.beat, i], i * 4);
   });
-  swarm.spots = spots;
+  swarm.count = count;
   const [spotOfAll, moreOfAll] = [new THREE.InstancedBufferAttribute(places, 4), new THREE.InstancedBufferAttribute(more, 4)];
   const material = new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
@@ -134,7 +134,7 @@ void main(){
   float a = more.y + sin(time * .17 + more.z) * .16, c = cos(a), s = sin(a);
   float tip = sin(time * .5 + more.z) * .04;
   mat3 m = mat3(c, 0., -s, 0., 1., 0., s, 0., c) * mat3(cos(tip), sin(tip), 0., -sin(tip), cos(tip), 0., 0., 0., 1.);
-  float seen = smoothstep(.0, .05, lit_) * (abs(more.w - gone.w) < .5 ? 0. : 1.);
+  float seen = smoothstep(.0, .05, lit_);
   at_ = p + m * position * spot.w * seen; n_ = m * normal;
   it_ = vec4(more.x, power(lit_), distance(p, cameraPosition), more.z);
   gl_Position = projectionMatrix * viewMatrix * vec4(at_, 1.);
@@ -217,30 +217,4 @@ void main(){
 }
 export function show(isShown) {
   if (mesh) mesh.visible = sparks.visible = isShown;
-}
-
-/** Where a lantern floats now, the same as in the shader. */
-export function spotOf(i, time, to = new THREE.Vector3()) {
-  const { at, beat: b, size } = swarm.spots[i];
-  const k = Math.min(size, 1);
-  return to.set(at.x + Math.sin(time * 0.13 + b) * 0.5 * k, at.y + Math.sin(time * 0.21 + b * 1.7) * 0.22 * k, at.z + Math.cos(time * 0.11 + b * 2.3) * 0.5 * k);
-}
-const seen = new THREE.Vector3();
-/** The lantern under a finger: the nearest to the eye of those that are close to it. */
-export function find(x, y, time, W, H, reach = 26) {
-  let best;
-  swarm.spots.forEach((spot, i) => {
-    if (i === swarm.uniforms.gone.value.w) return;
-    spotOf(i, time, seen).y += 0.45;
-    const far = seen.distanceTo(camera.position);
-    seen.project(camera);
-    if (seen.z > 1) return;
-    const [px, py] = [((seen.x + 1) / 2) * W, ((1 - seen.y) / 2) * H];
-    const tall = (0.5 / far) * camera.projectionMatrix.elements[5] * (H / 2);
-    const off = Math.hypot(Math.max(0, Math.abs(px - x) - tall * 0.7), Math.max(0, Math.abs(py - y) - tall));
-    if (off > reach) return;
-    const cost = far + off * 3;
-    if (!best || cost < best.cost) best = { i, cost, far };
-  });
-  return best;
 }

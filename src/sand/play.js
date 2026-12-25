@@ -1,33 +1,38 @@
-// Written in Sand. The film from the first light to the shelf.
+// Written in Sand. The world the film plays in: the eye, the stick, the tide and who lies where.
 import * as THREE from "three";
 import { clamp, createFilm, follow, isCalm, mix, smoother } from "../../shared/together/film.js";
 import { sound, SCALE } from "../../shared/together/sound.js";
+import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
 import { camera, canvas, draw, fit, glass, lens, setHour, world } from "./stage.js";
 import { bedAt, coastAt, flowOn, look, mark, sea, weave } from "./beach.js";
 import { crab, grains, gulls, HIGH, jonas, others, paper, rays, scatter, stick, tower, ufo, WIDE } from "./crew.js";
+import { layLabels } from "./labels.js";
 import { DRAWN, lettering, widthOf } from "./letters.js";
 import { SPOKEN } from "./spoken.js";
 import { noises } from "./noises.js";
 import { room } from "./room.js";
+import times from "./voice.json";
 
 // ------------------------------------------------------------------------------------------------------------------ the eye
 const VIEWS = {
   low: { wide: { eye: [1.2, 1.5, 3.4], at: [-1.2, 0.75, -6], fov: 44 }, tall: { eye: [0.4, 1.7, 4.6], at: [-0.7, 1.0, -6], fov: 60 } },
   play: { wide: { eye: [0, 6.3, 7.3], at: [0, 0, -1.5], fov: 46 }, tall: { eye: [0, 7.6, 7.2], at: [0, 0, -0.9], fov: 62 } },
-  sky: { wide: { eye: [0.4, 3.1, 14.2], at: [0.4, 3.0, -2], fov: 42 }, tall: { eye: [0.6, 3.6, 16.6], at: [0.6, 3.5, -2], fov: 58 } },
-  tea: { wide: { eye: [2.2, 2.0, 7.4], at: [3.1, 2.85, -2], fov: 42 }, tall: { eye: [0.9, 2.3, 9.2], at: [1.5, 2.9, -2], fov: 50 } },
-  tower: { wide: { eye: [-1.6, 2.5, 13.4], at: [0.7, 3.75, -2], fov: 44 }, tall: { eye: [-0.6, 2.9, 15.6], at: [0.4, 3.9, -2], fov: 60 } },
-  flood: { wide: { eye: [0, 5.6, 13.8], at: [0.3, 2.5, -2], fov: 44 }, tall: { eye: [0, 7.2, 16], at: [0.3, 2.9, -2], fov: 58 } },
-  eyes: { wide: { eye: [6.4, 1.6, 12.5], at: [7.4, 7.6, -12], fov: 54 }, tall: { eye: [7.6, 1.9, 15], at: [8.6, 7.8, -12], fov: 66 } },
-  room: { wide: { eye: [-9, 18, 63], at: [5, 3.4, -8], fov: 40 }, tall: { eye: [-3, 24, 84], at: [3.5, 4, -8], fov: 50 } },
-  coast: { wide: { eye: [0, 11.5, 27], at: [0, 6.6, -30], fov: 48 }, tall: { eye: [0, 11, 27], at: [0, 5.6, -30], fov: 64 } },
+  tower: { wide: { eye: [-0.2, 2.6, 14.4], at: [0.1, 3.5, -2], fov: 44 }, tall: { eye: [0, 3.2, 18], at: [0, 2.2, -2], fov: 58 } },
+  post: { wide: { eye: [0.5, 8, 17], at: [0.5, 2.5, -0.5], fov: 40 }, tall: { eye: [0, 9.4, 20.5], at: [0, 0.2, -0.5], fov: 54 } },
+  flood: { wide: { eye: [0.4, 5.6, 15.4], at: [0.6, 2.6, -2], fov: 44 }, tall: { eye: [0, 7.6, 18.5], at: [0, 1.2, -2], fov: 56 } },
+  coast: { wide: { eye: [0, 11.5, 27], at: [0, 5.6, -30], fov: 48 }, tall: { eye: [0, 11, 27], at: [0, 2.2, -30], fov: 64 } },
+  room: { wide: { eye: [-7, 18, 63], at: [6, 1.6, -8], fov: 40 }, tall: { eye: [-3, 24, 84], at: [3.5, -4, -8], fov: 50 } },
+  care: { wide: { eye: [1, 19, 56], at: [0.5, -2.5, 0], fov: 40 }, tall: { eye: [1, 28, 92], at: [0.5, -10, 0], fov: 44 } },
+  calm: { wide: { eye: [-4, 12, 50], at: [4, 0.6, -8], fov: 38 }, tall: { eye: [-3, 18, 68], at: [2.5, -5, -8], fov: 48 } },
 };
 const view = { eye: new THREE.Vector3(), at: new THREE.Vector3(), fov: 46, name: "low" };
+/** A phone that lies on its side. */
+const isLow = () => film.H < 500 && !film.isTall;
 const viewOf = (name) => {
   const it = VIEWS[name][film.isTall ? "tall" : "wide"];
   // Very wide and low, as on a phone that lies on its side: everything has to fit in height.
-  return { eye: new THREE.Vector3(...it.eye), at: new THREE.Vector3(...it.at), fov: film.W / film.H > 1.9 && !["tower", "flood", "tea"].includes(name) ? it.fov * 0.86 : it.fov * (film.W / film.H > 1.9 ? 1.06 : 1) };
+  return { eye: new THREE.Vector3(...it.eye), at: new THREE.Vector3(...it.at).setY(it.at[1] + (isLow() && ["flood", "post"].includes(name) ? 1.1 : 0)), fov: film.W / film.H > 1.9 && !["tower", "flood", "post"].includes(name) ? it.fov * 0.86 : it.fov * (isLow() ? 1.18 : film.W / film.H > 1.9 ? 1.06 : 1) };
 };
 let flight;
 function jumpTo(name) {
@@ -42,10 +47,10 @@ function flyTo(name, seconds, ease = smoother) {
 }
 
 // ------------------------------------------------------------------------------------------------------------------ the hand
-const hand = { isDown: false, kind: "", x: 0, z: 0, atX: 0, atZ: 0, speed: 0, since: 0, u: 0.5, v: 0.5 };
-const written = { lines: [], long: 0, idle: 0, times: 0, isGone: false, under: 0, byHand: false };
-const rules = { canWrite: false, canPull: false, most: 0.58, back: 0 };
-const tide = { wish: 0, now: 0, front: 0, isHeld: false };
+const hand = { isDown: false, x: 0, z: 0, speed: 0 };
+const written = { lines: [], long: 0, idle: 0, isGone: false, under: 0, byHand: false };
+const rules = { canWrite: false };
+const tide = { wish: 0, now: 0, front: 0 };
 const ray = new THREE.Raycaster();
 /** The place on the sand under a point of the window. */
 function groundAt(px, py) {
@@ -67,9 +72,8 @@ function pointAt(x, y, z) {
   return { x: (p.x * 0.5 + 0.5) * film.W, y: (0.5 - p.y * 0.5) * film.H };
 }
 const SLOPE = 0.052;
-/** Up to where the water comes at a height of the sea, and the other way round. */
+/** Up to where the water comes at a height of the sea. */
 const edgeOf = (level) => coastAt(0) + level / SLOPE;
-const levelAt = (z) => (z - coastAt(0)) * SLOPE;
 
 let isNewLine = true;
 let sung = 0;
@@ -105,10 +109,11 @@ function write(x, z) {
     if (Math.random() < 0.35) sound.note("glass", SCALE[note] + 12, { loud: 0.035, pan: x * 0.14, late: 0.07, wet: 0.9 });
   }
 }
-/** Writes by itself when nobody does. A hand that comes takes the stick away from it. */
-const ghost = { lines: [], at: 0, wait: 0, isOn: false };
-function ghostWrite(lines, isSlow = 1) {
-  Object.assign(ghost, { lines: lines.map((line) => [...line]), at: 0, wait: 0.25, isOn: true, slow: isSlow });
+/** Writes by itself, in so many seconds. A hand that comes takes the stick away from it. */
+const ghost = { lines: [], wait: 0, isOn: false };
+function ghostWrite(lines, seconds) {
+  const long = lines.reduce((sum, line) => sum + line.reduce((l, [x, z], i) => l + (i ? Math.hypot(x - line[i - 1][0], z - line[i - 1][1]) : 0), 0), 0);
+  Object.assign(ghost, { lines: lines.map((line) => [...line]), wait: 0.25, isOn: true, pen: Math.min(0.2, (seconds * 0.3) / lines.length), speed: long / (seconds * 0.7) });
   isNewLine = true;
 }
 function ghostStep(dt) {
@@ -123,14 +128,14 @@ function ghostStep(dt) {
     return;
   }
   stick.down = 0.05;
-  let run = dt * 3.3 * ghost.slow;
+  let run = dt * ghost.speed;
   while (run > 0 && ghost.lines.length) {
     const [line] = ghost.lines;
     const next = line.shift();
     if (!next) {
       ghost.lines.shift();
       isNewLine = true;
-      ghost.wait = 0.2;
+      ghost.wait = ghost.pen;
       break;
     }
     run -= isNewLine ? 0 : Math.hypot(next[0] - stick.x, next[1] - stick.z);
@@ -139,77 +144,37 @@ function ghostStep(dt) {
   if (!ghost.lines.length) ghost.isOn = false;
 }
 
-const isSea = ({ z }) => z < edgeOf(Math.max(tide.front, tide.now)) + 0.35;
+// A finger writes. Nothing else on the beach wants to be touched.
 canvas.addEventListener("pointerdown", (event) => {
-  if (hand.isDown) return;
+  if (hand.isDown || !rules.canWrite) return;
   canvas.setPointerCapture(event.pointerId);
   const at = groundAt(event.clientX, event.clientY);
-  Object.assign(hand, { isDown: true, id: event.pointerId, x: at.x, z: at.z, atX: at.x, atZ: at.z, since: 0, moved: 0, startLevel: tide.now });
-  if (act.touch?.(event.clientX, event.clientY, at)) return void (hand.kind = "thing");
-  if (rules.canPull && isSea(at)) {
-    hand.kind = "sea";
-    tide.isHeld = true;
-    canvas.classList.add("held");
-    noises.wave(0.25, at.x * 0.12);
-  } else if (rules.canWrite) {
-    // What the stick had begun is no longer meant. What counts is what the hand writes.
-    if (!written.byHand) (written.lines = []), (written.long = 0);
-    ghost.isOn = false;
-    hand.kind = "sand";
-    written.byHand = true;
-    stick.down = 0.05;
-    isNewLine = true;
-    write(at.x, at.z);
-  } else hand.kind = "";
+  Object.assign(hand, { isDown: true, id: event.pointerId, x: at.x, z: at.z });
+  // What the stick had begun is no longer meant. What counts is what the hand writes.
+  if (!written.byHand) (written.lines = []), (written.long = 0);
+  ghost.isOn = false;
+  written.byHand = true;
+  stick.down = 0.05;
+  isNewLine = true;
+  write(at.x, at.z);
 });
 canvas.addEventListener("pointermove", (event) => {
-  if (!hand.isDown) {
-    if (event.pointerType === "mouse") {
-      const at = groundAt(event.clientX, event.clientY);
-      canvas.classList.toggle("sea", rules.canPull && isSea(at));
-      hand.over = at;
-    }
-    return;
-  }
-  if (event.pointerId !== hand.id) return;
+  if (!hand.isDown || event.pointerId !== hand.id) return;
   const steps = event.getCoalescedEvents?.() ?? [];
   for (const one of steps.length ? steps : [event]) {
     const at = groundAt(one.clientX, one.clientY);
-    hand.moved += Math.hypot(at.x - hand.x, at.z - hand.z);
-    hand.dx = at.x - hand.x;
-    hand.dz = at.z - hand.z;
     [hand.x, hand.z] = [at.x, at.z];
-    if (hand.kind === "sand" && rules.canWrite) write(at.x, at.z);
+    if (rules.canWrite) write(at.x, at.z);
   }
 });
 for (const kind of ["pointerup", "pointercancel"]) canvas.addEventListener(kind, (event) => {
   if (event.pointerId !== hand.id) return;
-  if (hand.kind === "sea") tide.isHeld = false;
   hand.isDown = false;
-  hand.kind = "";
   isNewLine = true;
-  canvas.classList.remove("held");
 });
-
-// Without a pointer: one button writes, one is the sea, one touches what is there to be touched.
-const [keyWrite, keyTide, keyTouch] = ["write", "tide", "touch"].map((name) => document.querySelector(`#key-${name}`));
-keyWrite.onclick = () => {
-  if (!rules.canWrite || ghost.isOn) return;
-  written.byHand = true;
-  ghostWrite(text(written.times ? "again_" : "first_"));
-};
-keyTide.addEventListener("keydown", (event) => {
-  const way = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
-  if (!way || !rules.canPull) return;
-  event.preventDefault();
-  tide.byKey = clamp((tide.byKey ?? 0) + way * 0.12, -0.2, rules.most);
-  tide.keyIdle = 0;
-  keyTide.setAttribute("aria-valuenow", String(Math.round((clamp(tide.byKey, 0, 1) / rules.most) * 100)));
-});
-keyTouch.onclick = () => act.touch?.(film.W / 2, film.H / 2, { x: 0, z: 0 }, true);
 
 // ------------------------------------------------------------------------------------------------------------------ the world
-const act = { name: "open", hour: 0, touch: undefined };
+const act = { name: "open", hour: 0, beat: 0 };
 const film = createFilm({
   step(dt, time) {
     world.time.value = time;
@@ -217,13 +182,14 @@ const film = createFilm({
     written.idle += dt;
     ghostStep(dt);
     stepTide(dt);
-    flowOn(dt, isSlow());
+    // On the shelf the sea is as big as a hand. There every fourth picture is enough.
+    if (world.boxed.value < 1 || ++act.beat % 4 === 0) flowOn(dt, isSlow());
     const water = tide.front + 0.02;
     jonas.step(dt, time, water);
     let flying = 0;
     for (const gull of gulls) {
       const [hx, hz] = gull.home;
-      if (!gull.isAway && act.name !== "turn" && (water > bedAt(hx, hz) + 0.16 || (hand.isDown && Math.hypot(hand.x - hx, hand.z - hz) < 0.8)) && gull.scare()) noises.gull(hx * 0.12);
+      if (!gull.isAway && (water > bedAt(hx, hz) + 0.16 || (hand.isDown && Math.hypot(hand.x - hx, hand.z - hz) < 0.8)) && gull.scare()) noises.gull(hx * 0.12);
       if (gull.isAway && gull.t > 7 && water < bedAt(hx, hz) + 0.02 && !act.keepsGulls) gull.isAway = false;
       gull.step(dt, time, water);
       flying += gull.flight;
@@ -231,7 +197,7 @@ const film = createFilm({
     stepCrab(dt, time);
     stick.step(dt, time);
     ufo.step(dt, time);
-    noises.step(dt, { speed: hand.speed, x: stick.x, level: tide.front, rush: tide.rush, ufo, night: world.night.value, flying });
+    noises.step(dt, { speed: hand.speed, x: stick.x, level: tide.front, rush: tide.rush, night: world.night.value, flying });
     act.step?.(dt, time);
     room.step(dt, time);
     if (flight) {
@@ -245,6 +211,7 @@ const film = createFilm({
     }
   },
   draw(dt) {
+    if (film.isBlind) return;
     const t = isCalm ? 0 : film.time;
     camera.position.copy(view.eye).add({ x: Math.sin(t * 0.21) * 0.05, y: Math.sin(t * 0.27) * 0.035, z: 0 });
     camera.fov = view.fov;
@@ -265,9 +232,13 @@ const film = createFilm({
     act.draw?.(dt);
     if (act.shake && !isCalm) camera.position.add({ x: (Math.random() - 0.5) * act.shake, y: (Math.random() - 0.5) * act.shake, z: 0 });
     draw(dt, act.atScene);
+    layLabels(film);
   },
   resize(size) {
     fit(size);
+    // In a low window the spoken line takes a third of the height. The picture moves up out of its way.
+    if (isLow()) camera.setViewOffset(size.W, size.H, 0, size.H * 0.1, size.W, size.H);
+    else camera.clearViewOffset();
     look.screen.value.set(1 / (size.W * size.ratio), 1 / (size.H * size.ratio));
     if (!flight) jumpTo(view.name);
     if (!isLaid || isLaid !== (film.isTall ? "tall" : "wide")) layOut();
@@ -275,21 +246,8 @@ const film = createFilm({
 });
 
 function stepTide(dt) {
-  if (tide.byKey !== undefined) {
-    tide.keyIdle += dt;
-    if (tide.keyIdle > 2.5) tide.byKey = undefined;
-  }
-  let wish = tide.wish;
-  if (tide.isHeld && hand.kind === "sea") {
-    // The edge of the water comes to the hand.
-    wish = clamp(levelAt(hand.z + (hand.z - hand.atZ) * 0.35 + 0.6), -0.26, rules.most);
-    sea.push.value.set(hand.x, hand.z, (hand.dx ?? 0) * 90, (hand.dz ?? 0) * 90);
-    hand.dx = hand.dz = 0;
-  } else sea.push.value.set(0, 0, 0, 0);
-  if (tide.byKey !== undefined) wish = tide.byKey;
   const before = tide.now;
-  const isHeld = tide.isHeld || tide.byKey !== undefined;
-  tide.now = follow(tide.now, wish, dt, isHeld ? 5 : tide.pace ?? 1.5);
+  tide.now = follow(tide.now, tide.wish, dt, tide.pace ?? 1.5);
   // The water needs its time to come up and to run off.
   const last = tide.front;
   tide.front = follow(tide.front, tide.now, dt, tide.now > tide.front ? 1.7 : 1.5);
@@ -298,7 +256,7 @@ function stepTide(dt) {
   sea.soaked.value = Math.max(tide.front - 0.02, sea.soaked.value - dt * 0.004, 0);
   sea.front.value = tide.now > 0.04 ? edgeOf(tide.now) - 0.5 : -20;
   // Gone is what was under water long enough.
-  if (written.lines.length && !act.keeps) {
+  if (written.lines.length) {
     const low = Math.max(...written.lines.flat().map(([, z]) => z));
     written.under = edgeOf(tide.front) > low - 0.1 ? written.under + dt : 0;
     if (written.under > 1.1) {
@@ -306,7 +264,6 @@ function stepTide(dt) {
       written.lines = [];
       written.long = 0;
       written.under = 0;
-      written.times++;
     }
   }
 }
@@ -354,7 +311,7 @@ function stepCrab(dt, time) {
     const foe = hand.isDown ? hand : ghost.isOn ? stick : undefined;
     const edge = edgeOf(tide.front) + 0.5;
     act.wide ??= 3;
-    const it = act.name === "write" || act.name === "pull" ? taken() : undefined;
+    const it = taken();
     if (it && isUnder(it)) {
       crab.go = around();
       crab.haste = 3;
@@ -464,12 +421,26 @@ function layOut() {
 }
 
 const words = createWords(film, sound, SPOKEN);
-/** The lines the film writes by itself, in the language of the person. */
-const text = (key) => laid(words.of(key));
+const teller = createTeller(film, sound, words, times);
+/** How long a line is spoken, for what has to happen at one of its words. */
+const long = (key) => times[words.language][key];
+/** The first line that the film writes by itself, in the language of the person. */
 function laid(line) {
   const { x, z } = act.middle;
   const room = Math.abs(groundOf(0.5, 0.62).x - groundOf(film.isTall ? 0.95 : 0.80, 0.62).x) * 2;
   return lettering(line, x, z, Math.min(0.62, room / (widthOf(line) + 0.6)), { deep: film.isTall ? 1.3 : 1.45 });
+}
+/** Where the tower stands, and beside it, or on a phone in front of it, the place for a post. `deep`: how flat one sees the sand there. */
+const TOWER = () => (film.isTall ? [0, -1.4] : [-2.6, -0.5]);
+const POST = () => (film.isTall ? { x: 0, z: 3.2, wide: 6, high: 2.6, deep: 2.1 } : { x: 2.9, z: isLow() ? 0.5 : 0.9, wide: 5, high: 2.4, deep: 2.2 });
+/** The same writing at the place for a post. */
+function posted(lines) {
+  const to = POST();
+  const all = lines.flat();
+  const [left, right, top, low] = [Math.min(...all.map(([x]) => x)), Math.max(...all.map(([x]) => x)), Math.min(...all.map(([, z]) => z)), Math.max(...all.map(([, z]) => z))];
+  const tilt = to.deep / 1.45;
+  const size = Math.min(to.wide / Math.max(0.5, right - left), to.high / Math.max(0.5, (low - top) * tilt), 1.6);
+  return lines.map((line) => line.map(([x, z]) => [to.x + (x - (left + right) / 2) * size, to.z + (z - (top + low) / 2) * size * tilt]));
 }
 /** Like groundAt, but always as seen from the place where one writes. */
 function groundOf(u, v) {
@@ -485,5 +456,5 @@ function groundOf(u, v) {
   return at;
 }
 
-export { act, crab, film, flyTo, ghost, ghostWrite, groundOf, gulls, hand, jonas, laid, jumpTo, others, paper, pointAt, rays, rules, stick, text, tide, tower, ufo, words, written, grains, edgeOf, levelAt, HIGH, WIDE, keyTouch, keyTide, keyWrite };
+export { act, crab, film, flyTo, ghost, ghostWrite, gulls, hand, isLow, jonas, laid, jumpTo, long, others, paper, pointAt, POST, posted, rays, rules, stick, teller, tide, TOWER, tower, ufo, words, written, grains, HIGH, WIDE };
 

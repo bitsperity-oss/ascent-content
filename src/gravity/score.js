@@ -34,7 +34,7 @@ export function stepScore(dt) {
     count++;
   }
 }
-/** A light has been caught: the next step up, and something that weighs. */
+/** Somebody has come: the next step up, and something that weighs. */
 const STEPS = [62, 66, 69, 71, 74, 78, 81, 83, 86, 88, 90];
 export function caught(n) {
   const note = STEPS[Math.min(n, STEPS.length - 1)];
@@ -42,7 +42,6 @@ export function caught(n) {
   sound.note("glass", note + 12, { loud: 0.09, wet: 0.9 });
   sound.thump({ note: 33, loud: 0.26 + Math.min(0.3, n * 0.03), seconds: 0.7 });
 }
-export const thrown = (strong, pan) => sound.air({ from: 380, to: 1500 + strong * 260, seconds: 0.4, loud: 0.05 + strong * 0.012, pan });
 export function boom() {
   sound.thump({ note: 21, loud: 1, seconds: 4.2 });
   sound.thump({ note: 33, loud: 0.8, seconds: 2.2, late: 0.02 });

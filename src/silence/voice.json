@@ -1,0 +1,28 @@
+{
+ "en": {
+  "banned": 5.99,
+  "why": 3.6,
+  "idea": 12.03,
+  "stepOne": 3.81,
+  "stepTwo": 4.19,
+  "stepThree": 3.89,
+  "try": 2.71,
+  "one": 6.27,
+  "anybody": 6.93,
+  "take": 3.6,
+  "next": 3.76
+ },
+ "de": {
+  "banned": 3.81,
+  "why": 3.68,
+  "idea": 11.65,
+  "stepOne": 3.98,
+  "stepTwo": 3.22,
+  "stepThree": 3.75,
+  "try": 2.53,
+  "one": 5.05,
+  "anybody": 6.42,
+  "take": 2.72,
+  "next": 2.29
+ }
+}

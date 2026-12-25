@@ -1,4 +1,48 @@
-:root { --night: #04060d; --line: #fff3e0; --line-glow: 0 0 26px rgb(40 12 44 / .9), 0 0 60px rgb(40 12 44 / .75), 0 1px 8px rgb(30 8 34 / .8); }
+:root { --night: #04060d; --line: #fff3e0; --line-glow: 0 0 26px rgb(40 12 44 / .9), 0 0 60px rgb(40 12 44 / .75), 0 1px 8px rgb(30 8 34 / .8); --behind: rgb(30 11 38 / .8); }
 #paper { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #windows button { position: fixed; translate: -50% -50%; pointer-events: none; border-radius: 10px; }
-@media (max-height: 480px) { #together-line:not([data-at="high"], [data-at="middle"]) { bottom: 14px; font-size: 21px; } }
+#together-steps { padding: 8px 20px 8px 12px; background: rgb(30 11 38 / .62); border-radius: 26px; }
+#together-steps li { opacity: .72; }
+@media (max-height: 480px) {
+  #together-line.told { bottom: 14px; font-size: 21px; padding: 0 30px; }
+  #together-steps { top: 10px; }
+}
+
+/* What a thing in the picture is: a strip of paper that hangs over it. */
+.tag {
+  position: fixed;
+  z-index: 10;
+  left: 0;
+  top: 0;
+  width: max-content;
+  margin: 0;
+  pointer-events: none;
+}
+.tag span {
+  display: block;
+  padding: .22em .7em .3em;
+  color: #3c1b41;
+  background: linear-gradient(175deg, #fff6e4, #f8e2c2);
+  border-radius: 3px;
+  box-shadow: 0 2px 3px rgb(30 8 34 / .45), 0 8px 18px rgb(30 8 34 / .4);
+  font-size: clamp(16px, 1.45vw, 21px);
+  font-weight: 540;
+  line-height: 1.2;
+  white-space: nowrap;
+  rotate: var(--lean, -1.2deg);
+  opacity: 0;
+  scale: .7;
+  transform-origin: 50% 100%;
+  transition: opacity .3s, scale .45s cubic-bezier(.3, 1.6, .5, 1), background .3s, color .3s;
+}
+.tag.shown span { opacity: 1; scale: 1; }
+.tag.no span { color: #fff6e4; background: #b9332f; }
+.tag.good span { background: linear-gradient(175deg, #ffe2a0, #ffc861); }
+
+/* Here one may touch. */
+#here { position: fixed; z-index: 9; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; pointer-events: none; opacity: 0; transition: opacity .4s; }
+#here.shown { opacity: 1; }
+#here::before, #here::after { content: ""; position: absolute; inset: 0; border: 3px solid #fff3d2; border-radius: 50%; animation: here 1.6s infinite ease-out; }
+#here::after { animation-delay: .8s; }
+@keyframes here { from { scale: .45; opacity: 1; } to { scale: 1.5; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #here::before { animation: none; } #here::after { display: none; } .tag span { scale: 1; transition: opacity .4s; } }

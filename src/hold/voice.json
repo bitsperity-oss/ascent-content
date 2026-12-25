@@ -1,0 +1,28 @@
+{
+ "en": {
+  "drawer": 7.81,
+  "same": 5.45,
+  "idea": 2.63,
+  "stepOne": 6.26,
+  "stepTwo": 5.61,
+  "stepThree": 6.02,
+  "goal": 9.67,
+  "cost": 8.4,
+  "build": 4.95,
+  "take": 7.35,
+  "next": 5.59
+ },
+ "de": {
+  "drawer": 6.64,
+  "same": 4.78,
+  "idea": 2.53,
+  "stepOne": 5.77,
+  "stepTwo": 5.75,
+  "stepThree": 5.14,
+  "goal": 9.59,
+  "cost": 6.58,
+  "build": 5.43,
+  "take": 7.02,
+  "next": 5.04
+ }
+}

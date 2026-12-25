@@ -78,6 +78,7 @@ const STILL = `
   colour = tintA * paint.r + tintB * paint.g + tintC * paint.b; deep.x = paint.a;
   p.xz = spun(spot.w) * p.xz * ring.xy; n.xz = spun(spot.w) * n.xz; p.y *= ring.z;
   p.xz += spot.xy;
+#ifndef SHADOW
   float around = told(10., spot.z).x, sum = 0., close = 0.;
   for (int i = 0; i < 10; i++) {
     float k = float(i), isIn = step(5.5, k);
@@ -87,9 +88,12 @@ const STILL = `
     sum += g * g / (1.4 + f * .8); close = max(close, g * smoothstep(9., .5, f));
   }
   own = vec3(close, 0., sum * 1.1);
+#endif
 `;
 // The same, but on the rim of its square: ring.w says where.
 const AROUND = STILL.replace("p.xz += spot.xy;", "p.xz += spot.xy + vec2(cos(ring.w), sin(ring.w)) * 6.28;");
+/** From far away it is enough to know how glad the whole square is. */
+const distant = (body) => body.replace(/#ifndef SHADOW[^]*#endif/, "float all = told(11., spot.z).x; own = vec3(min(1., all * 1.25), 0., all * all * .8);");
 export const uniforms = { state: { value: texture }, facing: { value: 0 }, close_: { value: new THREE.Vector2(-9, -9) } };
 
 /** What stands on every square is only handed to the card for the squares that can be seen or throw a shadow into the picture. */
@@ -102,8 +106,8 @@ function make(base, count, body, fill, { ground, own = {}, per, far } = {}) {
     const one = fill(i), tints = [one.a, one.b, one.c].flatMap((v) => (v ? [v.r, v.g, v.b] : [1, 1, 1]));
     full.set([...one.spot, ...one.ring, ...tints], i * STRIDE);
   }
-  const skin = paint(own, { crowd: { head: HEAD, body: body.replaceAll("spotAt", "spot.xy"), uniforms }, ground });
-  const parts = [base, far].filter(Boolean).map((shape) => {
+  const skinOf = (body) => paint(own, { crowd: { head: HEAD, body: body.replaceAll("spotAt", "spot.xy"), uniforms }, ground });
+  const parts = [[base, skinOf(body)], far && [far, skinOf(distant(body))]].filter(Boolean).map(([shape, skin]) => {
     const geometry = new THREE.InstancedBufferGeometry(), data = new THREE.InstancedInterleavedBuffer(full.slice(), STRIDE);
     data.setUsage(THREE.DynamicDrawUsage);
     geometry.index = shape.index;
@@ -119,29 +123,6 @@ function make(base, count, body, fill, { ground, own = {}, per, far } = {}) {
   if (per) herds.push({ full, per, parts });
   return parts[0].mesh;
 }
-/** The same thing with fewer corners: all that lie in one cell of a grid become one. */
-function thin(shape, cell) {
-  const { position, normal, paint, more } = shape.attributes, cells = new Map(), to = [], sums = [];
-  for (let i = 0; i < position.count; i++) {
-    const p = [position.getX(i), position.getY(i), position.getZ(i)], key = p.map((v) => Math.round(v / cell)).join();
-    if (!cells.has(key)) (cells.set(key, sums.length), sums.push({ n: 0, p: [0, 0, 0], v: [0, 0, 0], c: [0, 0, 0, 0], m: [more.getX(i), 0, 0, 0] }));
-    const sum = sums[(to[i] = cells.get(key))];
-    sum.n++;
-    p.forEach((v, m) => (sum.p[m] += v));
-    [normal.getX(i), normal.getY(i), normal.getZ(i)].forEach((v, m) => (sum.v[m] += v));
-    [paint.getX(i), paint.getY(i), paint.getZ(i), paint.getW(i)].forEach((v, m) => (sum.c[m] += v));
-  }
-  const index = [];
-  for (let i = 0; i < shape.index.count; i += 3) {
-    const [a, b, c] = [0, 1, 2].map((k) => to[shape.index.getX(i + k)]);
-    if (a !== b && b !== c && c !== a) index.push(a, b, c);
-  }
-  const out = new THREE.BufferGeometry();
-  for (const [name, wide, of] of [["position", 3, (s) => s.p.map((v) => v / s.n)], ["normal", 3, (s) => new THREE.Vector3(...s.v).normalize().toArray()], ["paint", 4, (s) => s.c.map((v) => v / s.n)], ["more", 4, (s) => s.m]]) out.setAttribute(name, new THREE.Float32BufferAttribute(sums.flatMap(of), wide));
-  out.setIndex(index);
-  return out;
-}
-
 /** Turns a list of simple bodies into one with our attributes. weights says which of the three colours a part wears, mat what it is made of. */
 function join(parts) {
   const position = [], normal = [], paint = [], more = [], index = [];
@@ -186,10 +167,10 @@ export function buildCrowd(toys) {
     const { shoulder = 1.02, neck, chest = 0.89 } = LOOKS[body], small = body === "ida" ? 0.98 : 1;
     const place = (at, size) => (n) => ({ spot: [0, 0, 0, ((k * 7) % 5) * 0.12 - 0.24], ring: [k >= 6 ? 1.95 : 4.05, k >= 6 ? (k - 6) * 1.5708 : k * 1.0472 + 0.5, k >= 6 ? -1 : 1, k], a: { r: at[0], g: at[1], b: at[2] }, b: { r: size, g: n, b: 0 } });
     return [
-      make(toys[`${body}.body`], 2, CARVED, place([0, 0, 0], small), { own: { chest, chestSize: 0.1, glad: 0.9, seed: k } }),
-      make(toys[`${head}.head`], 2, CARVED, place([0, neck, 0], 1), { own: { face: 1, smile: 0.95, seed: k + 20 } }),
-      make(toys[`${body}.arms`], 2, CARVED, place([0, shoulder, 0], 1), { own: { seed: k + 40 } }),
-      make(toys[THINGS[k]], 2, CARVED, place([0, shoulder - 0.34, 0.54], 1), { own: { seed: k + 60 } }),
+      make(toys[`${body}.body`].userData.far, 2, CARVED, place([0, 0, 0], small), { own: { chest, chestSize: 0.1, glad: 0.9, seed: k } }),
+      make(toys[`${head}.head`].userData.far, 2, CARVED, place([0, neck, 0], 1), { own: { face: 1, smile: 0.95, seed: k + 20 } }),
+      make(toys[`${body}.arms`].userData.far, 2, CARVED, place([0, shoulder, 0], 1), { own: { seed: k + 40 } }),
+      make(toys[THINGS[k]].userData.far, 2, CARVED, place([0, shoulder - 0.34, 0.54], 1), { own: { seed: k + 60 } }),
     ];
   });
   for (const mesh of carved) mesh.visible = false;
@@ -215,16 +196,16 @@ export function buildCrowd(toys) {
   make(house, COUNT * HOUSES, AROUND, (i) => {
     const m = Math.floor(i / HOUSES), k = i % HOUSES, a = spots[m].turn + k * 0.42 + (k > 2 ? 0.5 : 0);
     return { spot: [spots[m].x, spots[m].z, m, -a - Math.PI / 2], ring: [0.8 + ((i * 13) % 7) * 0.05, 0.85, 0.75 + ((i * 11) % 9) * 0.07, a], a: color(WALLS[(i * 7) % WALLS.length]), b: color(ROOFS[(i * 5 + m) % ROOFS.length]), c: color(COATS[(i * 3) % COATS.length]) };
-  }, { per: HOUSES });
+  }, { per: HOUSES, far: house });
   const tree = join([[lathe([[0.1, 0], [0.09, 0.6]], 6), C], [lathe([[0, 0.5], [0.6, 0.6], [0.3, 1.2], [0.42, 1.25], [0.02, 2.1]], 9), A]]);
   make(tree, COUNT * 3, AROUND, (i) => {
     const m = Math.floor(i / 3), a = spots[m].turn + [2.05, 3.6, 4.5][i % 3] + 0.6;
     return { spot: [spots[m].x, spots[m].z, m, i], ring: [1, 1, 0.8 + (i % 4) * 0.13, a], a: color(["#4f8a3f", "#7d9a3a", "#5f9a47"][i % 3]), c: color("#8a5230") };
-  }, { per: 3 });
+  }, { per: 3, far: tree });
   // In the middle of each square lies what it has found.
   const heaps = KEEPS.map((name) => {
     const skin = paint({ glad: 1, lift: name === "silver" ? 0.5 : 0 }, { defines: { LIVELY: "" } });
-    return [toys[name], thin(toys[name], 0.05)].map((shape) => {
+    return [toys[name], toys[name].userData.far].map((shape) => {
       const mesh = new THREE.InstancedMesh(shape, skin, COUNT * 3);
       mesh.frustumCulled = false;
       mesh.count = 0;
@@ -276,6 +257,7 @@ export function buildCrowd(toys) {
         const at = m * WIDE * 4;
         market.people.forEach((one, i) => ((state[at + i * 4] = one.glad), (state[at + i * 4 + 1] = one.hop)));
         state[at + 40] = turns[m].at;
+        state[at + 44] = market.people.reduce((sum, one) => sum + one.glad, 0) / 10;
         shown[m] += ((crowd.found[m] >= 0 ? 1 : 0) - shown[m]) * Math.min(1, dt * 3);
       });
       texture.needsUpdate = true;

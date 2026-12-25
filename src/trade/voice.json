@@ -1,0 +1,28 @@
+{
+ "en": {
+  "shoes": 8.11,
+  "swap": 5.43,
+  "richer": 4.09,
+  "why": 8.44,
+  "stepOne": 2.33,
+  "stepTwo": 5.68,
+  "stepThree": 7.5,
+  "money": 6.13,
+  "good": 5.67,
+  "take": 6.01,
+  "next": 2.87
+ },
+ "de": {
+  "shoes": 5.87,
+  "swap": 3.97,
+  "richer": 3.99,
+  "why": 7.48,
+  "stepOne": 2.15,
+  "stepTwo": 3.91,
+  "stepThree": 6.38,
+  "money": 4.37,
+  "good": 4.88,
+  "take": 5.48,
+  "next": 2.45
+ }
+}

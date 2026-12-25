@@ -1,4 +1,6 @@
-export default async function ({ page, work, snap, size, drag }) {
+/** Plays the film as somebody who reaches in, writes an answer and lights the dark place. MOMENT=idle: as somebody who only watches. */
+export default async function ({ page, work, snap, size }) {
+  const isIdle = process.env.MOMENT === "idle";
   await work.waitForFunction(() => globalThis.film, undefined, { timeout: 60000 });
   page.setDefaultTimeout(60000);
   const run = async (seconds, what) => {
@@ -6,100 +8,61 @@ export default async function ({ page, work, snap, size, drag }) {
     await page.waitForTimeout(120);
     if (what) await snap(what);
   };
-  const must = async (what, test, ...given) => {
-    if (!(await work.evaluate(test, ...given))) throw new Error(`${size}: ${what}`);
-  };
-  const place = (i) => work.evaluate((i) => film.onScreen(film.keys[i].x, film.keys[i].y, 0), i);
-  const isTouch = size.startsWith("phone");
-  const press = (at) => (isTouch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
-
-  // Whoever turns the phone gets another page, on which everything has happened that happened.
-  const turned = async (what, ...tests) => {
-    const { width, height } = page.viewportSize();
-    for (const [w, h, name] of [[height, width, what], [width, height]]) {
-      await page.setViewportSize({ width: w, height: h });
-      await page.waitForTimeout(400);
-      await run(0.4, name);
-      await must(`${what}: something was lost when it was turned`, ...tests);
+  const until = async (what, test, most = 40) => {
+    for (let t = 0; t < most; t += 0.5) {
+      if (await work.evaluate(test)) return;
+      await run(0.5);
     }
+    throw new Error(`${size}: this never came: ${what}. Act: ${await work.evaluate(() => film.state.act)}, line: ${await work.evaluate(() => document.getElementById("together-line").textContent)}`);
   };
+  const { width, height } = page.viewportSize();
+  const press = (x, y) => (size.startsWith("phone") ? page.touchscreen.tap(x * width, y * height) : page.mouse.click(x * width, y * height));
+  const line = (key) => `document.getElementById("together-line").classList.contains("shown") && document.getElementById("together-line").textContent === film.words.of("${key}")`;
 
-  // The page, and a hand that pulls a word open
-  await run(4.6);
-  await must("the page is not ready", () => film.state.isReady);
-  await snap("01-page");
-  const sea = await place(0);
-  await drag(sea, { x: sea.x - 60, y: sea.y + 130 }, async () => {
-    await must("the paper does not give way under a hand", () => film.tears[0].goal > 0);
-    await run(0.5, "02-crack");
-  });
-  await run(2.6, "03-torn");
-  await must("the sea did not come", () => film.tears[0].open > 0.95);
-  await run(5, "04-sea");
-  await turned("04-turned", () => film.tears[0].open > 0.95 && film.tears[1].open === 0 && film.state.torn === 1);
-  // Every other word
-  const keyboard = async () => {
-    await work.focus("#hands button:nth-child(2)");
-    await page.keyboard.press("Enter");
-  };
-  await run(6);
-  if (isTouch) await press(await place(1));
-  else await keyboard();
-  await run(4, "05-heart");
-  await must("the heart did not come", () => film.tears[1].open > 0.95);
-  await run(6);
-  await run(4);
-  await must("nobody showed the next word", () => film.tears[2].open > 0);
-  await run(2.6, "06-starlings");
-  await must("no bird took a letter", () => film.worlds[2].taken > 0);
-  await run(13);
-  await run(4, "07-gravity");
-  await must("no letter fell to the planet", () => film.worlds[3].fallen > 0);
-  await run(13);
-  await run(4, "08-star");
-  await must("the star did not come", () => film.tears[4].open > 0.9);
-  await run(10);
-  await run(6, "09-seed");
-  await must("the seed did not grow", () => film.worlds[5].grown.value > 1);
-  // The question. It waits only for a while, so nobody may come late.
-  let isOvergrown = false;
-  for (let i = 0; i < 45 && !(await work.evaluate(() => film.state.isAsked)); i++) {
-    await run(1);
-    if (isOvergrown || !(await work.evaluate(() => film.state.act === "page" && film.worlds[5].grown.value > film.worlds[5].long * 0.75))) continue;
-    isOvergrown = true;
-    await snap("10-overgrown");
+  await until("the page", () => film.state.isReady);
+  await run(1.5, "01-page");
+  await until("a second line", line("forget"));
+  await run(1.5, "02-forget");
+  await until("the starlings", () => film.tears[2].open > 0.95);
+  await run(3, "03-starlings");
+  await until("the invitation", line("reach"));
+  if (!isIdle) {
+    await page.mouse.move(width * 0.7, height * 0.35);
+    await press(0.7, 0.35);
   }
-  await must("nothing was asked", () => film.state.isAsked);
-  if (isTouch) await press({ x: page.viewportSize().width / 2, y: page.viewportSize().height * 0.55 });
-  await page.keyboard.type("How to whistle with two fingers", { delay: 5 });
-  await must("the page does not listen", () => document.querySelector("#answer").value.length > 20);
-  await snap("11-answer");
-  await page.keyboard.press("Enter");
-  await run(6.5, "12-lines");
-  await run(6);
-  await run(5, "13-rise");
-  await must("the page did not stand up", () => film.mountain.rise.value > 0.3);
-  await run(4, "14-mountain");
-  await run(5, "15-glass");
-  for (let i = 0; i < 12 && (await work.evaluate(() => film.state.act)) !== "climb"; i++) await run(1);
-  await run(4.5, "16-light");
-  await press({ x: page.viewportSize().width / 2, y: page.viewportSize().height * 0.4 });
-  await must("a hand does not lead up", () => film.state.goal >= 2);
-  await run(4, "17-higher");
-  await turned("17-turned", () => film.state.act === "climb" && film.state.answer.length > 20 && film.trip.climb > 1.2);
-  await work.evaluate(() => (film.state.goal = 6));
-  await run(9);
-  for (let i = 0; i < 12 && (await work.evaluate(() => film.state.act)) !== "sky"; i++) await run(1);
-  await run(4, "18-sky");
-  for (let i = 0; i < 20 && (await work.evaluate(() => film.state.act)) !== "dark"; i++) await run(1);
-  await run(2, "19-dark");
-  await press(await work.evaluate(() => film.onScreen(0, 0, 113)));
-  await run(3.4);
-  await must("the light over the summit does not answer", () => film.mountain.star.value > 0.9);
-  await run(2.5, "20-yours");
-  await run(4.5, "21-ascent");
-  await run(9);
-  await run(9);
-  await must("the film does not end", () => film.words.isOver);
-  await snap("22-end");
+  await run(2.5, "04-reach");
+  await until("the others", () => film.tears[4].open > 0.6);
+  await run(0.5, "05-others");
+  await until("the seed", () => film.tears[5].open > 0.9);
+  await run(4, "06-all-open");
+  await until("the question", () => film.state.isAsked);
+  await run(1, "07-question");
+  if (!isIdle) {
+    await press(0.5, 0.55);
+    await page.keyboard.type("How to whistle with two fingers", { delay: 5 });
+    if (!(await work.evaluate(() => document.querySelector("#answer").value.length > 20))) throw new Error("The page does not listen");
+    await run(0.5, "08-answer");
+    await page.keyboard.press("Enter");
+  }
+  await until("the lines", line("line"));
+  await run(2.5, "09-lines");
+  await until("the mountain", () => film.mountain.rise.value > 0.6);
+  await run(1, "10-rise");
+  await until("the lights", () => film.state.act === "climb");
+  await run(3.5, "11-ascent");
+  for (const [i, name] of ["12-one", "13-two", "14-three"].entries()) {
+    await until(name, `document.querySelector("#together-steps [aria-current]") === document.querySelectorAll("#together-steps li")[${i}] && film.trip.climb > ${i + 1.6}`);
+    await run(1.5, name);
+  }
+  await until("the top", () => film.trip.climb > 5.7);
+  await run(0.5, "15-top");
+  await until("the dark place", () => film.state.act === "dark");
+  await run(3, "16-dark");
+  if (!isIdle) await press(0.5, await work.evaluate(() => film.onScreen(0, 0, 8.1 * 40).y / film.H).catch(() => 0.45));
+  await until("the light", line("yours"));
+  await run(1.5, "17-yours");
+  await until("the sentence to take home", line("take"));
+  await run(1.5, "18-take-home");
+  await until("the end", () => film.state.isOver || film.words.isOver, 40);
+  await run(0.5, "19-end");
 }

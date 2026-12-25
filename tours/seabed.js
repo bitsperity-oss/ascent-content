@@ -1,158 +1,107 @@
-/** Plays every act with a real hand and fails when the village, the sea or the world did not do what it says. TOUR=lie plays one act only. */
-import { readFileSync } from "node:fs";
-
+/**
+ * Plays the film twice over: a person who tells the first villager, and with MOMENT=idle one who only watches.
+ * It throws when a touch did nothing, when a book says what it should not, or when a line of the narrator never came.
+ * MOMENT=keys tells the first villager with the keyboard.
+ * ONLY=lie,world takes the pictures of these acts only and begins at the first of them (needs --spot <act>).
+ */
 export default async function ({ page, work, snap, size }) {
-  await work.waitForFunction(() => globalThis.film?.state);
-  if (process.env.LAB) {
-    for (const [name, code] of Object.entries(JSON.parse(readFileSync(process.env.LAB, "utf8")))) {
-      const said = await work.evaluate(`(async()=>{const F=globalThis.film;${code}})()`);
-      if (said !== undefined) console.log(name, JSON.stringify(said));
-      if (!name.startsWith("_")) await snap(name);
-    }
-    return;
+  const isIdle = process.env.MOMENT === "idle";
+  await work.waitForFunction(() => globalThis.film?.state, null, { timeout: 30000 });
+  const ask = (code) => work.evaluate(code);
+  const only = process.env.ONLY?.split(",");
+  const isOn = (act) => !only || only.includes(act);
+  const run = async (seconds, what) => {
+    await work.evaluate((seconds) => film.run(seconds), seconds);
+    await page.waitForTimeout(460);
+    if (what) await work.waitForFunction(() => film.labels.every(({ isGone, box }) => isGone || getComputedStyle(box).opacity > 0.95), null, { polling: 60, timeout: 15000 });
+    if (what) await snap(what);
+  };
+  const when = async (test, most = 60) => {
+    if (!(await ask(`film.to(() => ${test}, ${most})`))) throw new Error(`This never came: ${test}. ${await ask("JSON.stringify({ ...film.state, step: 0, marks: 0, idaIs: 0 })")}, line: ${await ask("document.querySelector('#together-line').textContent")}`);
+    await page.waitForTimeout(200);
+  };
+  const act = (name) => `film.state.act === '${name}'`;
+  const says = (key) => `film.labels.some((one) => one.key === '${key}' && !one.isGone)`;
+  // Only film.run moves the film from here on: a picture takes longer than many a label stays
+  await ask("{ const real = requestAnimationFrame, now = performance.now(); globalThis.requestAnimationFrame = (fn) => real(() => fn(now)); }");
+  await ask(`film.sharpen(${size === "desktop" ? 1.2 : 1.5})`);
+  if (isOn("bank")) {
+    await when(says("bank"));
+    await run(1.2, "01-account");
+    await when(says("empty"));
+    await run(0.1, "02-empty");
+    await when("film.bank.state.open === 1");
+    await run(1.2, "03-one-line");
+    await when("film.bank.state.written > 0.5");
+    await run(0.2, "04-the-pen");
+    await when("film.bank.state.open < 0.01 && film.state.act === 'trust'");
+    await run(0.1, "05-closed");
   }
-  const run = (seconds) => work.evaluate((seconds) => film.run(seconds), seconds);
-  const go = (name) => work.evaluate((name) => film.go(name), name);
-  const now = () => work.evaluate(() => ({ ...film.state, step: undefined }));
-  const fail = async (what) => {
-    throw new Error(`${what}: ${JSON.stringify(await now())}`);
-  };
-  const until = async (test, seconds, what) => {
-    for (let t = 0; t < seconds; t += 0.5) {
-      const state = await now();
-      if (test(state)) return state;
-      await run(0.5);
+  if (isOn("stone")) {
+    await when(says("worth"));
+    await run(1.5, "06-worth");
+    await when(act("storm"));
+    await run(0.95, "07-storm");
+    await when(act("sink"));
+    await run(1.3, "08-sinking");
+    await when(act("split"));
+    await run(2.2, "09-still-counts");
+    if (size === "sharp") {
+      // The picture for the preview: without any words
+      await ask("for (const one of document.body.querySelectorAll(':scope > :not(#sea)')) one.style.visibility = 'hidden'");
+      return run(0.4, "preview");
     }
-    return fail(`${what} did not happen`);
-  };
-  const tap = async (at) => {
-    at ??= await work.evaluate(() => film.at());
-    if (!at) return fail("There is nothing to touch");
-    if (size.startsWith("phone")) await page.touchscreen.tap(at.x, at.y);
-    else await page.mouse.click(at.x, at.y);
-  };
-  const share = () => work.evaluate(() => film.shore.memory.share(film.shore.truth.owner));
-
-  if (size === "sharp") {
-    // Pictures to cut the preview from: nothing but the sea
-    await work.evaluate(() => {
-      document.head.append(Object.assign(document.createElement("style"), { textContent: "#together-line, #together-sound, #hint { visibility: hidden !important }" }));
-      film.sharpen(2);
-    });
-    await go("sink");
-    await run(9.3);
-    for (let i = 1; i <= 4; i++) {
-      // The stone shows its face
-      await work.evaluate((i) => Object.assign(film.spin, { a: -0.75 - i * 0.08, b: 0.3 - i * 0.05, c: i, wa: 0, wb: 0, wc: 0 }), i);
-      await run(0.35);
-      await snap(`preview-${i}`);
-    }
-    return;
   }
-
-  const acts = {
-    async hook() {
-      await run(7);
-      await tap();
-      await run(0.2);
-      const isHit = await work.evaluate(() => film.reef.stone.material.uniforms.tell.value > 0.3);
-      if (!isHit) await fail("The stone did not answer");
-      await run(3);
-      await snap("1-lagoon");
-    },
-    async quarry() {
-      await go("quarry");
-      await run(1.6);
-      for (let i = 0; i < 7; i++) {
-        await tap();
-        await run(0.25);
-      }
-      const { blows } = await now();
-      if (blows !== 7) await fail("Seven blows were not enough");
-      await run(1.9);
-      await snap("2-stone");
-    },
-    async sail() {
-      await go("sail");
-      await run(4);
-      await snap("3-sail");
-      await until(({ act }) => act === "rope", 14, "The storm");
-      await run(1.5);
-      await snap("4-storm");
-      for (let i = 0; i < 3; i++) {
-        await tap();
-        await run(0.6);
-      }
-      const { strands } = await now();
-      if (strands !== 3) await fail("The rope did not part");
-    },
-    async sink() {
-      await go("sink");
-      await run(5);
-      await snap("5-sinking");
-      await until(({ hasLanded }) => hasLanded, 36, "The landing");
-      await run(1.4);
-      await snap("6-landed");
-    },
-    async tell() {
-      await go("tell");
-      await run(1.7);
-      await tap();
-      await run(0.8);
-      if ((await share()) <= 0) await fail("Nobody heard it");
-      await run(6);
-      if ((await share()) < 1) await fail("Not everybody heard it");
-      await snap("7-told");
-    },
-    async pay() {
-      await go("pay");
-      await run(1);
-      const before = await work.evaluate(() => film.shore.truth.owner);
-      await tap();
-      await run(1.5);
-      const { given } = await now();
-      if (!given || before === (await work.evaluate(() => film.shore.truth.owner))) await fail("The stone did not change hands");
-      await snap("8-paid");
-      await run(4);
-      if ((await share()) < 1) await fail("The village does not agree who has it");
-    },
-    async lie() {
-      await go("lie");
-      await run(1);
-      await tap();
-      await run(0.4);
-      if (!(await now()).lies) await fail("Nobody heard the lie");
-      await snap("9-lie");
-      await until(({ isHealed }) => isHealed, 75, "The truth");
-      const { lies, peak } = await now();
-      if (!lies || peak >= 0.5) await fail("Among many the lie got too far");
-    },
-    async ships() {
-      await go("ships");
-      await run(7);
-      await tap();
-      await run(1);
-      if (!(await now()).knocks) await fail("The later stone did not sound");
-      await snap("10-ships");
-    },
-    async world() {
-      await go("world");
-      await run(4);
-      await snap("11-word");
-      await run(14);
-      const { reached, steps } = await now();
-      const all = await work.evaluate(() => film.NODES);
-      if (reached !== all) await fail(`The word reached ${reached} of ${all}`);
-      console.log(`The word reached ${reached} in ${steps} steps`);
-      await snap("12-world");
-    },
-    async end() {
-      await go("end");
-      await until(({ isOver }) => isOver, 16, "The end");
-      await run(5);
-      await snap("13-end");
-    },
-  };
-  const only = process.env.TOUR;
-  for (const name of only ? only.split(",") : Object.keys(acts)) await acts[name]();
+  if (isOn("books")) {
+    await when(says("idaIs"));
+    await run(1.2, "10-who-owns-it");
+    await when(says("ownBook"));
+    await run(2, "11-books");
+  }
+  if (isOn("news")) {
+    await when("film.touch");
+    await run(0.9, "12-somebody-pays");
+    if (process.env.MOMENT === "keys") {
+      await ask("document.activeElement.blur()");
+      for (let i = 0; i < 6 && (await ask("document.activeElement.id")) !== "first"; i++) await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+    } else if (!isIdle) {
+      const { x, y } = await ask("film.touch()");
+      await (size.startsWith("phone") ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    }
+    await when("film.state.isTold", 8);
+    if (!isIdle && !(await ask("film.state.byHand"))) throw new Error("The first villager did not hear the touch");
+    await when(says("check"));
+    await run(0.05, "13-everybody-checks");
+    await when("film.state.agreed === 1", 14);
+    await when(says("allHave"));
+    await run(0.1, "14-all-agree");
+  }
+  if (isOn("lie")) {
+    await when(says("liar"));
+    await run(0.9, "15-a-lie");
+    await when(says("ownSays"));
+    await run(0.6, "16-own-books");
+    await when("film.state.isRefused", 14);
+    await run(0.3, "17-refused");
+  }
+  if (isOn("world")) {
+    await when(says("oneBook"));
+    await run(1.2, "18-one-book");
+    await when(says("copies"));
+    await run(1.2, "19-copies");
+    await when("film.state.reached === film.NODES", 20);
+    await run(1.6, "20-they-agree");
+    await when(act("take"));
+    await run(2.4, "21-take-home");
+  }
+  if (isOn("old")) {
+    await when("film.state.act === 'old' && film.bank.state.written > 0.45", 30);
+    await run(0.1, "22-old-page");
+    await when("film.state.isForged");
+    await run(1.6, "23-in-secret");
+    await when("film.words.isOver", 40);
+    await run(0.3, "24-end");
+    console.log(`The film takes ${Math.round(await ask("film.time"))} seconds`);
+  }
 }

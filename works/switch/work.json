@@ -1,20 +1,41 @@
 {
   "name": "switch",
-  "title": { "en": "One Switch", "de": "Ein Schalter" },
+  "title": {
+    "en": "One Switch",
+    "de": "Ein Schalter"
+  },
   "summary": {
-    "en": "Evening in the valley. Every window hangs on one big lamp, and right in front of you hangs a cord. Pull it.",
-    "de": "Abend im Tal. Jedes Fenster hängt an einer großen Lampe, und direkt vor dir hängt eine Schnur. Zieh daran."
+    "en": "What is bitsperity? One wrong command once cut off almost three billion people. This film shows what helps against that, in two minutes.",
+    "de": "Was ist bitsperity? Ein falscher Befehl hat einmal fast drei Milliarden Menschen abgeschnitten. Der Film zeigt in zwei Minuten, was dagegen hilft."
   },
   "description": {
-    "en": "Two villages by the sea, thousands of warm windows, somebody sings. All of it hangs on a single lamp on a tall mast, and its cord ends in your hand.\n\nA short film about what one hand can do, and what many hands can do. You can pull, touch and pass things on, or lean back and watch. Best in the dark, with sound.",
-    "de": "Zwei Dörfer am Meer, tausende warme Fenster, jemand singt. Alles hängt an einer einzigen Lampe hoch oben am Mast, und ihre Schnur endet in deiner Hand.\n\nEin kurzer Film darüber, was eine Hand vermag und was viele vermögen. Du kannst ziehen, antippen und weitergeben, oder dich zurücklehnen und zuschauen. Am schönsten im Dunkeln, mit Ton."
+    "en": "In October 2021, Facebook, Instagram and WhatsApp were gone for more than five hours, all at once. Why can one mistake in one company do that? And does it have to be like this?\n\nA valley at night shows it: first everybody hangs on one big lamp, then everybody has a lamp of their own. You see which three things should never depend on somebody else, and what bitsperity makes for them.\n\nYou need to know nothing beforehand. A narrator tells it, you can pass a light on yourself, or simply watch. The first film of the series Pass It On.",
+    "de": "Im Oktober 2021 waren Facebook, Instagram und WhatsApp mehr als fünf Stunden lang weg, alle auf einmal. Warum reicht dafür ein Fehler in einer einzigen Firma? Und muss das so sein?\n\nEin Tal bei Nacht zeigt es: Erst hängen alle an einer großen Lampe, dann hat jeder seine eigene. Du siehst, welche drei Dinge nie von jemand anderem abhängen sollten und was bitsperity dafür baut.\n\nVorwissen brauchst du keins. Eine Stimme erzählt, du kannst selbst ein Licht weitergeben oder einfach zuschauen. Der erste Film der Serie Gib es weiter."
   },
   "kind": "story",
-  "place": ["Society", "bitsperity"],
-  "tags": ["bitsperity", "light", "night", "stars", "village", "decentralization", "people", "lantern"],
-  "languages": ["en", "de"],
+  "place": [
+    "Society",
+    "bitsperity"
+  ],
+  "tags": [
+    "bitsperity",
+    "light",
+    "night",
+    "stars",
+    "village",
+    "decentralization",
+    "people",
+    "lantern"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
-  "minutes": 4,
-  "devices": ["phone", "desktop"],
+  "minutes": 2,
+  "devices": [
+    "phone",
+    "desktop"
+  ],
   "license": "MIT AND CC-BY-SA-4.0"
 }

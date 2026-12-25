@@ -1,570 +1,607 @@
-import { schnorr, secp256k1 } from "@noble/curves/secp256k1.js";
-import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex, concatBytes } from "@noble/hashes/utils.js";
+// Take a Number: an account that is locked turns into sand, and out of the sand comes one that nobody can lock.
 import * as THREE from "three";
-import { clamp, createFilm, follow, isCalm, mix, outCubic, smooth, smoother } from "../../shared/together/film.js";
+import { clamp, createFilm, follow, isCalm, mix, outBack, outCubic, smooth, smoother } from "../../shared/together/film.js";
 import { opening, skip } from "../../shared/together/star.js";
+import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
 import * as body from "./body.js";
+import * as profile from "./card.js";
 import { sands } from "./crystals.js";
-import { HOW_MANY, WIDE, number, place } from "./digits.js";
+import { number, place as placeNumber } from "./digits.js";
 import { ground } from "./ground.js";
+import { drawKey } from "./key.js";
+import { fill, label, lay, quiet, refill } from "./labels.js";
 import { music, sound } from "./music.js";
-import { photograph, sow } from "./space.js";
-import { fit, renderer, world } from "./stage.js";
+import { POUR, place as placeName, publicName, write } from "./publicname.js";
+import { sow } from "./space.js";
+import { fit, look, renderer, world } from "./stage.js";
+import times from "./voice.json";
 import { spoken } from "./words.js";
-import { COUNT, GRAIN, draw, eye, heap, now, sand, stirred, toHeap, toScreen } from "./worlds.js";
+import { COUNT, draw, eye, heap, inPicture, now, poise, sand, stirred, toHeap, toScreen } from "./worlds.js";
 
-const button = document.querySelector("#hand");
-const film = createFilm({ step, draw: (dt) => isReady && draw(dt, film), resize: fit });
+const { card } = profile;
+const film = createFilm({ step, draw: (dt) => isReady && !film.isBlind && draw(dt, film), resize: (size) => (fit(size), isReady && poise(), card.plane.visible && !card.isFalling && layCard()) });
 let isReady = false;
-let act = "open";
-const names = { stir: "handStir", seek: "handSeek", fall: "handPull", number: "handPull" };
-let named = {};
-const label = () => button.setAttribute("aria-label", named[names[act] ?? "handRest"] ?? "");
-const words = createWords(film, sound, spoken, (_, lines) => ((named = lines), label()));
-const enter = (next) => {
-  act = next;
-  label();
-};
+const OPEN = now.open; // how wide the lens is open in front of the heap
+let act = "account";
+const button = document.querySelector("#pick");
+const words = createWords(film, sound, spoken, (_, lines) => {
+  button.setAttribute("aria-label", lines.pick);
+  if (!card.isFalling) profile.paint(lines.card);
+  queueMicrotask(refill);
+});
+const teller = createTeller(film, sound, words, times);
+const { tell } = teller;
+const STEPS = ["s1", "s2", "s3"];
+const isLow = () => film.H < 500 && !film.isTall;
 
-// ---- the heap as it lies there, and the last grains, which are still in the star
-const LATE = 620;
+// ---------------------------------------------------------------- the heap
+
 const settled = new Int16Array(await (await fetch("heap.bin")).arrayBuffer());
 for (let i = 0; i < COUNT; i++) heap.lay(i, settled[i * 3] / 512, settled[i * 3 + 1] / 512, settled[i * 3 + 2] / 512);
 heap.step(1 / 60);
 heap.openUp([...Array(COUNT).keys()]);
-function show(list = heap.changed) {
-  for (const i of list) {
-    const hidden = heap.isIn[i] ? 0 : -9999;
+/** Lays the grains where the heap has them. */
+function show() {
+  for (let i = 0; i < COUNT; i++) {
     for (let k = 0; k < 3; k++) sand.at[i * 3 + k] = heap.at[i * 3 + k];
-    sand.at[i * 3 + 1] += hidden;
     for (let k = 0; k < 4; k++) sand.turn[i * 4 + k] = heap.turn[i * 4 + k];
     sand.about[i * 4] = heap.size[i];
     sand.about[i * 4 + 2] = heap.open[i];
+    sand.dye[i] = 0;
   }
-  if (list.length) {
-    stirred();
-  }
+  stirred();
 }
-const all = [...Array(COUNT).keys()];
-
-// ---- the hand
-const pointer = { x: 0, y: 0, isDown: false, isHere: false, fast: 0, moved: 0 };
-const finger = { x: 0, z: 0, isOn: false, long: 0 };
-let push = 0; // how hard the fall is pulled
-let pulled = 0; // how far the number is pulled, in places
-let tapped; // a place that was tapped
-const pool = { bytes: sha256(crypto.getRandomValues(new Uint8Array(32))), count: 0 };
-/** Every movement of the hand goes into the chance. */
-function stirIn(...values) {
-  pool.bytes = sha256(concatBytes(pool.bytes, new Uint8Array(new Float64Array([...values, performance.now()]).buffer)));
-  pool.count++;
+/** All but the one are gone. */
+function alone() {
+  for (let i = 0; i < COUNT; i++) if (i !== mine.grain) sand.at[i * 3 + 1] = -9999;
+  sand.glow.fill(0);
+  warm.fill(0);
+  stirred();
 }
-button.addEventListener("pointerdown", (event) => {
-  button.setPointerCapture?.(event.pointerId);
-  Object.assign(pointer, { x: event.clientX, y: event.clientY, isDown: true, isHere: true });
-  stirIn(event.clientX, event.clientY);
-  tapped = { x: event.clientX, y: event.clientY };
-});
-const fingers = new Map();
-button.addEventListener("pointermove", (event) => {
-  const [dx, dy] = [event.clientX - pointer.x, event.clientY - pointer.y];
-  if (event.pointerType !== "mouse" || act === "stir") pointer.isHere = true;
-  stirIn(event.clientX, event.clientY, event.pressure);
-  if (pointer.isDown) {
-    if (act === "number") pulled -= dx / unit();
-    if (act === "fall") push += (Math.hypot(dx, dy) / Math.min(innerWidth, innerHeight)) * 5;
-  }
-  pointer.x = event.clientX;
-  pointer.y = event.clientY;
-});
-for (const kind of ["pointerup", "pointercancel"]) button.addEventListener(kind, (event) => {
-  pointer.isDown = false;
-  if (event.pointerType !== "mouse") pointer.isHere = false;
-});
-button.addEventListener("wheel", (event) => {
-  if (act === "number") pulled += (event.deltaX + event.deltaY) * 0.006;
-  if (act === "fall") push += Math.abs(event.deltaY) * 0.004;
-}, { passive: true });
-const keys = new Set();
-addEventListener("keydown", (event) => {
-  if (event.target !== button && event.target !== document.body) return;
-  if (!/^(Arrow|Enter$| $)/.test(event.key)) return;
-  event.preventDefault();
-  keys.add(event.key);
-  stirIn(event.key.charCodeAt(0), film.time);
-  if (event.key === "Enter" && act === "seek") tapped = toScreen(new THREE.Vector3(finger.x, heap.top(finger.x, finger.z).y, finger.z));
-});
-addEventListener("keyup", (event) => keys.delete(event.key));
-addEventListener("blur", () => keys.clear());
-const held = (name) => (keys.has(name) ? 1 : 0);
 
-// ---- what the film itself does when nobody does anything
-let ghost = 0; // since when the film moves the hand itself
-const mine = { grain: -1, key: undefined, first: "" };
-const lamp = { grain: -1, light: 0, at: new THREE.Vector3() };
-const sun = { value: 0, wanted: 0 };
-let flowing = 0;
-const pour = new THREE.Vector3(0, 19, 0);
-
-function stirHand(dt) {
-  const isStirring = act === "stir";
-  let [x, z, isOn] = [finger.x, finger.z, false];
-  const [kx, kz] = [held("ArrowRight") - held("ArrowLeft"), held("ArrowDown") - held("ArrowUp")];
-  if (kx || kz) {
-    x += kx * dt * 26; z += kz * dt * 26;
-    isOn = true;
-    film.touched();
-  } else if (pointer.isHere && (isStirring || pointer.isDown)) {
-    const at = toHeap(pointer.x, pointer.y);
-    if (at) (x = at.x), (z = at.z), (isOn = true);
-  } else if (isStirring && film.idle > 9.5) {
-    // The film stirs by itself, as somebody would: round and through the middle.
-    ghost += dt;
-    const t = ghost * 1.15;
-    x = Math.sin(t * 1.7) * 9.5 + Math.sin(t * 0.63) * 2; z = Math.sin(t * 2.6 + 0.8) * 6.5;
-    isOn = true;
-    stirIn(x, z);
-  }
-  const far = Math.hypot(x, z);
-  if (far > 21) (x *= 21 / far), (z *= 21 / far);
-  const [dx, dz] = [x - finger.x, z - finger.z], way = Math.hypot(dx, dz);
-  const most = 70 * dt, k = finger.isOn && way > most ? most / way : 1;
-  finger.x += dx * k; finger.z += dz * k;
-  const moved = finger.isOn ? way * k : 0;
-  finger.isOn = isOn;
-  if (isStirring && isOn) {
-    finger.long += moved;
-    const top = heap.top(finger.x, finger.z, 1.6).y;
-    finger.y = follow(finger.y ?? top, top, dt, 9);
-    Object.assign(heap.hand, { x: finger.x, y: finger.y + 0.35, z: finger.z, r: moved > 0.004 ? 2.7 : 0 });
-    // What the hand touches keeps a glimmer.
-    if (moved > 0.02) for (const i of heap.changed) {
-      if (Math.hypot(heap.at[i * 3] - finger.x, heap.at[i * 3 + 1] - finger.y, heap.at[i * 3 + 2] - finger.z) < 4 && Math.random() < dt * 5 && warm[i] < 0.4) {
-        warm[i] = 0.55 + 0.45 * Math.random();
-        if (Math.random() < 0.35) music.spark(Math.random(), 0.07, finger.x / 24);
-      }
-    }
-  } else heap.hand.r = 0;
-}
+const mine = { grain: 0, figures: "", name: "" };
+/** Where the secret grain is, how large, and how much it shines. It is a grain of the heap, and later one in the hand. */
+const secret = { at: new THREE.Vector3(), size: 0.5, light: 0, isFree: false };
 const warm = new Float32Array(COUNT); // how much every grain should glow
+const sun = { value: 0, wanted: 0 };
+let glimmer = 0; // how many grains light up in a second, by chance
+let owed = 0;
+const random = (list) => list[Math.floor(Math.random() * list.length)];
+/** The grains that lie on top. */
+let open = [];
+const findOpen = () => (open = [...heap.open.keys()].filter((i) => heap.open[i] > 0.6));
 
-// ---- the fall
-const stops = [
-  { q: 1.72, say: "beach", chord: "open", open: 900 },
-  { q: 7.24, say: "earth", chord: "warm", open: 1100 },
-  { q: 12.98, say: "galaxy", chord: "lift", open: 1500 },
-  { q: 14.02, say: "field", chord: "hope", open: 2100 },
-  { q: 18.45, say: "universes", chord: "home", open: 2600 },
-];
-let stop = 0, rests = 0, strings = 0;
-const cruise = (q) => (q < 0 ? 0.62 : q < 1.5 ? 0.85 : q < 6.2 ? 1.3 : q < 8.3 ? 0.72 : q < 9 ? 0.5 : q < 9.3 ? 1 : q < 10.8 ? 0.62 : q < 12.4 ? 1.7 : q < 14.4 ? 0.75 : q < 15.9 ? 1.15 : q < 17.9 ? 0.5 : 0.7);
-function fall(dt) {
-  const isPulled = held(" ") || held("ArrowDown") || held("ArrowUp") || held("ArrowRight") || held("ArrowLeft") || held("Enter");
-  if (isPulled) (push += dt * 2.2), film.touched();
-  push = Math.min(2.6, push) * Math.exp(-dt * 1.5);
-  const here = stops[stop];
-  if (!here) return;
-  const left = here.q - now.q;
-  let wanted = Math.min(cruise(now.q) * (1 + push * 0.9), Math.max(0, left) * 1.7 + 0.03);
-  if (left < 0.12 && !here.isSaid) {
-    here.isSaid = true;
-    rests = 0;
-    void words.say(here.say, { seconds: 3.4 });
-    sound.mood(here.chord, { loud: 0.62, open: here.open, seconds: 1.4 });
-    sound.thump({ note: 33 + stop * 2, loud: 0.5, seconds: 2.2 });
-  }
-  if (here.isSaid) {
-    rests += dt;
-    wanted = 0.035;
-    if (rests > (stop === 1 ? 5 : push > 0.7 ? 1.7 : 4.1) && stop < stops.length - 1) stop++, words.hush();
-  }
-  now.speed = follow(now.speed, wanted, dt, here.isSaid ? 2.4 : 1.8);
-  move(dt);
-}
-function move(dt) {
-  const before = Math.floor(now.q * 3);
-  now.q += now.speed * dt;
-  const after = Math.floor(now.q * 3);
-  if (after !== before && Math.abs(now.speed) > 0.12) music.step(strings++, now.speed);
-}
-
-const unit = () => {
-  // How many pixels lie between two figures of the number.
-  const { half } = eye();
-  return (innerWidth / 2 / half) * WIDE;
+/** A number for everything that draws the letters: where the secret and the line of the public name are, in pixels. */
+const sheet = () => {
+  const wide = film.isTall ? film.W * 0.93 : Math.min(film.W * 0.72, film.H * (isLow() ? 1.32 : 1.5));
+  return { wide, secret: { x: film.W / 2, y: film.H * (film.isTall ? 0.265 : isLow() ? 0.215 : 0.2) }, name: { x: film.W / 2, y: film.H * (film.isTall ? 0.48 : isLow() ? 0.455 : 0.51) } };
 };
-let ticked = 0;
-let passed = 0;
+const nameAt = new THREE.Vector3();
 
+let passed = 0, ticked = -1;
 function step(dt, time) {
   world.time.value = time;
-  passed = dt;
   if (!isReady) return;
+  passed = dt;
   sun.value = follow(sun.value, sun.wanted, dt, 1.6);
   now.key = sun.value;
-  // The Earth is blue until somebody says what would happen if it were sand.
-  now.dry = Math.max(smooth((now.q - 7.45) / 0.4), act === "fall" && stops[1].isSaid ? smooth((stop === 1 ? rests - 1.5 : 9) / 2.6) : 0);
-  pointer.fast *= Math.exp(-dt * 4);
-  // The eye breathes a little.
-  const isClose = act !== "fall" && act !== "home" && act !== "in";
-  const wantX = pointer.isHere && isClose && !isCalm ? (pointer.x / innerWidth - 0.5) * 5 : 0;
-  now.turn = follow(now.turn, wantX + (isCalm ? 0 : Math.sin(time * 0.13) * 1.6), dt, 1.2);
-  now.tip = follow(now.tip, isCalm ? 0 : Math.sin(time * 0.17 + 1) * 0.7, dt, 1.2);
+  // The eye breathes a little. In front of the profile it stands still.
+  const isStill = isCalm || act === "account";
+  now.turn = follow(now.turn, isStill ? 0 : Math.sin(time * 0.13) * 1.6, dt, 1.2);
+  now.tip = follow(now.tip, isStill ? 0 : Math.sin(time * 0.17 + 1) * 0.7, dt, 1.2);
+  if (now.q < 3.4) poise();
 
-  if (act === "stir" || act === "seek") stirHand(dt);
-  else heap.hand.r = 0;
-  if (now.q < 0.5 && act !== "in" && act !== "home") {
-    heap.step(Math.min(dt, 1 / 40));
-    if (heap.moving) show();
-    music.sand(heap.knocks, heap.energy, dt, finger.x / 30);
+  if (card.isFalling) {
+    profile.fall(dt);
+    music.sand(card.landed / 5, card.flying * 1.6, dt);
+  } else if (publicName.isShown) music.sand(publicName.landed / 3, publicName.landed * 90, dt);
+  else music.sand(0, 0, dt);
+  owed += glimmer * dt;
+  for (; owed > 1; owed--) {
+    warm[random(open)] = 1;
+    if (Math.random() < 0.3) music.spark(Math.random(), 0.05, Math.random() - 0.5);
+  }
+  if (now.q < 0.5) {
     for (let i = 0; i < COUNT; i++) {
-      const g = sand.glow[i], to = i === mine.grain ? warm[i] : warm[i];
+      const g = sand.glow[i], to = warm[i];
       if (Math.abs(g - to) > 0.002) sand.glow[i] = follow(g, to, dt, to > g ? 14 : 5);
-      if (act === "stir" && warm[i] > 0) warm[i] = Math.max(0, warm[i] - dt * 0.05);
+      if (glimmer && to > 0) warm[i] = Math.max(0, to - dt * 1.4);
     }
   }
-  if (flowing > 0) {
-    // The star runs out as sand.
-    for (let k = 0; k < Math.ceil(LATE * dt / 1.5) && flowing > 0; k++) {
-      const i = COUNT - flowing--;
-      const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 2.2;
-      heap.put(i, pour.x + Math.cos(a) * r, pour.y + (Math.random() - 0.5) * 3, pour.z + Math.sin(a) * r, Math.cos(a) * r * 2.4, 3 - Math.random() * 14, Math.sin(a) * r * 2.4);
-      warm[i] = 0;
-      sand.glow[i] = 1;
-    }
+  if (secret.isFree) {
+    secret.at.toArray(sand.at, mine.grain * 3);
+    sand.about[mine.grain * 4] = secret.size;
+    sand.about[mine.grain * 4 + 2] = 1;
+    warm[mine.grain] = 1;
   }
-  if (lamp.grain >= 0) lamp.at.set(heap.at[lamp.grain * 3], heap.at[lamp.grain * 3 + 1] + 0.3, heap.at[lamp.grain * 3 + 2]);
-  sands.flame.value.set(lamp.at.x, lamp.at.y, lamp.at.z, lamp.light);
-  if (act === "fall") fall(dt);
-  if (act === "number") {
-    if (film.idle > 2.2) pulled += dt * 9.5;
-    const arrow = held("ArrowRight") - held("ArrowLeft") + held(" ") + held("Enter");
-    if (arrow) (pulled += arrow * dt * 12), film.touched();
-    pulled = clamp(pulled, -0.4, HOW_MANY.length + 2.5);
-    number.at = follow(number.at, pulled, dt, 7);
+  sands.flame.value.set(secret.at.x, secret.at.y + 0.3, secret.at.z, secret.light);
+
+  if (number.isShown) {
+    if (number.fallen > 0) number.fallen += dt;
     const here = Math.round(number.at);
-    if (here !== ticked && here >= 0 && here < HOW_MANY.length) {
-      sound.note("grain", 50 + Number(HOW_MANY[here]) * 2 + 12, { loud: 0.15, wet: 0.7, pan: 0.1 });
-      sound.note("wood", 50 + Number(HOW_MANY[here]) * 2, { loud: 0.05, wet: 0.5 });
+    if (here !== ticked && here >= 0 && here < number.figures.length && !number.fallen) {
+      const figure = Number(number.figures[here]);
+      sound.note("grain", 62 + figure * 2, { loud: 0.12, wet: 0.7, pan: 0.1 });
+      sound.note("wood", 50 + figure * 2, { loud: 0.04, wet: 0.5 });
     }
     ticked = here;
-  }
-  if (number.isShown) {
-    if (act !== "number") number.fallen += dt;
     if (number.fallen > 2.6) number.isShown = false;
-    else place(eye(), time);
+    else placeNumber(eye(), MIDDLE, (film.W / 2) * eye().unit, time);
+  }
+  if (publicName.isShown) {
+    const { wide, name } = sheet();
+    placeName(eye(), secret.at, inPicture(name.x, name.y, nameAt), wide * eye().unit, dt);
   }
   music.fall(isCalm ? 0 : now.speed, now.q);
   if (film.still) Object.assign(now, film.still);
+  lay();
 }
+const MIDDLE = new THREE.Vector3(0, 25.5, 0);
 
-// ---- the film
-/** The number: real chance, and everything the hand did. */
-function drawKey() {
-  do mine.key = sha256(concatBytes(pool.bytes, crypto.getRandomValues(new Uint8Array(32))));
-  while (!secp256k1.utils.isValidSecretKey(mine.key));
-  mine.first = bytesToHex(mine.key).slice(0, 4);
-  mine.person = bytesToHex(schnorr.getPublicKey(mine.key)); // it really opens something
-  for (const language of Object.values(spoken)) language.truth_[0] = language.drawn(mine.first);
-}
-const nearest = () => {
-  // A grain on top, near the middle and turned to us.
-  let [best, most] = [-1, -1e9];
-  const v = new THREE.Vector3();
-  for (let i = 0; i < COUNT; i++) {
-    if (!heap.isIn[i]) continue;
-    v.fromArray(heap.at, i * 3);
-    if (Math.hypot(v.x, v.z) > 11 || v.y < 2.5) continue;
-    const isTop = heap.top(v.x, v.z, 0.5).grain === i ? 0 : -8;
-    // Which one it is comes from the key itself.
-    const luck = ((mine.key[i % 32] * 7 + i * 13) % 97) / 97;
-    const score = isTop + heap.open[i] * 4 + luck * 3 + v.z * 0.12 - Math.abs(v.x) * 0.1;
-    if (score > most) (most = score), (best = i);
-  }
-  return best;
-};
+// ---------------------------------------------------------------- the ways of the eye
+
 async function travel(to, seconds, bend = smoother) {
   const from = now.q;
-  let last = from;
-  await film.during(seconds, (k) => {
-    now.q = mix(from, to, bend(k));
-    now.speed = 0;
-    last = now.q;
-  });
+  await film.during(seconds, (k) => (now.q = mix(from, to, bend(k))));
 }
-async function look(aim, seconds) {
-  const from = now.aim.clone();
-  await film.during(seconds, (k) => now.aim.lerpVectors(from, aim, smoother(k)));
+async function aim(x, y, z, seconds) {
+  const from = now.aim.clone(), to = new THREE.Vector3(x, y, z);
+  await film.during(seconds, (k) => now.aim.lerpVectors(from, to, smoother(k)));
 }
 /** For those who asked for less movement: dark, there, light. */
-async function blink(to) {
-  const { light } = (await import("./stage.js")).look;
-  await film.during(0.5, (k) => (light.value = 1 - smooth(k)));
-  now.q = to;
-  now.speed = 0;
-  await film.during(0.7, (k) => (light.value = smooth(k)));
+async function blink(change) {
+  await film.during(0.4, (k) => (look.light.value = 1 - smooth(k)));
+  change();
+  await film.during(0.6, (k) => (look.light.value = smooth(k)));
+}
+/** A smooth line through points [second, value]. */
+function through(points, t) {
+  let i = 1;
+  while (i < points.length - 1 && points[i][0] < t) i++;
+  const [a, b] = [points[i - 1], points[i]], h = b[0] - a[0], k = clamp((t - a[0]) / h);
+  const slope = (n) => (n <= 0 || n >= points.length - 1 ? 0 : (points[n + 1][1] - points[n - 1][1]) / (points[n + 1][0] - points[n - 1][0]));
+  return (2 * k ** 3 - 3 * k * k + 1) * a[1] + (k ** 3 - 2 * k * k + k) * h * slope(i - 1) + (3 * k * k - 2 * k ** 3) * b[1] + (k ** 3 - k * k) * h * slope(i);
+}
+
+// ---------------------------------------------------------------- the film
+
+/** How the profile stands in the picture: above the line of the narrator, its label over it. */
+const cardAt = () => {
+  const high = Math.min(film.H * (film.isTall ? 0.5 : isLow() ? 0.55 : 0.6), (film.W * 0.88 * 1120) / 1000);
+  return { x: film.W / 2, y: film.H * (film.isTall ? 0.38 : isLow() ? 0.385 : 0.405), high };
+};
+function layCard() {
+  const { x, y, high } = cardAt();
+  profile.put(inPicture(x, y), eye().turn, high * eye().unit);
 }
 
 const acts = {
-  async open() {
-    for (let i = COUNT - LATE; i < COUNT; i++) heap.isIn[i] = 0;
-    show(all);
-    now.q = -1.27; now.palm = 0; now.aim.set(0, 3.4, 0);
-    sun.value = 0; sun.wanted = 0.16;
-    sound.mood("alone", { loud: 0.35, open: 380 });
-    lamp.at.copy(pour);
-    void film.during(3.4, (k) => (lamp.light = 34 * smooth((k - 0.45) / 0.5)));
-    await opening(film, { to: () => ({ ...toScreen(pour), size: 46 }), hold: 0.7, seconds: 1.5 });
-    flowing = LATE;
-    sun.wanted = 1;
-    sound.air({ from: 6000, to: 2600, seconds: 1.8, loud: 0.12 });
-    [62, 69, 74, 78].forEach((note, i) => sound.note("glass", note, { late: i * 0.09, loud: 0.12, wet: 0.9 }));
-    await film.during(2.4, (k) => (lamp.light = 34 * (1 - smooth(k / 0.75))));
-    lamp.light = 0;
+  async account() {
+    for (let i = 0; i < COUNT; i++) sand.at[i * 3 + 1] = -9999;
+    stirred();
+    // No depth of field in front of a flat thing.
+    Object.assign(now, { q: -1.15, palm: 0, turn: 0, tip: 0, open: 0 });
+    now.aim.set(0, 28, 0);
+    sun.value = sun.wanted = 0.75;
+    poise();
+    layCard();
+    card.plane.visible = true;
+    teller.ready("account", "locked", "idea");
+    sound.mood("open", { loud: 0.4, open: 700 });
+    // The star becomes the light on the portrait.
+    void film.during(4, (k) => (card.light.value = smooth((k - 0.42) / 0.35)));
+    await opening(film, { to: () => { const { x, y, high } = cardAt(); return { x: x - high * 0.3, y: y - high * 0.14, size: 40 }; }, hold: 0.7, seconds: 1.3 });
+    const yours = label(() => { const { x, y, high } = cardAt(); return { x, y: y - high / 2 - (film.H < 500 ? 14 : 26) }; }, () => [words.of("yours")]);
+    const said = tell("account", { rest: 0.6 });
+    await film.wait(saidAt("account", "ownedAt"));
+    // The other half of the sentence: whose it is.
+    profile.paint(words.of("card"), "owned");
+    sound.note("wood", 50, { loud: 0.3 });
+    sound.note("bowl", 45, { loud: 0.12 });
+    sound.mood("tense", { loud: 0.4, open: 520, seconds: 1 });
+    await said;
+    // Locked: name, contacts, pictures, words, and at last the frame.
+    const line = tell("locked", { rest: 0.4 });
+    await film.wait(0.45);
+    quiet(yours);
+    profile.paint(words.of("card"), "locked");
+    sound.thump({ note: 33, loud: 0.7, seconds: 1.4 });
+    sound.mood("dark", { loud: 0.5, open: 420, seconds: 0.5 });
+    void film.during(0.35, (k) => (card.grey.value = k));
+    const long = times[words.language].locked;
+    const starts = words.of("partsAt").map((part) => saidAt("locked", part) - 0.45);
+    starts.push(long - 0.3);
+    card.time = 0;
+    const end = profile.crumble(starts);
+    void film.during(long + 1, (k) => (sun.wanted = mix(0.75, 1, smooth(k))));
+    void film.wait(starts[1]).then(() => aim(0, 3.4, 0, end - starts[1] + 0.6));
+    void film.wait(starts[1]).then(() => travel(-1.27, end - starts[1]));
+    void film.wait(starts[3]).then(() => film.during(2, (k) => (now.open = OPEN * smooth(k))));
+    await line;
+    await film.until(() => !card.isFalling, 6);
   },
-  async stir() {
-    enter("stir");
-    film.touched();
-    finger.long = 0;
-    sound.mood("night", { loud: 0.4, open: 520, seconds: 4 });
-    await film.until(() => finger.long > 14, 1.6);
-    void words.say("stir", { seconds: 4.4 });
-    const start = film.time;
-    await film.until(() => finger.long > 150 || (film.time - start > 13 && finger.long > 60), 40);
-    enter("choose");
-    words.hush();
-    drawKey();
-    await film.until(() => heap.moving < 40, 1.2);
-    mine.grain = nearest();
-    // All that glowed goes out, half of it at a time, and one stays.
-    let lit = all.filter((i) => warm[i] > 0.03 && i !== mine.grain);
-    for (let extra = 0; lit.length < 220 && extra < 4000; extra++) { const i = Math.floor(Math.random() * COUNT); if (heap.open[i] > 0.6 && i !== mine.grain && !lit.includes(i)) lit.push(i); }
-    for (const i of [...lit, mine.grain]) warm[i] = 1;
-    sun.wanted = 0.22;
-    sound.mood("tense", { loud: 0.45, open: 700, seconds: 1 });
-    music.spark(0, 0.2);
-    await film.wait(0.7);
-    for (let round = 1; lit.length; round++) {
-      const keep = lit.filter(() => Math.random() < 0.5);
-      for (const i of lit) if (!keep.includes(i)) warm[i] = 0;
-      lit = lit.length > 3 ? keep : [];
-      if (!lit.length) for (const i of all) if (i !== mine.grain) warm[i] = 0;
-      music.spark(round / 8, 0.2, (round % 2 ? 1 : -1) * 0.3);
-      await film.wait(0.27 + round * 0.02);
-    }
-    lamp.grain = mine.grain;
-    warm[mine.grain] = 0.62;
-    const [x, y, z] = [0, 1, 2].map((k) => heap.at[mine.grain * 3 + k]);
-    sound.mood("warm", { loud: 0.55, open: 1000, seconds: 1.6 });
-    sound.note("bowl", 50, { loud: 0.22, wet: 1 });
-    void film.during(1.6, (k) => (lamp.light = 2.6 * smooth(k)));
-    void look(new THREE.Vector3(x, y, z), 3);
-    void words.say("mine", { seconds: 3.6 });
-    await travel(-2.02, 3.4);
-    await film.wait(2.2);
+  async idea() {
+    // The sand lies there, and it belongs to nobody.
+    teller.ready("stepOne", "stepTwo");
+    sound.mood("night", { loud: 0.45, open: 700, seconds: 2 });
+    findOpen();
+    glimmer = 9;
+    await Promise.all([tell("idea", { rest: 0.4 }), isCalm ? undefined : travel(-1.42, 6.5)]);
   },
-  async seek() {
-    // It goes out, and nobody could say which one it was.
-    void film.during(1.4, (k) => (lamp.light = 2.6 * (1 - smooth(k))));
-    warm[mine.grain] = 0;
-    sun.wanted = 1;
-    sound.mood("dark", { loud: 0.5, open: 520, seconds: 2 });
-    void look(new THREE.Vector3(0, 3, 0), 2.6);
-    await travel(-1.37, 2.4);
-    lamp.grain = -1;
-    enter("seek");
-    film.touched();
-    tapped = undefined;
-    void words.say("same", { seconds: 5 });
-    let tries = 0, since = 0;
-    while (tries < 4) {
-      const isHand = await film.until(() => tapped || (film.idle > 7 && film.time > since), 30);
-      let at = tapped && toHeap(tapped.x, tapped.y);
-      tapped = undefined;
-      if (!isHand && !at) continue;
-      if (!at) at = { x: Math.sin(tries * 2.4 + 1) * 7, z: 3 + Math.cos(tries * 1.7) * 4 };
-      const { grain } = heap.top(at.x, at.z, 1.5);
-      since = film.time + 1.3;
-      if (grain < 0) continue;
-      tries++;
-      // A second number, drawn just as honestly, and compared.
-      const other = crypto.getRandomValues(new Uint8Array(32));
-      if (other.every((byte, i) => byte === mine.key[i])) throw new Error("This will not happen");
-      void refuse(grain, tries);
-    }
-    await film.wait(1.3);
-    enter("rest");
-    await words.say("more", { seconds: 2.6 });
+  async pick() {
+    teller.steps(STEPS, 1);
+    sound.mood("open", { loud: 0.45, open: 900, seconds: 2 });
+    glimmer = 34;
+    void aim(0, 3.4, 0, 2);
+    void travel(-1.33, 3);
+    let tapped;
+    button.onclick = (event) => (tapped = event.detail ? { x: event.clientX, y: event.clientY } : toScreen(new THREE.Vector3(2, 7, 4)));
+    const said = tell("stepOne", { rest: 0.3 });
+    await film.wait(times[words.language].stepOne * 0.55);
+    button.hidden = false;
+    const hint = label(() => ({ x: film.W / 2, y: film.H * (film.isTall ? 0.26 : isLow() ? 0.2 : 0.155) }), () => [words.of("pick")], "touch");
+    const isHand = await film.until(() => tapped, times[words.language].stepOne * 0.45 + 5.5);
+    film.isPicked = isHand;
+    button.hidden = true;
+    button.onclick = undefined;
+    quiet(hint);
+    tapped ??= toScreen(new THREE.Vector3(1.5, 7, 3));
+    take(tapped);
+    await Promise.all([said, chosen()]);
   },
   async number() {
-    await number.prepare();
+    teller.steps(STEPS, 2);
+    teller.ready("far", "stepThree");
+    await number.prepare(mine.figures);
     now.sharp = 1;
-    Object.assign(number, { at: -2.2, fallen: 0, isShown: true });
-    pulled = isCalm ? 0 : -0.4;
     sun.wanted = 1;
+    Object.assign(number, { at: -2.2, fallen: 0, isShown: true });
+    ticked = -1;
     sound.mood("night", { loud: 0.5, open: 900, seconds: 2 });
     sound.air({ from: 900, to: 6000, seconds: 1.6, loud: 0.1 });
-    enter("number");
-    film.idle = 0.9;
-    await Promise.all([travel(-1.12, 1.6), look(new THREE.Vector3(0, 19.5, 0), 1.6)]);
-    await film.until(() => number.at > 7, 30);
-    void words.say("tens", { seconds: 3.6 });
-    await film.until(() => number.at > HOW_MANY.length + 1.2, 60);
-    enter("rest");
-    number.isShown = false;
+    void film.during(1.2, (k) => (secret.light = 2.6 * (1 - k)));
+    void aim(0, 22.5, 0, 1.1);
+    void travel(-1.12, 1.1);
+    const count = label(() => ({ x: film.W / 2, y: film.H * (film.isTall ? 0.52 : 0.62) }), () => [words.of("digits")(clamp(Math.round(number.at) + 1, 1, mine.figures.length))], "count");
+    const last = mine.figures.length;
+    void film.during(times[words.language].stepTwo + 1.2, (k) => {
+      number.at = mix(-2.2, last + 0.4, k < 0.12 ? k * k * 3.8 : mix(0.0547, 1, 1 - (1 - (k - 0.12) / 0.88) ** 1.25));
+      fill(count);
+    });
+    await tell("stepTwo", { rest: 1 });
+    number.fallen = 0.001;
+    quiet(count);
   },
   async fall() {
     now.sharp = 0;
-    void look(new THREE.Vector3(0, 3, 0), 2.4);
-    void film.during(1.2, (k) => (now.palm = smooth(k)));
-    void words.say("sand", { seconds: 3.6 });
-    await travel(-1.32, 2.2);
-    enter("fall");
-    sound.mood("night", { loud: 0.5, open: 700, seconds: 2 });
-    push = 0;
+    warm.fill(0);
+    glimmer = 0;
+    void aim(0, 3, 0, 2);
+    void film.wait(0.7).then(() => film.during(1.2, (k) => (now.palm = smooth(k))));
+    let dry = 0;
+    const seas = () => (now.dry = Math.max(dry, smooth((now.q - 7.45) / 0.4)));
+    const turnDry = () => film.during(2.6, (k) => ((dry = smooth(k)), seas()));
+    now.day = 1;
     if (isCalm) {
-      for (const [i, { q, say, chord, open }] of stops.entries()) {
-        await blink(q);
-        sound.mood(chord, { loud: 0.6, open, seconds: 1.4 });
-        await words.say(say, { seconds: 3.4 });
-        stop = i;
+      await blink(() => (now.q = 0.6));
+      await film.wait(1.2);
+      await blink(() => (now.q = 7.24));
+      const said = tell("far", { rest: 1 });
+      await turnDry();
+      await film.wait(2);
+      await blink(() => (now.q = 14));
+      await said;
+      return;
+    }
+    // Slowly at first, then a hand, a person, a beach, the Earth, and out.
+    const early = 5.4;
+    const way = [[0, now.q], [1.6, -1.05], [3, 0.35], [4.7, 1.8], [7, 6.8], [7.9, 7.2], [9.8, 7.28], [10.5, 7.42], [13, 11.1], [15.4, 13.8], [17.4, 14.12]];
+    let last = now.q, strings = 0;
+    const moods = [[1.4, "open", 900], [7, "warm", 1200], [12, "lift", 1600], [13.6, "hope", 2300]];
+    const flight = film.during(17.4, (_, t) => {
+      const q = through(way, t);
+      now.speed = passed > 0 ? (q - last) / passed : 0;
+      if (Math.floor(q * 3) !== Math.floor(last * 3)) music.step(strings++, now.speed);
+      while (moods.length && q > moods[0][0]) {
+        const [, chord, high] = moods.shift();
+        sound.mood(chord, { loud: 0.62, open: high, seconds: 1.4 });
+        sound.thump({ note: 40 - moods.length * 2, loud: 0.5, seconds: 2.2 });
       }
-    } else await film.until(() => stop === stops.length - 1 && stops[stop].isSaid && rests > 4.2);
+      last = now.q = q;
+      seas();
+    });
+    void film.wait(7.6).then(turnDry);
+    await film.wait(early);
+    const said = tell("far", { rest: 0.4 });
+    await flight;
+    await said;
   },
-  async turn() {
-    enter("turn");
-    words.hush();
-    // Slowly on, until it is a beach to the horizon.
-    const from = now.q;
-    void words.say("enough", { seconds: 3 });
-    sound.mood("home", { loud: 0.7, open: 3200, seconds: 2 });
-    if (!isCalm) await film.during(4.6, (k) => ((now.q = mix(from, 19.05, smoother(k))), (now.speed = 0)));
-    else await film.wait(4);
-    sound.hush(1.2);
-    await film.wait(1.6);
-    await words.say("nobody", { seconds: 4.6 });
-    music.quiet();
-    await film.wait(1.6);
-  },
-  async in() {
-    enter("in");
-    // The heap is gone. One grain lies in the hand.
-    for (const i of all) if (i !== mine.grain) heap.isIn[i] = 0;
-    heap.size[mine.grain] = 0.72;
-    heap.lay(mine.grain, 0.3, 0.6, 0.2);
-    heap.open[mine.grain] = 1;
-    show(all);
-    sand.glow.fill(0);
-    sand.glow[mine.grain] = warm[mine.grain] = 1;
-    now.palm = 1; sun.value = sun.wanted = 0.62;
-    now.aim.set(0.3, 0.6, 0.2);
-    lamp.grain = mine.grain;
-    lamp.light = 0;
+  /** Back into the hand, where one grain is lit, and then only the grain is there. */
+  async back() {
+    teller.ready("stepThree", "name");
+    alone();
+    Object.assign(secret, { size: 0.72, isFree: true, light: 0 });
+    secret.at.set(0.3, 0.6, 0.2);
+    now.palm = 1;
     now.lamp = 1;
+    now.aim.copy(secret.at);
+    const to = -0.62;
     if (isCalm) {
-      now.day = 0.16; sun.value = sun.wanted = 0.13;
-      await blink(-0.45);
+      await blink(() => (Object.assign(now, { day: 0.16, q: to }), (sun.value = sun.wanted = 0.13)));
     } else {
-      const from = now.q, to = -0.45;
-      sound.air({ from: 120, to: 5200, seconds: 3.4, loud: 0.34, attack: 1.2, q: 0.5, wet: 0.8 });
+      const from = now.q;
+      sound.air({ from: 120, to: 5200, seconds: 2.8, loud: 0.34, attack: 1, q: 0.5, wet: 0.8 });
       sound.thump({ note: 26, loud: 0.9, seconds: 2.4 });
       let last = from;
-      const seconds = 4.9;
-      await film.during(seconds, (k) => {
+      await film.during(4.1, (k) => {
         // It lets go gently, races, and arrives as softly as a hand opens.
-        const e = plunge(k);
-        const q = mix(from, to, e);
+        const q = mix(from, to, plunge(k));
         now.speed = passed > 0 ? (q - last) / passed : 0;
-        const [a, b] = [Math.floor(last * 2), Math.floor(q * 2)];
-        if (a !== b) sound.note("grain", 100 - Math.round(((from - q) / (from - to)) * 50), { loud: 0.09 + 0.08 * Math.sin(k * 3.1), pan: Math.sin(b * 2.1) * 0.7, wet: 1 });
+        if (Math.floor(last * 2) !== Math.floor(q * 2)) sound.note("grain", 100 - Math.round(((from - q) / (from - to)) * 50), { loud: 0.09 + 0.08 * Math.sin(k * 3.1), pan: Math.sin(q * 4.2) * 0.7, wet: 1 });
         // It is night when we are back, and the only light is ours.
-        now.day = mix(1, 0.16, smooth((k - 0.42) / 0.4));
-        sun.value = sun.wanted = mix(0.62, 0.13, smooth((k - 0.42) / 0.4));
+        const night = smooth((k - 0.42) / 0.4);
+        now.day = mix(1, 0.16, night);
+        sun.value = sun.wanted = mix(0.62, 0.13, night);
         last = now.q = q;
       });
       now.speed = 0;
     }
+    now.dry = 0;
     music.quiet();
+    sound.note("grain", 74, { loud: 0.4, wet: 1 });
+  },
+  async name() {
+    act = "name";
+    teller.steps(STEPS, 3);
+    sound.mood("warm", { loud: 0.45, open: 800, seconds: 2 });
+    await write(mine.name);
+    // The hand sinks into the dark, the grain rises out of it.
+    const from = secret.at.clone(), up = new THREE.Vector3(), high = new THREE.Vector3(0, 9, 0), before = now.aim.clone();
+    publicName.time = -1e9;
+    const said = tell("stepThree", { rest: 0.8 });
+    const q = now.q;
+    void film.during(1.6, (k) => {
+      const e = smoother(k);
+      now.palm = 1 - smooth(k * 1.3);
+      now.q = mix(q, -1.27, e);
+      now.aim.lerpVectors(before, high, e);
+      now.lamp = 1 - e;
+      now.open = OPEN * (1 - e); // letters have to be sharp
+      poise();
+      const { secret: at } = sheet();
+      secret.at.lerpVectors(from, inPicture(at.x, at.y, up), e);
+      secret.size = mix(0.72, eye().high * (film.isTall ? 0.026 : 0.034), e);
+      secret.light = 3 * e;
+      sun.value = sun.wanted = mix(0.13, 1, e);
+      now.day = 0.16 * (1 - e);
+    }).then(() => film.until(() => {
+      const { secret: at } = sheet();
+      if (act === "name") inPicture(at.x, at.y, secret.at);
+      return act !== "name";
+    }));
+    await film.wait(1);
+    const beside = (dx, dy) => () => { const { secret: at } = sheet(); return { x: at.x + dx(), y: at.y + dy }; };
+    const tags = [label(beside(() => (film.isTall ? 0 : Math.min(film.W * 0.13, 170)), film.isTall ? -62 : 0), () => [words.of("secret"), `${mine.figures.slice(0, 9)} …`], "key")];
+    await film.wait(0.9);
+    publicName.time = 0;
+    sound.mood("open", { loud: 0.5, open: 1100, seconds: 1.5 });
+    [62, 66, 69, 71, 74, 78].forEach((note, i) => sound.note("grain", note, { late: i * 0.6, loud: 0.16, wet: 1 }));
+    await film.wait(1.1);
+    const middle = () => { const { secret: a, name: b } = sheet(); return { x: a.x + (film.isTall ? 74 : 110), y: mix(a.y, b.y, 0.5) }; };
+    await film.wait(POUR * 0.45);
+    tags.push(label(() => { const { name, wide } = sheet(); return { x: name.x, y: name.y + (wide / 14) * 1.1 + (isLow() ? 22 : 34) }; }, () => [words.of("public"), mine.name], "open"));
+    sound.note("glass", 74, { loud: 0.14, wet: 0.9 });
+    await film.wait(Math.max(0, saidAt("stepThree", "backAt") - (1 + 0.9 + 1.1 + POUR * 0.45)));
+    // Somebody tries to go back up.
+    publicName.back = 0;
+    sound.mood("tense", { loud: 0.5, open: 700, seconds: 0.5 });
+    sound.air({ from: 500, to: 2600, seconds: 0.9, loud: 0.12 });
+    await film.wait(1.1);
+    tags.push(label(middle, () => [words.of("oneWay")], "way"));
+    await film.wait(0.4);
+    sound.thump({ note: 38, loud: 0.45, seconds: 1.4 });
+    sound.mood("warm", { loud: 0.5, open: 900, seconds: 1 });
+    await said;
+    tags.forEach(quiet);
+    teller.noSteps();
+    void film.during(1.4, (k) => (publicName.gone = k)).then(() => (publicName.isShown = false));
+  },
+  async key() {
+    act = "key";
+    teller.ready("honest", "take", "next");
+    const from = secret.at.clone(), before = now.aim.clone(), to = new THREE.Vector3(0.3, 0.6, 0.2), [q, size] = [now.q, secret.size];
+    sound.mood("home", { loud: 0.45, open: 900, seconds: 2 });
+    const said = tell("name", { rest: 0.7 });
+    await film.during(isCalm ? 1 : 1.9, (k) => {
+      const e = smoother(k);
+      now.palm = smooth(k * 1.4 - 0.2);
+      now.q = mix(q, -0.58, e);
+      now.aim.lerpVectors(before, to, e);
+      now.lamp = e;
+      now.open = OPEN * e;
+      now.day = 0.16 * e;
+      secret.at.lerpVectors(from, to, e);
+      secret.size = mix(size, 0.8, e);
+      secret.light = 3 * (1 - e);
+      sun.value = sun.wanted = mix(1, 0.13, e);
+    });
+    sound.note("bowl", 50, { loud: 0.25, wet: 1 });
+    const under = (d) => () => { const { x, y } = toScreen(secret.at); return { x, y: y + d * film.H }; };
+    const yours = label(under(isLow() ? 0.13 : 0.1), () => [words.of("yourKey")], "key");
+    await film.wait(Math.max(0, saidAt("name", "appsAt") - 1.9));
+    // Lights go up out of the hand: the apps that this key opens.
+    const spots = film.isTall ? [[0.24, 0.17], [0.76, 0.17], [0.2, 0.31], [0.8, 0.31]] : [[0.16, 0.17], [0.86, 0.15], [0.12, 0.45], [0.9, 0.45]];
+    const helpers = spots.map((spot, i) => fly(i, spot));
+    await film.wait(Math.max(2.5, saidAt("name", "gaveAt") - saidAt("name", "appsAt")));
+    // No company gave it, so none can take it away: everything else goes, the key stays.
+    helpers.forEach((one, i) => void film.wait(i * 0.18).then(one.leave));
+    void film.during(2.4, (k) => (now.lamp = 1 + 0.9 * Math.sin(Math.PI * k)));
+    sound.note("bowl", 62, { loud: 0.2, wet: 1 });
+    await said;
+    mine.label = yours;
+  },
+  async honest() {
+    act = "honest";
+    sound.mood("alone", { loud: 0.45, open: 600, seconds: 2 });
+    const said = tell("honest", { rest: 0.8 });
+    await film.wait(saidAt("honest", "copyAt"));
+    // One more of it, and it goes to another place.
+    const copy = fly(4, film.isTall ? [0.24, 0.24] : [0.16, 0.4], "copy");
+    await film.wait(Math.max(0.5, saidAt("honest", "whoAt") - saidAt("honest", "copyAt")));
+    sound.mood("tense", { loud: 0.45, open: 480, seconds: 0.8 });
+    // What a hand holds, a hand can lose: the light nearly goes out.
+    void film.during(3.2, (k) => (now.lamp = 1 - 0.72 * Math.sin(Math.PI * k) ** 2 + (isCalm ? 0 : 0.05 * Math.sin(k * 50))));
+    await said;
+    now.lamp = 1;
+    quiet(mine.label);
+    copy.leave();
   },
   async home() {
-    enter("home");
-    sound.note("grain", 74, { loud: 0.4, wet: 1 });
-    sound.note("bowl", 38, { loud: 0.3, wet: 1 });
-    void travel(-1.08, 16, (k) => outCubic(k));
-    await film.wait(1.1);
-    sound.mood("home", { loud: 0.42, open: 900, seconds: 3 });
+    act = "home";
+    sound.mood("home", { loud: 0.6, open: 1000, seconds: 2 });
+    void (isCalm ? blink(() => (now.q = 0.3)) : travel(0.36, 9, (k) => smoother(k * 0.98)));
     music.theme();
-    await words.say("hand", { seconds: 4.4 });
-    await film.wait(1.4);
-    await words.say("gave", { seconds: 5 });
-    await film.wait(0.6);
-    await words.end({ from: () => ({ ...toScreen(lamp.at), size: 26 }) });
+    await film.wait(0.5);
+    await tell("take", { rest: 2.4 });
+    sound.mood("open", { loud: 0.4, open: 800, seconds: 2 });
+    await tell("next", { rest: 0.6 });
+    music.quiet();
+    await words.end({ from: () => ({ ...toScreen(secret.at), size: 20 }) });
+    act = "over";
   },
 };
+/** When in a line a place is said, in seconds. `mark` names the word of the line, or is it. */
+function saidAt(key, mark) {
+  const line = words.of(key), word = words.of(mark) ?? mark, at = line.indexOf(word);
+  if (at < 0) throw new Error(`The line ${key} does not say "${word}"`);
+  return (at / line.length) * times[words.language][key];
+}
+/** A grain that goes out of the hand to a place in the picture and carries words. */
+function fly(i, [x, y], name) {
+  const grain = (mine.grain + 1 + i) % COUNT;
+  const at = new THREE.Vector3(), to = new THREE.Vector3(), from = secret.at.clone();
+  let [k, gone] = [0, 0];
+  sand.about[grain * 4 + 2] = 1;
+  warm[grain] = 1;
+  sound.note("glass", [69, 74, 78, 81, 66][i], { loud: 0.09, late: (i % 4) * 0.25, wet: 1, pan: x * 2 - 1 });
+  void film.until(() => {
+    inPicture(x * film.W, y * film.H, to, 0.7); // in front of the fingers
+    const e = smoother(k);
+    at.lerpVectors(from, to, e).addScaledVector(eye().up, Math.sin(e * Math.PI) * 14);
+    at.toArray(sand.at, grain * 3);
+    sand.about[grain * 4] = mix(0.7, eye().high * 0.0105, e) * (1 - gone);
+    if (gone < 1) return false;
+    sand.at[grain * 3 + 1] = -9999;
+    return true;
+  });
+  let tag;
+  void film.wait(name ? 0 : i * 0.25).then(() => film.during(isCalm ? 0.6 : 1.1, (part) => (k = part))).then(() => {
+    if (!gone) tag = label(() => ({ x: x * film.W, y: y * film.H + 38 }), () => (name ? [words.of(name), words.of("safe")] : [words.of("apps")[i]]));
+  });
+  return {
+    leave() {
+      quiet(tag);
+      void film.during(0.9, (part) => (gone = part));
+    },
+  };
+}
 /** Slow, then a rush, then very slow: where one is after the part k of the time. */
 function plunge(k) {
-  const a = 0.13;
-  return k < a ? 0.5 * a * (k / a) ** 2 * 1.35 : (() => { const s = 0.5 * a * 1.35, t = (k - a) / (1 - a); return s + (1 - s) * (1 - (1 - t) ** 3.1 * (1 + 0.0 * t)); })();
+  const early = 0.13, share = 0.088;
+  return k < early ? share * (k / early) ** 2 : share + (1 - share) * (1 - (1 - (k - early) / (1 - early)) ** 3.1);
 }
-/** The tapped grain hops, shines white for a moment and is not the one. */
-async function refuse(grain, tries) {
-  heap.put(grain, heap.at[grain * 3], heap.at[grain * 3 + 1] + 0.2, heap.at[grain * 3 + 2], (Math.random() - 0.5) * 6, 26, 7);
-  warm[grain] = 0.75;
-  sound.note("grain", 81 - tries * 2, { loud: 0.2, wet: 0.7 });
-  await film.wait(0.42);
-  warm[grain] = 0;
-  sound.note("wood", 57 - tries * 2, { loud: 0.2, wet: 0.4 });
+/** The grain at this place in the picture is taken, and with it a number: real chance, the tap is only mixed in. */
+function take({ x, y }) {
+  let at = toHeap(x, y) ?? { x: 0, z: 0 };
+  const far = Math.hypot(at.x, at.z);
+  if (far > 11) at = { x: (at.x * 11) / far, z: (at.z * 11) / far };
+  Object.assign(mine, { grain: Math.max(0, heap.top(at.x, at.z, 1.5).grain) }, drawKey(x, y));
+  for (const language of Object.values(spoken)) language.truth_[0] = language.drawn(mine);
+}
+/** All that glimmers goes out, half of it at a time. One stays, and the number of it appears. */
+async function chosen() {
+  glimmer = 0;
+  sun.wanted = 0.25;
+  sound.mood("tense", { loud: 0.4, open: 800, seconds: 0.6 });
+  let lit = open.filter(() => Math.random() < 0.4);
+  warm.fill(0);
+  for (const i of lit) warm[i] = 1;
+  for (let round = 0; lit.length > 1; round++) {
+    await film.wait(0.16);
+    lit = lit.filter((i) => Math.random() < 0.5 || ((warm[i] = 0), false));
+    music.spark(round / 8, 0.2, (round % 2 ? 1 : -1) * 0.3);
+  }
+  warm.fill(0);
+  // It comes up out of the others.
+  const [x, y, z] = heap.at.subarray(mine.grain * 3, mine.grain * 3 + 3);
+  secret.at.set(x, y, z);
+  Object.assign(secret, { size: heap.size[mine.grain], isFree: true });
+  void film.during(1.5, (k) => {
+    secret.at.y = y + 1.9 * outBack(k, isCalm ? 0 : 1);
+    secret.size = mix(heap.size[mine.grain], 0.8, smooth(k));
+    secret.light = 3 * smooth(k);
+    stirred();
+  });
+  sound.mood("warm", { loud: 0.55, open: 1100, seconds: 1.6 });
+  sound.note("bowl", 50, { loud: 0.22, wet: 1 });
+  void aim(x, y + 1, z, 2.2);
+  void travel(-1.84, 2.4);
+  await film.wait(1.1);
+  let settledTo = 0;
+  const rolled = () => [...mine.figures].map((figure, i) => (i < settledTo ? figure : Math.floor(Math.random() * 10))).join("");
+  const tag = label(() => { const at = toScreen(secret.at); return { x: film.W / 2, y: at.y + film.H * (film.isTall ? 0.14 : 0.2) }; }, () => [words.of("secretNumber"), rolled()], "key long");
+  await film.during(1.6, (k) => {
+    const before = settledTo;
+    settledTo = Math.ceil(outCubic(k) * mine.figures.length);
+    if (settledTo > before && settledTo % 3 === 0) sound.note("grain", 74 + (settledTo % 5) * 2, { loud: 0.08, wet: 0.6 });
+    fill(tag);
+  });
+  await film.wait(2.2);
+  quiet(tag);
 }
 
-for (const [i, one] of [sow, photograph].entries()) one(i);
+sow();
 ground.person.value = await body.ready;
-number.scene.visible = true;
+// The slowest forms are cut before anybody waits for them.
+await number.prepare("0");
 isReady = true;
+fit({ W: film.W, H: film.H, ratio: 0.2 });
 // Everything is drawn once before it is needed, or the first look at a new world would stutter.
-for (const q of [-1.3, 1, 7.4, 12, 13.6, 16.9, 18.4]) {
+now.palm = 1;
+for (const q of [-1.3, 1, 7.4, 12, 13.6]) {
   now.q = q;
-  now.palm = 1;
   draw(0.01, { W: 64, H: 64, ratio: 1 });
 }
 now.palm = 0;
-now.q = -1.27;
 
-const order = ["open", "stir", "seek", "number", "fall", "turn", "in", "home"];
+const order = Object.keys(acts);
 /** Where people may hang a comment and come in: the picture has to be as it would be there. */
-const spots = { stir: "stir", number: "number", fall: "fall", beach: "turn", hand: "in" };
+const spots = { pick: "pick", number: "number", fall: "fall", public: "back", key: "key" };
 let wanted;
 function arrive(name) {
   skip();
-  for (const i of all) heap.isIn[i] = 1;
-  if (name !== "stir") {
-    drawKey();
-    mine.grain = nearest();
-  }
-  show(all);
-  number.isShown = false;
-  Object.assign(now, { palm: name === "stir" || name === "number" ? 0 : 1, q: name === "turn" || name === "in" ? stops.at(-1).q : -1.27, lamp: 0, day: 1, sharp: 0, speed: 0 });
-  if (name === "in") now.q = 19.05;
-  now.aim.set(0, 3.4, 0);
-  Object.assign(lamp, { grain: -1, light: 0 });
+  show();
+  findOpen();
+  card.plane.visible = card.isFalling = number.isShown = publicName.isShown = false;
+  take({ x: film.W / 2, y: film.H * 0.4 });
+  const isBack = order.indexOf(name) >= order.indexOf("back");
+  Object.assign(now, { q: name === "back" ? 14 : -1.27, palm: 0, lamp: 0, day: 1, dry: 0, sharp: 0, speed: 0, open: OPEN });
+  now.aim.set(0, isBack ? 9 : 3.4, 0);
+  Object.assign(secret, { light: 0, isFree: isBack, size: 1 });
+  secret.at.set(0, 14, 0);
+  if (isBack) alone();
   sun.wanted = sun.value = 1;
-  warm.fill(0);
-  stop = 0;
-  for (const one of stops) one.isSaid = false;
+  look.light.value = 1;
 }
 async function play() {
   let from = 0;
-  if (wanted) {
-    from = order.indexOf(wanted);
-    arrive(wanted);
-    wanted = undefined;
-  }
+  if (wanted) (from = order.indexOf(wanted)), arrive(wanted), (wanted = undefined);
   for (let i = from; i < order.length; i++) {
     const [spot] = Object.entries(spots).find(([, name]) => name === order[i]) ?? [];
     if (spot && i > from) globalThis.ascent?.bookmark(spot).catch(console.warn);
-    film.act = order[i];
-    await acts[order[i]]();
+    act = order[i];
+    await acts[act]();
     if (!wanted) continue;
     i = order.indexOf(wanted) - 1;
     arrive(wanted);
@@ -573,9 +610,16 @@ async function play() {
 }
 globalThis.ascent?.onSpot?.((spot) => Object.hasOwn(spots, spot) && (wanted = spots[spot]));
 globalThis.film = Object.assign(film, {
-  now, heap, finger, mine, stops, words, number, pool, acts, toScreen, renderer,
-  state: () => ({ act, scene: film.act, q: now.q, speed: now.speed, stirred: finger.long, stop, at: number.at, isOver: Boolean(words.isOver), hasKey: Boolean(mine.key) }),
-  isReady: true,
+  now, mine, secret, card, words, number, publicName, renderer,
+  /** For the tour: runs until something is so. */
+  async to(test, most = 240) {
+    film.isBlind = true;
+    let isFound = false;
+    for (let t = 0; t < most && !(isFound = Boolean(test())); t += 0.05) await film.run(0.05, 0.05);
+    film.isBlind = false;
+    return isFound;
+  },
 });
-film.start();
+Object.defineProperties(film, { act: { get: () => act }, line: { get: () => document.getElementById("together-line").textContent } });
+film.start(renderer);
 void play();

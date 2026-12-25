@@ -1,0 +1,32 @@
+{
+ "en": {
+  "outage": 10.36,
+  "command": 3.57,
+  "hang": 7.03,
+  "own": 7.19,
+  "pass": 5.23,
+  "nobody": 6.15,
+  "three": 3.02,
+  "stepOne": 3.5,
+  "stepTwo": 2.9,
+  "stepThree": 3.03,
+  "name": 8.19,
+  "take": 4.18,
+  "next": 2.53
+ },
+ "de": {
+  "outage": 8.39,
+  "command": 2.75,
+  "hang": 6.67,
+  "own": 6.02,
+  "pass": 4.7,
+  "nobody": 4.24,
+  "three": 2.62,
+  "stepOne": 3.27,
+  "stepTwo": 2.87,
+  "stepThree": 2.53,
+  "name": 8.52,
+  "take": 3.73,
+  "next": 3.15
+ }
+}

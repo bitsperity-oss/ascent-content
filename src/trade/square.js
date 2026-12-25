@@ -1,8 +1,8 @@
 // Our square: the turned board on its scale, the houses, ten people of painted wood and the ten things they hold.
 import * as THREE from "three";
-import { clamp, follow, isCalm, mix, outBack, smooth, smoother } from "../../shared/together/film.js";
+import { clamp, follow, isCalm, mix, smooth, smoother } from "../../shared/together/film.js";
 import { GOODS, PEOPLE as NAMES } from "./model.js";
-import { cast, paint, scene, world } from "./stage.js";
+import { cast, HEAVY, paint, scene, world } from "./stage.js";
 
 const { sin, cos, PI, abs } = Math;
 export const items = [];
@@ -103,8 +103,11 @@ export const LOOKS = {
   beekeeper: { neck: 1.12 }, ida: { neck: 1.02, shoulder: 0.95, chest: 0.86 }, amara: { neck: 1.16, shoulder: 1.05 }, farmer: { neck: 1.12 },
   child: { neck: 0.83, shoulder: 0.76, chest: 0.655, small: 0.83 },
 };
-/** Where people stand: on the outer ring six, on the inner four. Angles from the front, to the right. */
-const PLACES = { potter: [1, -0.56], child: [1, 0.56], beekeeper: [1, 1.57], farmer: [1, 2.6], cobbler: [1, -2.6], fisher: [1, -1.57], baker: [0, 0.0], nora: [0, 1.57], amara: [0, PI], ida: [0, -1.57] };
+/**
+ * Where people stand: on the outer ring six, on the inner four. Angles from the front, to the right. In front the two pairs of the story:
+ * who has bread and the shoemaker on the left, potter and baker on the right.
+ */
+const PLACES = { nora: [1, -0.98], cobbler: [1, -0.42], potter: [1, 0.42], baker: [1, 0.98], beekeeper: [1, 1.75], fisher: [1, -1.75], child: [0, 0], farmer: [0, 1.57], amara: [0, PI], ida: [0, -1.57] };
 export const RADIUS = [1.98, 4.08];
 
 /** People and things are a little too large for their houses, as toys are. */
@@ -142,7 +145,7 @@ export function buildPeople(toys) {
   });
 }
 /** Things look good a little from the side. */
-const POSES = { jug: [0, 0.35], loaf: [0.4, 0.25], fish: [0.1, 0.25], stool: [0.2, 0.3], boots: [0, 0.5], honey: [0, 0.1], lamp: [0, 0.4], fiddle: [-0.35, 0.25], hen: [0, 0.45], shell: [0.25, 0.1] };
+const POSES = { jug: [0, 0.35], loaf: [0.4, 0.25], fish: [0.1, 0.25], bread: [0.4, 0.25], boots: [0, 0.5], honey: [0, 0.1], lamp: [0, 0.4], fiddle: [-0.35, 0.25], hen: [0, 0.45], shell: [0.25, 0.1] };
 
 export const standing = (person, out = new THREE.Vector3()) => {
   const a = person.angle + rings[person.ring + 1].userData.turn;
@@ -188,7 +191,7 @@ export function stepPeople(dt, time) {
     p.turn = follow(p.turn, wanted, dt, 6);
     p.tilt = follow(p.tilt, high, dt, 6);
     p.group.rotation.y = home + p.turn * (0.3 + 0.3 * p.reach);
-    p.lean.rotation.set(0.01 + p.slump * 0.13 + p.offering * 0.16 + p.eager * 0.07 + p.reach * 0.17, 0, sway + (isCalm ? 0 : sin(p.dance * 9) * 0.13 * smooth(p.dance * 1.5)));
+    p.lean.rotation.set(0.01 + p.slump * 0.13 + p.offering * 0.16 + p.eager * 0.07 + p.reach * 0.1, 0, sway + (isCalm ? 0 : sin(p.dance * 9) * 0.13 * smooth(p.dance * 1.5)));
     const shake = p.no > 0 ? sin((1 - p.no) * 21) * 0.42 * smooth(p.no * 3) : 0;
     const nod = p.yes > 0 ? sin((1 - p.yes) * 14) * 0.2 * smooth(p.yes * 3) : 0;
     p.head.rotation.set(-0.2 - p.tilt * 0.8 + p.slump * 0.24 + nod - p.shown * 0.09, p.turn * 0.62 + shake, sway * 1.4 + p.slump * 0.03 * sin(p.phase));
@@ -268,24 +271,23 @@ function put(toys, name, x, z, turn = 0, size = 1, { seed = x * 3 + z, dark = 0.
   if (dark) heavies.push([x, z, wide ?? 1.1 * size, dark]);
   return mesh;
 }
-export const pennants = [];
 export function buildTown(toys) {
   const around = (a, r) => [sin(a) * r, cos(a) * r, a + PI];
   const row = [["house2", 3.62, 6.55, 0.98], ["house3", 3.2, 6.62, 0.94], ["tower", 2.86, 6.6, 0.92], ["house1", 2.5, 6.6, 0.98], ["house4", 2.14, 6.7, 0.95], ["house4", -2.32, 6.62, 1.0], ["house1", -1.98, 6.75, 0.86]];
   for (const [name, a, r, size] of row) put(toys, name, ...around(a, r), size, { wide: 1.35 });
   put(toys, "stall1", ...around(-1.52, 6.35), 0.92);
-  put(toys, "stall2", ...around(1.66, 6.35), 0.92);
-  put(toys, "stall3", ...around(1.18, 6.45), 0.84);
-  for (const [name, a, r, size] of [["tree", 3.93, 6.9, 0.95], ["tree", 1.42, 7.1, 0.75], ["bush", -1.14, 6.5, 0.86], ["tree", 2.33, 5.85, 0.55], ["bush", 0.86, 6.7, 0.72]]) put(toys, name, ...around(a, r), size, { wide: 0.6 });
-  put(toys, "crateOfFish", ...around(-0.83, 6.3).toSpliced(2, 1, 0.6), 0.95, { wide: 0.7 });
-  put(toys, "crateOfLoaves", ...around(-0.36, 6.55).toSpliced(2, 1, -0.25), 0.95, { wide: 0.7 });
-  put(toys, "barrel", ...around(0.5, 6.6), 0.95, { wide: 0.5 });
-  put(toys, "barrel", ...around(0.62, 6.85), 0.8, { wide: 0.45 });
-  put(toys, "cat", ...around(0.12, 6.75).toSpliced(2, 1, 0.5), 1.15, { wide: 0.45, dark: 0.45 });
+  put(toys, "stall2", ...around(1.9, 6.35), 0.92);
+  put(toys, "stall3", ...around(1.5, 6.45), 0.84);
+  for (const [name, a, r, size] of [["tree", 3.93, 6.9, 0.95], ["tree", -0.62, 7.05, 0.6], ["bush", -1.14, 6.5, 0.86], ["tree", 2.36, 5.85, 0.55], ["bush", 0.12, 6.9, 0.66]]) put(toys, name, ...around(a, r), size, { wide: 0.6 });
+  put(toys, "crateOfFish", ...around(-1.32, 6.5).toSpliced(2, 1, 0.6), 0.95, { wide: 0.7 });
+  put(toys, "barrel", ...around(-0.1, 6.6), 0.95, { wide: 0.5 });
+  put(toys, "barrel", ...around(-0.22, 6.85), 0.8, { wide: 0.45 });
+  put(toys, "cat", ...around(0.52, 6.75).toSpliced(2, 1, 0.5), 1.15, { wide: 0.45, dark: 0.45 });
   put(toys, "well", 0, 0, 0, 1, { wide: 0.95, dark: 0.7 });
   const water = new THREE.Mesh(dressed(new THREE.CircleGeometry(0.62, 40).rotateX(-PI / 2).translate(0, 0.38, 0), "#2f7f8c"), paint({}, { ground: { head: "", body: "c = vec3(.03,.13,.15); rough = .06; coat = 2.4; float w = length(p.xz) * 26. - time * 3.; n = normalize(vec3(p.x, 0., p.z) * cos(w) * .10 + vec3(n2(p.xz * .7 + time * .03) - .5, 3.4, n2(p.zx * .7 - time * .03) - .5)); shade = .9;" } }));
   scene.add(water);
-  heavies.slice(0, 14).forEach((h, i) => world.heavy.value[i].set(...h));
+  heavies.slice(0, HEAVY).forEach((h, i) => world.heavy.value[i].set(...h));
+  buildLoaves(toys);
   // Little flags from roof to roof.
   const lines = [[[-5.9, 2.9, -3.0], [-1.7, 3.6, -6.3]], [[-1.0, 3.5, -6.2], [3.6, 3.0, -5.4]], [[-6.9, 2.0, 0.6], [-5.6, 2.7, -3.2]]];
   const colours = ["#d8472f", "#fbf4e4", "#e8a52c", "#2f7f88", "#fbf4e4", "#c4304a"].map((c) => new THREE.Color(c).getRGB({}, THREE.SRGBColorSpace));
@@ -310,6 +312,28 @@ export function buildTown(toys) {
   const flags = new THREE.Mesh(cloth, paint({}, { defines: isCalm ? {} : { WAVE: "" }, side: THREE.DoubleSide }));
   flags.frustumCulled = false;
   scene.add(cast(flags));
+}
+
+/** What the baker still has: twenty loaves, one on the other. */
+export const PILE = new THREE.Vector3(5.6, 0, 2.55);
+function buildLoaves(toys) {
+  const group = new THREE.Group(), skin = paint({ seed: 2, glad: 0.55 });
+  const board = cast(new THREE.Mesh(dressed(new THREE.BoxGeometry(2.6, 0.12, 1.95).translate(0, 0.06, 0), "#8a5a34", { mat: 1, shade: () => 0.8 }), paint({ seed: 5 })));
+  group.add(board);
+  const loaves = cast(new THREE.InstancedMesh(toys.loaf, skin, 20)), one = new THREE.Object3D();
+  let n = 0;
+  for (const [layer, [wide, deep]] of [[3, 4], [2, 3], [1, 2]].entries()) for (let i = 0; i < wide; i++) for (let j = 0; j < deep; j++) {
+    one.position.set((i - (wide - 1) / 2) * 0.82, 0.29 + layer * 0.3, (j - (deep - 1) / 2) * 0.46);
+    one.rotation.set(0, sin(n * 7.1) * 0.12, 0);
+    one.scale.setScalar(0.74);
+    one.updateMatrix();
+    loaves.setMatrixAt(n++, one.matrix);
+  }
+  loaves.frustumCulled = false;
+  group.add(loaves);
+  group.position.copy(PILE);
+  group.rotation.y = 0.62;
+  scene.add(group);
 }
 
 // ---------------------------------------------------------------- the scale
@@ -380,14 +404,25 @@ export const knock = (much = 1) => (scale.speed -= much * 0.7);
 
 export function buildHand(toys) {
   const group = new THREE.Group();
-  const hand = cast(new THREE.Mesh(toys.hand, paint({ glad: 1, seed: 3, lift: 0.22 }, lively)));
+  const hand = cast(new THREE.Mesh(toys.hand, paint({ glad: 0.6, seed: 3 }, lively)));
   const shell = cast(new THREE.Mesh(toys.shell, paint({ glad: 1, seed: 20.7 }, lively)));
   shell.position.set(0.02, 0.42, 0.02);
   shell.rotation.set(0.35, 0.3, 0.42);
   shell.scale.setScalar(1.6);
   group.add(hand, shell);
+  // The ones that somebody simply makes. They fall into the hand at the end.
+  const more = [[-0.42, 0.5, 0.1], [0.36, 0.52, 0.16], [0.0, 0.88, -0.1], [-0.3, 0.95, 0.22], [0.38, 1.0, -0.06], [0.05, 1.32, 0.12]].map(([x, y, z], i) => {
+    const one = cast(new THREE.Mesh(toys.shell, paint({ glad: 0.75, seed: 21 + i }, lively)));
+    one.position.set(x, y, z);
+    one.rotation.set(0.35 + sin(i * 5) * 0.5, i * 1.9, cos(i * 3) * 0.6);
+    one.scale.setScalar(1.36);
+    one.visible = false;
+    group.add(one);
+    return { mesh: one, y };
+  });
+  // So close, the shadow has to fit exactly, or it leaves speckles on the fingers.
+  for (const { userData } of group.children) userData.far = userData.near;
   group.visible = false;
   scene.add(group);
-  return { group, hand, shell };
+  return { group, hand, shell, more };
 }
-export const bounce = (k) => outBack(k, 1.7);

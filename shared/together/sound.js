@@ -26,7 +26,12 @@ export const CHORDS = {
 };
 export const hertz = (note) => 440 * 2 ** ((note - 69) / 12);
 
-let audio, out, dry, hall, noise, isMuted = false;
+/** How loud everything is together. The limiter behind it catches what would be too much. */
+const LOUD = 1.8;
+/** The music against the narrator, who is what one comes for. */
+const MUSIC = 0.55;
+
+let audio, out, music, dry, hall, noise, isMuted = false;
 let pad = [];
 let mood = { chord: "alone", loud: 0, open: 500 };
 const plucked = new Map();
@@ -53,8 +58,10 @@ function start() {
   audio = new AudioContext({ latencyHint: "interactive" });
   const limit = new DynamicsCompressorNode(audio, { threshold: -14, knee: 12, ratio: 6, attack: 0.004, release: 0.25 });
   limit.connect(ceiling(audio.destination));
-  out = gain(isMuted ? 0 : 0.85, limit);
-  dry = gain(1, out);
+  out = gain(isMuted ? 0 : LOUD, limit);
+  // Everything but the narrator goes through here, so that it can step back while somebody speaks.
+  music = gain(MUSIC, out);
+  dry = gain(1, music);
   const long = Math.floor(audio.sampleRate * 4.6);
   const echo = audio.createBuffer(2, long, audio.sampleRate);
   noise = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate);
@@ -73,7 +80,7 @@ function start() {
   }
   const room = new ConvolverNode(audio, { buffer: echo });
   hall = gain(1, room);
-  room.connect(gain(0.9, out));
+  room.connect(gain(0.9, music));
   for (let i = 0; i < 7; i++) {
     const loud = gain(0, dry);
     loud.connect(gain(0.6, hall));
@@ -147,7 +154,7 @@ function output(at, loud, pan, wet) {
 }
 
 export const sound = {
-  /** Call it in pointerdown, pointerup and keydown. Before the first touch everything here stays silent and harmless. */
+  /** Runs when the film begins and at every touch: Ascent lets a work sound at once, other places only after a touch. */
   wake() {
     if (!audio) start();
     if (audio.state !== "running" && !document.hidden) void audio.resume();
@@ -157,17 +164,21 @@ export const sound = {
   },
   /** For a work that builds a voice of its own: { audio, dry, hall, noise }, or nothing before the first touch. */
   get inside() {
-    return audio ? { audio, dry, hall, noise, gain } : undefined;
+    return audio ? { audio, out, dry, hall, noise, gain } : undefined;
   },
   toggle() {
     isMuted = !isMuted;
-    out?.gain.setTargetAtTime(isMuted ? 0 : 0.85, audio.currentTime, 0.08);
+    out?.gain.setTargetAtTime(isMuted ? 0 : LOUD, audio.currentTime, 0.08);
     return !isMuted;
   },
   /** The bed under everything. chord: a name of CHORDS or notes. loud 0 to 1, open: how bright in hertz, seconds: how slowly. */
   mood(chord, { loud = 0.5, open = 700, seconds = 1.6 } = {}) {
     mood = { chord, loud, open };
     setPad(seconds);
+  },
+  /** The music steps back while the narrator speaks. */
+  duck(isDown) {
+    music?.gain.setTargetAtTime(isDown ? MUSIC * 0.35 : MUSIC, audio.currentTime, isDown ? 0.12 : 0.6);
   },
   /** The two seconds of silence before the great moment. */
   hush(seconds = 0.25) {
@@ -321,4 +332,5 @@ export const sound = {
 };
 
 for (const kind of ["pointerdown", "pointerup", "keydown"]) addEventListener(kind, () => sound.wake(), { capture: true });
+sound.wake();
 document.addEventListener("visibilitychange", () => audio && void (document.hidden ? audio.suspend() : audio.resume()));

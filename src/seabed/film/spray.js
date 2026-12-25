@@ -1,6 +1,6 @@
-// Bubbles, sand that is stirred up, spray and rain. And the ship.
+// Bubbles, sand that is stirred up, spray and rain.
 import * as THREE from "three";
-import { between, blend, join, limb, place, reseed, skin } from "./nets.js";
+import { between, reseed } from "./nets.js";
 import { isSmall, matter, scene, world } from "./stage.js";
 
 /** Small round things with a life of their own. kind: "bubble" rises, "sand" hangs like a cloud, "drop" falls. */
@@ -95,51 +95,6 @@ export function createRain() {
   mesh.visible = false;
   scene.add(mesh);
   return { mesh, much };
-}
-
-/** A schooner, seen from the lagoon. */
-export function createShip() {
-  const hull = skin((x, y, z) => {
-    const u = z / 9;
-    const wide = 2.1 * (1 - Math.max(0, u) ** 2.4) * (1 - 0.35 * Math.max(0, -u) ** 3);
-    const top = 2.1 + 0.9 * u * u + 0.3 * Math.max(0, u);
-    const k = Math.min(1, Math.max(0, (y + 1.6) / 3.4));
-    const d = Math.max(Math.abs(x) - wide * k ** 0.45, y - top, -1.6 - y, Math.abs(z + 0.02) - 9 + Math.max(0, 1.4 - y) * 0.4);
-    return Math.max(d, -Math.max(Math.abs(x) - wide * k ** 0.45 + 0.16, top - 0.65 - y, Math.abs(z) - 8.5)) * 0.8;
-  }, [-2.5, -1.8, -9.4], [2.5, 3.8, 9.4], isSmall ? 0.26 : 0.19);
-  const parts = [{ geometry: hull, color: [0, 0, 0] }];
-  for (const [z, h] of [[2.8, 13], [-3.2, 12]]) parts.push({ geometry: new THREE.CylinderGeometry(0.09, 0.17, h, 9), matrix: place(0, 1 + h / 2, z), color: [1, 0, 0] });
-  parts.push({ geometry: skin((x, y, z) => limb(x, y, z, 0, 2.7, 8.4, 0, 3.9, 12.6, 0.13, 0.06), [-0.3, 2.3, 8], [0.3, 4.2, 12.9], 0.1), color: [1, 0, 0] });
-  const sail = (points, belly) => {
-    const n = 10;
-    const [p, f] = [[], []];
-    const [a, b, c, d] = points.map((v) => new THREE.Vector3(...v));
-    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) {
-      const [s, t] = [i / n, j / n];
-      const v = a.clone().lerp(b, s).lerp(d.clone().lerp(c, s), t);
-      p.push(v.x + belly * Math.sin(Math.PI * s) * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.1)), v.y, v.z);
-      if (i < n && j < n) { const k = i * (n + 1) + j; f.push(k, k + 1, k + n + 2, k, k + n + 2, k + n + 1); }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(p), 3));
-    g.setIndex(f);
-    g.computeVertexNormals();
-    parts.push({ geometry: g, color: [2, 0, 0] });
-  };
-  sail([[0, 3.6, 2.6], [0, 11.8, 2.6], [0, 13.2, -0.8], [0, 3.8, -2.6]], 1.0);
-  sail([[0, 3.6, -3.4], [0, 10.8, -3.4], [0, 12.2, -7.2], [0, 3.9, -9.4]], 1.1);
-  sail([[0, 13.2, 2.9], [0, 13.1, 3.0], [0, 4.0, 12.2], [0, 3.8, 4.2]], 0.9);
-  const mesh = new THREE.Mesh(join(parts), matter({
-    side: THREE.DoubleSide,
-    fragment: `float g = n2(vec2(loc.z * .06, loc.y * .9)); float plank = smoothstep(.0, .08, abs(fract(loc.y * 3.2) - .5));
-if (tone.r < .5) { c = mix(vec3(.05, .055, .06), vec3(.10, .09, .08), g) * (.6 + .4 * plank); c = mix(c, vec3(.82, .76, .62), step(1.45, loc.y - .1 * loc.z * loc.z / 81. * 9.) * step(loc.y - .1 * loc.z * loc.z / 81. * 9., 1.72)); shine = .3; }
-else if (tone.r < 1.5) c = vec3(.45, .30, .17) * (.8 + .3 * g);
-else { c = vec3(.86, .80, .68) * (.88 + .16 * n2(loc.zy * .16)); c *= 1. - .16 * smoothstep(.04, .0, abs(fract(loc.z * .8) - .5)); soft = .7; }`,
-  }));
-  mesh.visible = false;
-  scene.add(mesh);
-  void blend;
-  return mesh;
 }
 
 /** Smoke of small fires: [x, y, z, how big]. It rises, leans with the wind and goes. */

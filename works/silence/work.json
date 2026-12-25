@@ -2,16 +2,16 @@
   "name": "silence",
   "title": { "en": "Silence Her", "de": "Bring sie zum Schweigen" },
   "summary": {
-    "en": "A woman sings, and a whole valley of paper houses listens. You are the one who wants quiet. Put out the windows.",
-    "de": "Eine Frau singt, und ein ganzes Tal aus Papierhäusern hört zu. Du willst deine Ruhe. Mach die Fenster aus."
+    "en": "Where are your posts kept if no company keeps them? A singer, a valley full of windows, and you may try to make her quiet.",
+    "de": "Wo liegen deine Beiträge, wenn keine Firma sie aufbewahrt? Eine Sängerin, ein Tal voller Fenster, und du darfst versuchen, sie zum Schweigen zu bringen."
   },
   "description": {
-    "en": "Amara stands on a ledge in a valley cut out of card, and she sings. In every lit window somebody sings with her. Your part is simple: put them out, one after the other, until it is quiet.\n\nIt is easier than you think, and then it is not. Tap as fast as you like. The voices come from a program, no human was recorded, and everything you do becomes part of the music.\n\nTurn the sound on for this one. Headphones, if you have them.",
-    "de": "Amara steht auf einem Felsen in einem Tal aus Karton, und sie singt. In jedem hellen Fenster singt jemand mit. Deine Aufgabe ist einfach: Mach sie aus, eins nach dem anderen, bis Ruhe ist.\n\nDas geht leichter, als du denkst, und dann nicht mehr. Tipp so schnell du willst. Die Stimmen kommen aus einem Programm, kein Mensch wurde aufgenommen, und alles, was du tust, wird ein Teil der Musik.\n\nHier unbedingt den Ton anmachen. Am besten mit Kopfhörern."
+    "en": "If a platform deletes you, you are gone for everybody at once, because everything you wrote is stored with that one company. This short film shows how it works without one.\n\nOn Nostr, an open network that belongs to nobody, your app sends what you write to several computers at the same time. They are called relays, and anybody can run one. Amara sings from her rock, and in a valley cut out of paper you can watch her song go to the windows and on to the people who follow her. Each window may say no. Then you try it yourself: tap the windows dark, one after the other.\n\nYou need to know nothing beforehand. A narrator explains every step. Turn the sound on for this one.",
+    "de": "Löscht dich eine Plattform, bist du auf einen Schlag für alle weg, denn alles, was du geschrieben hast, liegt bei dieser einen Firma. Dieser kurze Film zeigt, wie es ohne sie geht.\n\nBei Nostr, einem offenen Netz, das niemandem gehört, schickt deine App alles, was du schreibst, an mehrere Computer gleichzeitig. Sie heißen Relays, und jeder darf einen betreiben. Amara singt auf ihrem Felsen, und in einem Tal aus Papier siehst du, wie ihr Lied zu den Fenstern fliegt und von dort zu den Leuten, die ihr folgen. Jedes Fenster darf Nein sagen. Dann probierst du es selbst: Tipp die Fenster dunkel, eins nach dem anderen.\n\nVorwissen brauchst du keins. Eine Erzählerin erklärt jeden Schritt. Hier unbedingt den Ton anmachen."
   },
-  "kind": "music",
+  "kind": "film",
   "place": ["Technology", "Nostr"],
-  "tags": ["song", "choir", "drum", "paper", "voice", "nostr", "relay", "freedom", "rhythm", "valley"],
+  "tags": ["nostr", "relay", "posts", "platform", "censorship", "song", "choir", "paper", "voice", "bitsperity"],
   "languages": ["en", "de"],
   "preview": "preview.webp",
   "minutes": 2,

@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 export const HIGH = 1.5; // one block, joint included
 export const WIDE = 4;
 export const SHOWN = 72; // blocks of the own tower that exist at a time
-const SIGNS = "0123456789abcdef.,BTC";
+const SIGNS = "0123456789abcdef.,";
 const LINE = 80; // signs a block can carry: 64 of its hash and 16 for its number
 
 export const air = {
@@ -104,13 +104,13 @@ void main() {
   vec3 v = normalize(cameraPosition - at), m = normalize(n); float row = state.x, heat = state.y, spin = state.z;
   vec3 c = stone(m, v, on + row * 3.7, row);
   float edge = (${HIGH.toFixed(2)} - .09) * .5 - abs(on.y);
-  c *= .55 + .45 * smoothstep(0., .22, edge);
+  c *= own.y > .7 ? 1.5 : .55 + .45 * smoothstep(0., .22, edge);
   float isZero = 0., ink = 0.;
   if (own.z > .7) {
-    // The hash, four lines of sixteen, cut into the front.
-    vec2 p = vec2((on.x + 1.78) / 3.56 * 16., (.60 - on.y) / 1.20 * 4.); vec2 cell = floor(p);
-    if (p.x > 0. && p.x < 16. && p.y > 0. && p.y < 4.) {
-      float column = cell.y * 16. + cell.x, which = at_(column, row);
+    // The beginning of the hash, one short line beside the padlock.
+    vec2 p = vec2((on.x + .02) / 1.80 * 10., (.17 - on.y) / .34);
+    if (p.x > 0. && p.x < 10. && p.y > 0. && p.y < 1.) {
+      float column = floor(p.x), which = at_(column, row);
       if (spin > rand(vec2(column, row))) which = floor(rand(vec2(column + floor(time * 24.), row)) * 16.);
       ink = sign_(which, (fract(p) - vec2(.06, .02)) / vec2(.88, .96));
       isZero = 1.; for (float i = 0.; i <= column; i++) { if (at_(i, row) > .5) { isZero = 0.; break; } }
@@ -119,10 +119,12 @@ void main() {
     vec2 p = vec2((1.68 - on.z) / 3.36 * 7., (.38 - on.y) / .76); float which = p.x > 0. && p.x < 7. ? at_(64. + floor(p.x), row) : 255.;
     if (p.y > 0. && p.y < 1.) ink = sign_(which, (vec2(fract(p.x), p.y) - vec2(.05, 0.)) / vec2(.9, 1.)) * .6;
   }
-  vec3 cut = mix(vec3(.36,.35,.34), EMBER * mix(.55, 1.25, isZero) + vec3(.18,.13,.04) * isZero, heat);
-  c = mix(c, cut, ink * mix(.62, .96, heat));
+  vec3 cut = mix(vec3(.36,.35,.34), EMBER * mix(.55, 1.25, isZero) + vec3(.18,.13,.04) * isZero, min(1., heat)) * (1. + .5 * max(0., heat - 1.));
+  c = mix(c, cut, ink * mix(.62, .96, min(1., heat)));
   // The joint glows and lights the edges of the stone.
-  c += EMBER * heat * (exp(-edge * 15.) * .95 + exp(-edge * 4.) * .16) * (.88 + .12 * sin(time * 1.7 + row));
+  // On top it is the rim that glows, and the middle stays stone, so that somebody can stand there.
+  float rim = own.y > .7 ? 1.94 - max(abs(on.x), abs(on.z)) : edge;
+  c += EMBER * heat * (exp(-rim * 15.) * .95 + exp(-rim * 4.) * .16) * (.88 + .12 * sin(time * 1.7 + row));
   if (abs(hole - row) < .5 && own.x > .7) {
     vec2 q = abs(vec2(on.z, on.y)) - vec2(.80, .36); float inside = smoothstep(.02, -.02, max(q.x, q.y)), near_ = exp(-max(max(q.x, q.y), 0.) * 5.);
     float glow = mix(1., .0, open);
@@ -141,7 +143,7 @@ void main() {
     place: geometry.attributes.place,
     pose: geometry.attributes.pose,
     write(row, hash, height = "") {
-      for (let i = 0; i < 64; i++) rows[row * LINE + i] = codes.get(hash[i]);
+      for (let i = 0; i < 64; i++) rows[row * LINE + i] = codes.get(hash[i]) ?? 255;
       for (let i = 0; i < 16; i++) rows[row * LINE + 64 + i] = codes.get(height[i]) ?? 255;
       text.needsUpdate = true;
     },
@@ -203,29 +205,35 @@ void main() {
   return { group, shared, spots };
 }
 
-/** The payment: a bar of glowing metal that fits into its block. */
+/** A payment: a bar of glowing metal that fits into its block. On the one that counts stands its amount, and the first digit can roll. */
 export function bar(glyphs) {
+  const uniforms = { ...air, glyphs: { value: glyphs }, heat: { value: 1 }, roll: { value: 0 }, slide: { value: 0 }, isPlain: { value: glyphs ? 0 : 1 }, mark: { value: 17 }, ghost: { value: 0 } };
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...air, glyphs: { value: glyphs }, heat: { value: 1 } },
+    uniforms,
     vertexShader: `varying vec3 at, n, on, own; void main() { on = position; own = normal; vec4 p = modelMatrix * vec4(position, 1.); at = p.xyz; n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `${AIR}${STONE}
-varying vec3 at, n, on, own; uniform sampler2D glyphs; uniform float heat;
+varying vec3 at, n, on, own; uniform sampler2D glyphs; uniform float heat, roll, slide, isPlain, mark, ghost;
 void main() {
+  // A payment that is said to have never happened has holes.
+  if (ghost > 0. && rand(floor(on.xy * 26.) + floor(on.z * 26.)) < ghost) discard;
   vec3 v = normalize(cameraPosition - at), m = normalize(n); float to = max(dot(m, sun), 0.);
   float ripple = noise(on.xy * vec2(1.6, 4.) + time * .35) * .5 + noise(on.xz * 3. - time * .5) * .5;
   vec3 c = EMBER * (.80 + .35 * ripple + .25 * to) + vec3(.10,.22,.04) * (.35 + .65 * to);
   c += vec3(1.,.72,.38) * pow(1. - max(dot(m, v), 0.), 2.4) * .45 + vec3(1.) * pow(max(dot(normalize(sun + v), m), 0.), 40.) * .5;
   c = mix(stone(m, v, on, 3.) + EMBER * .16, c, heat);
-  if (own.z > .7) {
-    float text[10] = float[10](1., 0., 17., 0., 0., 0., 99., 18., 19., 20.);
-    vec2 p = vec2((on.x + 1.46) / 2.92 * 10., (.25 - on.y) / .50);
-    if (p.x > 0. && p.x < 10. && p.y > 0. && p.y < 1.) { float which = text[int(p.x)];
-      if (which < 60.) { vec2 cell = vec2(mod(which, 8.), floor(which / 8.)); float ink = textureLod(glyphs, (cell + vec2(clamp((fract(p.x) - .04) / .92, .02, .98), p.y)) / vec2(8., 4.), 1.).r; c = mix(c, vec3(.16,.035,.01), ink * .92); } }
+  if (own.z > .7 && isPlain < .5) {
+    float text[6] = float[6](1., 0., mark, 0., 0., 0.);
+    vec2 p = vec2((on.x - slide + 1.02) / 2.04 * 6., (.27 - on.y) / .54);
+    if (p.x > 0. && p.x < 6. && p.y > 0. && p.y < 1.) {
+      float which = text[int(p.x)], y = p.y;
+      if (p.x < 1.) { y += roll; which = y > 1. ? 0. : 1.; y = fract(y); }
+      vec2 cell = vec2(mod(which, 8.), floor(which / 8.)); float ink = textureLod(glyphs, (cell + vec2(clamp((fract(p.x) - .04) / .92, .02, .98), clamp(y, .02, .98))) / vec2(8., 4.), 1.).r;
+      c = mix(c, vec3(.16,.035,.01), ink * .92); }
   }
   gl_FragColor = vec4(veil(c, at, cameraPosition), 1.);
 }`,
   });
-  return new THREE.Mesh(new RoundedBoxGeometry(3.4, 0.68, 1.56, 3, 0.05), material);
+  return Object.assign(new THREE.Mesh(new RoundedBoxGeometry(3.4, 0.68, 1.56, 3, 0.05), material), { set: uniforms });
 }
 
 /** Air all around. */

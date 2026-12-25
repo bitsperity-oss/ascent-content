@@ -1,0 +1,26 @@
+{
+ "en": {
+  "pencil": 6.27,
+  "apart": 9.61,
+  "who": 5.16,
+  "nobody": 5.5,
+  "stepOne": 3.27,
+  "stepTwo": 3.0,
+  "stepThree": 9.15,
+  "prices": 4.85,
+  "take": 6.85,
+  "next": 3.04
+ },
+ "de": {
+  "pencil": 5.94,
+  "apart": 7.6,
+  "who": 4.83,
+  "nobody": 4.07,
+  "stepOne": 2.38,
+  "stepTwo": 2.53,
+  "stepThree": 8.87,
+  "prices": 4.49,
+  "take": 6.12,
+  "next": 2.75
+ }
+}

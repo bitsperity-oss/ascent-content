@@ -1,20 +1,41 @@
 {
   "name": "drop",
-  "title": { "en": "The Last Drop", "de": "Der letzte Tropfen" },
+  "title": {
+    "en": "The Last Drop",
+    "de": "Der letzte Tropfen"
+  },
   "summary": {
-    "en": "A waterfall as high as a mountain, at midnight. Pull the years through your hand and listen to what is left.",
-    "de": "Ein Wasserfall, so hoch wie ein Berg, um Mitternacht. Zieh die Jahre durch die Hand und hör, was übrig bleibt."
+    "en": "How many euros will there be in ten years? Nobody knows. With bitcoin, you can work it out.",
+    "de": "Wie viele Euro gibt es in zehn Jahren? Das weiß niemand. Bei Bitcoin kannst du es ausrechnen."
   },
   "description": {
-    "en": "It roars so loud that you cannot hear anything else. Somebody stands in front of it with a lantern. Then you take hold of the night and pull, and with a blow the river is half as wide.\n\nA film for one hand about a quantity that was settled on the first day, and about an end that everybody has known from the beginning. It goes from the loudest place to the quietest one, so put headphones on, and give it four minutes.\n\nNo prices, no advice. The numbers on the water are real.",
-    "de": "Es tost so laut, dass man nichts anderes hört. Jemand steht davor mit einer Laterne. Dann greifst du in die Nacht und ziehst, und mit einem Schlag ist der Fluss nur noch halb so breit.\n\nEin Film für eine Hand über eine Menge, die am ersten Tag schon feststand, und über ein Ende, das alle von Anfang an kennen. Er führt vom lautesten Ort zum stillsten. Setz also Kopfhörer auf und nimm dir vier Minuten.\n\nKeine Kurse, kein Rat. Die Zahlen auf dem Wasser stimmen."
+    "en": "New euros are made when a bank lends money, they vanish when it is paid back, and nowhere is it written how many there may be. Bitcoin, a kind of money that exists only on computers, works differently: the number was settled before the first one existed.\n\nThis film shows how that works, in three steps and with one picture: a waterfall as high as a mountain that gets half as wide about every four years, until a single drop is left around the year 2140. You see who gets the new ones, why nobody can add any, and a sum that you can do yourself.\n\nFor everybody who has never heard of any of this. About two minutes, with a narrator. No prices, no advice.",
+    "de": "Neue Euro entstehen, wenn eine Bank Geld verleiht, sie verschwinden, wenn es zurückgezahlt wird, und nirgends steht, wie viele es werden dürfen. Bitcoin, ein Geld, das es nur auf Computern gibt, funktioniert anders: Die Menge stand fest, bevor es den ersten gab.\n\nDieser Film zeigt in drei Schritten, wie das geht, mit einem einzigen Bild: einem Wasserfall, so hoch wie ein Berg, der etwa alle vier Jahre halb so breit wird, bis um das Jahr 2140 ein letzter Tropfen übrig bleibt. Du siehst, wer die neuen bekommt, warum niemand welche dazutun kann, und eine Rechnung, die du selbst nachrechnen kannst.\n\nFür alle, die noch nie davon gehört haben. Etwa zwei Minuten, mit Erzählstimme. Keine Kurse, kein Rat."
   },
   "kind": "film",
-  "place": ["Technology", "Bitcoin"],
-  "tags": ["bitcoin", "scarcity", "money", "halving", "waterfall", "night", "stars", "silence", "bitsperity"],
-  "languages": ["en", "de"],
+  "place": [
+    "Technology",
+    "Bitcoin"
+  ],
+  "tags": [
+    "bitcoin",
+    "money",
+    "euro",
+    "scarcity",
+    "halving",
+    "waterfall",
+    "night",
+    "bitsperity"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
-  "minutes": 4,
-  "devices": ["phone", "desktop"],
+  "minutes": 2,
+  "devices": [
+    "phone",
+    "desktop"
+  ],
   "license": "MIT AND CC-BY-SA-4.0"
 }

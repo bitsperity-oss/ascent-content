@@ -1,6 +1,6 @@
 // The lake: a black mirror. It shows what stands round it, bends it where a ring goes, and carries the year.
 import * as THREE from "three";
-import { AIR, camera, FOOT, mirror, onlyDirect, scene, world } from "./stage.js";
+import { AIR, camera, FOOT, mirror, onlyDirect, scene, whenMirrored, world } from "./stage.js";
 import { HEAVEN } from "./sky.js";
 import { LIT } from "./land.js";
 
@@ -51,16 +51,15 @@ const shine = new THREE.ShaderMaterial({
     sign,
     signAt: { value: new THREE.Vector3(0, 0.085, 0.16) }, // middle and half width, as the eye measures it
     signIs: { value: 0 },
-    rest: { value: 0 }, // 1: nobody pulls, and the number lies still
+    rest: { value: 0 }, // 1: time stands, and the number lies still
     rings: { value: rings },
     broad: { value: new Float32Array(RINGS).fill(6) },
     rough: { value: 1 },
     view: { value: new THREE.Matrix4() },
     glow: { value: 0 }, // a drop of gold in the great ring
-    still: { value: 0 }, // looked at from above: more mirror than nature gives
   },
   vertexShader: "uniform float level; varying vec3 at; void main(){ at = vec3(position.x, level, position.z); gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.); }",
-  fragmentShader: `varying vec3 at; uniform sampler2D mirror, sign; uniform vec3 signAt; uniform vec4 rings[${RINGS}]; uniform float signIs, rest, broad[${RINGS}], rough, glow, still; uniform mat4 view;
+  fragmentShader: `varying vec3 at; uniform sampler2D mirror, sign; uniform vec3 signAt; uniform vec4 rings[${RINGS}]; uniform float signIs, rest, broad[${RINGS}], rough, glow; uniform mat4 view;
 ${AIR}${HEAVEN}${LIT}
 vec2 bumps(vec2 p, float s, vec2 go){ vec2 q = p * s + go; return texture2D(noise, q).rg - .5; }
 void main(){
@@ -89,17 +88,15 @@ void main(){
   vec3 n = normalize(vec3(-g.x, 1., -g.y));
   vec3 d = reflect(-to, n); d.y = abs(d.y);
   float face = max(dot(n, to), 0.), edge = .025 + .975 * pow(1. - face, 5.);
-  edge = mix(edge, max(edge, .62), still);
   // The mirror shows the world where the bent ray meets it. The rougher the water, the longer it is drawn down.
   vec3 seen = vec3(0.);
-  float smear = (.004 + .050 * rough) * (1. - still);
-  float j = (hash(gl_FragCoord.xy + fract(time) * 37.) - .5) * (1. - still);
+  float smear = (.004 + .050 * rough);
+  float j = hash(gl_FragCoord.xy + fract(time) * 37.) - .5;
   for (int i = 0; i < 5; i++) {
     vec3 e = normalize(vec3(d.x, max(d.y + (float(i) - 2. + j) * smear * .55, .001), d.z));
     vec4 c = view * vec4(e.x, -e.y, e.z, 0.); vec2 u = c.xy / c.w * .5 + .5;
     u.x = clamp(u.x, .004, .996); float in_ = c.w > 0. ? smoothstep(0., .03, u.y) * smoothstep(1., .97, u.y) : 0.;
     vec3 sky_ = in_ < 1. ? skyAt(e, 1.5).rgb : vec3(0.);
-    if (still > .99) { seen = 5. * mix(sky_, whole(texture2D(mirror, u).rgb), in_); break; }
     seen += in_ > 0. ? mix(sky_, whole(texture2D(mirror, u).rgb), in_) : sky_;
   }
   seen /= 5.;
@@ -111,7 +108,7 @@ void main(){
   float half_ = 210. * roar; vec2 k = vec2(max(abs(foot.x) - half_, 0.), foot.y) / (26. + 90. * sqrt(roar)); float foam = exp(-dot(k, k)) * smoothstep(.002, .05, roar);
   c = mix(c, SILVER * (.32 + .5 * churn) * hole, foam * smoothstep(.25, .7, churn + foam * .35));
   float lace = smoothstep(.58, .75, churn) * exp(-r * .0042) * sqrt(roar); c += SILVER * .10 * lace * hole;
-  c += (mix(SILVER, vec3(1.,.80,.52), glow) * .55 * still + SILVER * .16 * (1. - still)) * line * (.35 + .65 * edge);
+  c += mix(SILVER * .16, vec3(1.,.76,.44) * 1.5, glow) * line * (.35 + .65 * edge);
   // Gold runs from the star behind the water to the feet of whoever looks.
   vec3 st = normalize(vec3(star.x, star.y, star.z) - at); vec3 u1 = normalize(vec3(d.x, d.y * .35, d.z)), u2 = normalize(vec3(st.x, st.y * .35, st.z));
   c += GOLD * star.w * pow(max(dot(u1, u2), 0.), 420.) * .23 * exp(-far * .0002);
@@ -130,8 +127,9 @@ lake.renderOrder = -1; // before the land, that nobody reckons light for the sto
 scene.add(lake);
 onlyDirect.push(lake);
 
+/** The mirror is looked up with the eye it was drawn for. */
+whenMirrored.push(() => water.view.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
 export function moveLake(dt) {
-  water.view.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   for (let i = 0; i < RINGS - 1; i++) {
     const one = rings[i];
     if (one.w <= 0) continue;

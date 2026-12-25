@@ -1,139 +1,98 @@
 /**
- * Stirs, taps, pulls the number through, falls out, falls in. PART picks one piece, Q shows single heights.
- * With --spot fall, beach or hand it begins there.
+ * Plays the film as a person who picks a grain, and with MOMENT=idle as one who only watches.
+ * It throws when the tap did nothing, when a number is no number, or when a line of the narrator never came.
+ * With --spot number, fall, public or key it begins there.
  */
-export default async function ({ page, work, snap, drag, size }) {
-  await work.waitForFunction(() => globalThis.film?.isReady, null, { timeout: 20000 });
-  const state = () => work.evaluate(() => film.state());
-  const run = (seconds, dt = 1 / 24) => work.evaluate(([s, dt]) => film.run(s, dt), [seconds, dt]);
-  const until = async (test, most, what) => {
-    for (let t = 0; t < most; t += 0.5) {
-      if (test(await state())) return;
-      await run(0.5);
-    }
-    throw new Error(`${what} did not happen: ${JSON.stringify(await state())}`);
+export default async function ({ page, work, snap, size }) {
+  const isIdle = process.env.MOMENT === "idle";
+  await work.waitForFunction(() => globalThis.film, null, { timeout: 40000 });
+  const ask = (code) => work.evaluate(code);
+  const run = async (seconds, what) => {
+    await work.evaluate((seconds) => film.run(seconds), seconds);
+    await page.waitForTimeout(260);
+    if (what) await snap(what);
   };
-  const { width, height } = page.viewportSize();
-  const at = (x, y) => ({ x: width * x, y: height * y });
-  if (process.env.Q) {
-    if (process.env.COUNT) console.log(await work.evaluate(() => { const gl = document.createElement("canvas").getContext("webgl2"); return gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL); }));
-    // From here on the film stands still.
-    await work.evaluate(() => { film.during = film.until = film.wait = () => new Promise(() => {}); });
-    await run(8);
-    await work.evaluate(() => { for (const one of document.querySelectorAll("body *")) if (!one.querySelector("canvas") && one.tagName !== "CANVAS") one.style.opacity = 0; });
-    for (const q of process.env.Q.split(",")) {
-      await work.evaluate(([q, speed]) => { film.sharpen(devicePixelRatio); film.still = { q: Number(q), key: 1, palm: 1, day: 1, lamp: 0, speed }; }, [q, Number(process.env.SPEED ?? 0)]);
-      await page.waitForTimeout(350);
-      if (process.env.COUNT) {
-        const count = await work.evaluate(() => new Promise((done) => {
-          let n = 0;
-          const from = performance.now();
-          const next = () => (++n, performance.now() - from > 700 ? done(Math.round((n * 1000) / (performance.now() - from))) : requestAnimationFrame(next));
-          requestAnimationFrame(next);
-        }));
-        console.log(`  ${q}: ${count} pictures a second`);
-      }
-      await snap(process.env.NAME ?? `q${q}`);
+  const when = async (test, most = 60) => {
+    if (!(await ask(`film.to(() => ${test}, ${most})`))) throw new Error(`This never came: ${test}. Act: ${await ask("film.act")}, line: ${await ask("film.line")}`);
+    await page.waitForTimeout(260);
+  };
+  const line = async (key) => when(`film.line === film.words.of("${key}")`);
+  // Only the tour moves the clock, or the film would go on while a picture is taken.
+  await ask("{ const next = requestAnimationFrame; const now = performance.now(); globalThis.requestAnimationFrame = (then) => next(() => then(now)); }");
+  await ask(`film.sharpen(${size === "sharp" ? 2 : 1.3})`);
+  // The preview is cut from this one, and there no words stand in the picture.
+  if (size === "sharp") await ask("document.head.append(Object.assign(document.createElement('style'), { textContent: '#together-line, #together-steps, #together-sound, .tag { visibility: hidden }' }))");
+  const from = await ask("film.act");
+  const order = ["account", "idea", "pick", "number", "fall", "back", "name", "key", "honest", "home"];
+  const has = (act) => order.indexOf(act) >= order.indexOf(from);
+  if (has("account")) {
+    await line("account");
+    await run(2, "01-your-account");
+    await when("film.card.state === 'owned'");
+    await run(1.2, "02-the-companys");
+    await when("film.card.state === 'locked'");
+    await run(1, "03-locked");
+    for (const [i, seconds] of [1.5, 1.5, 1.6, 1.8].entries()) await run(seconds, `04-sand-${i}`);
+    await line("idea");
+    await run(4, "05-idea");
+  }
+  if (has("pick")) {
+    await line("stepOne");
+    await run(3, "06-chance");
+    await when("!document.querySelector('#pick').hidden && document.querySelector('.tag.touch')");
+    await run(1, "07-pick");
+    if (!isIdle) {
+      const { width, height } = page.viewportSize();
+      await (size.startsWith("phone") ? page.touchscreen.tap(width * 0.44, height * 0.42) : page.mouse.click(width * 0.44, height * 0.42));
     }
-    return;
+    await when("film.mine.name", 9);
+    if ((await ask("film.isPicked")) === isIdle) throw new Error("The tap was not what picked the grain");
+    await run(0.4, "08-one-stays");
+    await when("document.querySelector('.tag.long')");
+    await run(2.6, "09-number");
+    const { figures, name } = await ask("({ figures: film.mine.figures, name: film.mine.name })");
+    if (!/^\d{60,78}$/.test(figures) || !/^npub1[02-9ac-hj-np-z]{58}$/.test(name)) throw new Error(`No number or no name: ${figures}, ${name}`);
   }
-  const part = process.env.PART ?? "all";
-  if (part === "idle") {
-    // Nobody does anything: the film has to go to its end by itself.
-    await until(({ isOver }) => isOver, 260, "The end without a hand");
-    const { hasKey } = await state();
-    if (!hasKey) throw new Error("No key was drawn");
-    console.log(`  over after ${Math.round(await work.evaluate(() => film.time))} seconds`);
-    return;
+  if (has("number")) {
+    await line("stepTwo");
+    await run(1, "10-digits");
+    await run(3.5, "11-digits");
+    await run(3.4, "12-digits");
   }
-  if (part === "keys") {
-    // Without a mouse: arrows stir and pull, Enter picks.
-    const press = async (key, seconds) => {
-      await page.keyboard.down(key);
-      await run(seconds);
-      await page.keyboard.up(key);
-    };
-    await until(({ act }) => act === "stir", 12, "The sand");
-    for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"]) await press(key, 0.8);
-    if ((await state()).stirred < 5) throw new Error("The arrows do not stir the sand");
-    await until(({ act }) => act === "seek", 30, "The search");
-    await run(1.5);
-    await press("Enter", 0.2);
-    await until(({ act }) => act === "number", 30, "The number");
-    await press("ArrowRight", 3);
-    if ((await state()).at < 15) throw new Error("The arrows do not pull the number");
-    await until(({ act }) => act === "fall", 30, "The fall");
-    await run(3);
-    await press(" ", 3);
-    const { q } = await state();
-    if (q < 1) throw new Error("The space bar does not pull");
-    return;
+  if (has("fall")) {
+    await when("film.act === 'fall'");
+    for (const [i, seconds] of [2.4, 2.4, 2.8, 1.6, 2, 2.4, 2.6].entries()) if ((await ask("film.act")) === "fall") await run(seconds, `13-fall-${String.fromCharCode(97 + i)}`);
   }
-  const isPart = (name) => part === "all" || part === name;
-  await work.evaluate(() => film.sharpen(devicePixelRatio > 1 ? 1.5 : 1));
-  const from = await work.evaluate(() => film.act);
-  if (from === "open" && isPart("open")) {
-    for (const t of [0.9, 1.0, 0.7, 0.5, 0.5, 0.8]) { await run(t); await snap(`a-open-${(await work.evaluate(() => film.time)).toFixed(1)}`); }
+  if (has("back")) {
+    await when("['back', 'name'].includes(film.act)");
+    await run(4.05, "14-back");
+    await line("stepThree");
+    await run(1.6, "15-secret");
+    await run(1.6, "16-pours");
+    await run(2.6, "17-public");
+    await when("film.publicName.back >= 0");
+    await run(1, "18-no-way-back");
+    await run(1.6, "19-one-way");
   }
-  if (from === "open") {
-    await until(({ act }) => act === "stir", 12, "The sand");
-    if (isPart("stir") || isPart("open")) {
-      for (let i = 0; i < 5; i++) {
-        await drag(at(0.42 + 0.03 * i, 0.5), at(0.58 - 0.02 * i, 0.38 + 0.03 * i));
-        await run(0.2);
-        if (i === 2) await snap("b-stir");
-      }
-      if ((await state()).stirred < 10) throw new Error("The hand does not stir the sand");
-    }
-    await work.evaluate(() => { film.finger.long = 200; });
-    await until(({ hasKey }) => hasKey, 6, "The key");
-    if (isPart("stir") || isPart("seek")) { await run(0.9); await snap("c-many"); await run(1.2); await snap("c-few"); await run(3.6); await snap("c-mine"); }
-    await until(({ act }) => act === "seek", 14, "The search");
-    await run(1.6);
-    for (let i = 0; i < 4; i++) {
-      const spot = at(0.42 + 0.05 * i, 0.47 + 0.02 * (i % 2));
-      await page.mouse.click(spot.x, spot.y);
-      await run(0.25);
-      if (i === 1 && isPart("seek")) await snap("d-seek");
-      await run(1.2);
-    }
-    await until(({ act }) => act === "number", 10, "The number");
-    if (isPart("seek")) {
-      await run(1.4); await snap("e-number-1");
-      await drag(at(0.8, 0.4), at(0.2, 0.4));
-      await run(0.8); await snap("e-number-2");
-      const { at: where } = await state();
-      if (where < 1.5) throw new Error(`The number does not come along: ${where}`);
-      await run(5); await snap("e-number-3");
-      await run(3); await snap("e-number-4");
-    }
+  if (has("key")) {
+    await line("name");
+    await run(1.9, "20-your-key");
+    await run(2.7, "21-apps");
+    await run(4.4, "22-stays");
+    await line("honest");
+    await run(4.6, "23-copy");
+    await run(2.6, "24-careful");
+    await line("take");
+    await run(3.4, "25-take-home");
+    await line("next");
+    await run(2.5, "26-next");
+    console.log(`  the last line after ${Math.round(await ask("film.time"))} seconds`);
+    await when("film.act === 'over' || film.words.isOver", 40);
+    await run(0.5, "27-end");
+    await ask("document.querySelector('#together-ask').click()");
+    await page.waitForTimeout(900);
+    await snap("28-truth");
+    const said = await ask("document.querySelector('#together-truth').innerText");
+    if (!/npub1/.test(said)) throw new Error("The last page does not know the name");
   }
-  if (!["turn", "in"].includes(from)) await until(({ act }) => act === "fall", 30, "The end of the number");
-  if (isPart("fall")) {
-    const shots = [0.6, 1.2, 1.2, 1.2, 1.5, 2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.4, 1.6, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5];
-    for (const [i, t] of shots.entries()) {
-      await run(t);
-      const s = await state();
-      if (s.act !== "fall") break;
-      await snap(`f-fall-${String(i).padStart(2, "0")}`);
-    }
-  }
-  await until(({ act }) => act === "turn", 80, "The fall out to the last beach");
-  if (isPart("in")) {
-    await run(4); await snap("g-enough");
-    await run(5); await snap("g-nobody");
-  }
-  await until(({ act }) => act === "in", 20, "The fall in");
-  if (isPart("in")) for (let i = 0; i < 9; i++) { await run(i ? 0.5 : 0.7); await snap(`h-in-${i}`); }
-  await until(({ act }) => act === "home", 10, "The hand");
-  if (isPart("in")) { await run(2.4); await snap("i-hand"); await run(5); await snap("i-key"); await run(5); await snap("i-gave"); }
-  if (!isPart("end")) return;
-  await run(18);
-  await snap("j-end");
-  await until(({ isOver }) => isOver, 20, "The end");
-  await work.evaluate(() => document.querySelector("#together-ask").click());
-  await page.waitForTimeout(1400);
-  await snap("j-truth");
-  const said = await work.evaluate(() => document.querySelector("#together-truth").innerText);
-  if (!/[0-9a-f]{4}/.test(said)) throw new Error("The last page does not know the key");
 }

@@ -1,0 +1,86 @@
+{
+ "en": {
+  "who": {
+   "line": "How many euros will there be in ten years? Nobody can tell you. When a bank lends money, new ones are made. When it is paid back, they vanish again. But an upper limit is written down nowhere.",
+   "seconds": 12.62
+  },
+  "idea": {
+   "line": "With bitcoin it was written down before the first one existed. Picture a waterfall that gets thinner by a plan.",
+   "seconds": 6.63
+  },
+  "stepOne": {
+   "line": "About every ten minutes, new bitcoin appear. The machines that seal the pages of the book get them, as their wage.",
+   "seconds": 7.93
+  },
+  "stepTwo": {
+   "line": "Roughly every four years, that amount is cut in half.",
+   "seconds": 4.59
+  },
+  "stepThree": {
+   "line": "Around the year 2140 the last tiny piece appears. Then there are just under 21 million. And that’s it.",
+   "seconds": 8.63
+  },
+  "check": {
+   "line": "Nobody has to promise that. Every computer that keeps the book checks the rule, and refuses what breaks it.",
+   "seconds": 6.99
+  },
+  "parts": {
+   "line": "And you never need a whole one. A bitcoin can be split into a hundred million parts.",
+   "seconds": 5.65
+  },
+  "honest": {
+   "line": "What one will be worth, nobody can tell you. The price jumps up and down. But how many there will be, you can work out yourself.",
+   "seconds": 8.56
+  },
+  "take": {
+   "line": "Nobody can simply make more of it.",
+   "seconds": 2.47
+  },
+  "next": {
+   "line": "But who wants to wait ten minutes to pay for a loaf of bread?",
+   "seconds": 3.53
+  }
+ },
+ "de": {
+  "who": {
+   "line": "Wie viele Euro gibt es in zehn Jahren? Das kann dir niemand sagen. Verleiht eine Bank Geld, entstehen neue. Wird es zurückgezahlt, verschwinden sie wieder. Aber eine Obergrenze steht nirgends.",
+   "seconds": 11.33
+  },
+  "idea": {
+   "line": "Bei Bitcoin stand es fest, bevor es den ersten gab. Stell dir einen Wasserfall vor, der nach Plan immer dünner wird.",
+   "seconds": 5.8
+  },
+  "stepOne": {
+   "line": "Ungefähr alle zehn Minuten entstehen neue Bitcoin. Sie sind der Lohn für die Maschinen, die die Seiten des Buchs versiegeln.",
+   "seconds": 6.71
+  },
+  "stepTwo": {
+   "line": "Etwa alle vier Jahre halbiert sich diese Menge.",
+   "seconds": 2.21
+  },
+  "stepThree": {
+   "line": "Um das Jahr 2140 kommt das letzte winzige Stück. Dann sind es knapp 21 Millionen. Und dabei bleibt es.",
+   "seconds": 7.81
+  },
+  "check": {
+   "line": "Das muss niemand versprechen. Jeder Computer, der das Buch führt, prüft die Regel und lehnt ab, was gegen sie verstößt.",
+   "seconds": 6.95
+  },
+  "parts": {
+   "line": "Und du brauchst nie einen ganzen. Ein Bitcoin lässt sich in hundert Millionen Teile teilen.",
+   "seconds": 5.23
+  },
+  "honest": {
+   "line": "Was einer einmal wert ist, kann dir niemand sagen. Der Preis springt auf und ab. Aber wie viele es geben wird, kannst du selbst ausrechnen.",
+   "seconds": 7.88
+  },
+  "take": {
+   "line": "Niemand kann einfach mehr davon machen.",
+   "seconds": 1.59
+  },
+  "next": {
+   "line": "Aber wer will zehn Minuten warten, um ein Brot zu bezahlen?",
+   "seconds": 2.66
+  }
+ }
+}

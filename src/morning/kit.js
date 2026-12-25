@@ -41,7 +41,6 @@ export function piece(shape, tint, { at = [0, 0, 0], turn = [0, 0, 0], size = 1,
   g.setAttribute("own", new THREE.BufferAttribute(own, 2));
   return g;
 }
-export const move = (g, x, y, z, turn = 0, size = 1) => g.applyMatrix4(m.compose(p.set(x, y, z), q.setFromEuler(e.set(0, turn, 0)), s.setScalar(size)));
 export const fuse = (list) => mergeGeometries(list.flat(9));
 
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);

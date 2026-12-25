@@ -1,20 +1,42 @@
 {
   "name": "trade",
-  "title": { "en": "Nothing Was Added", "de": "Nichts kam dazu" },
+  "title": {
+    "en": "Nothing Was Added",
+    "de": "Nichts kam dazu"
+  },
   "summary": {
-    "en": "Ten wooden people on a market square, ten things. Hand one from here to there, and see who lights up.",
-    "de": "Zehn Leute aus Holz auf einem Marktplatz, zehn Dinge. Gib eins von hier nach da und schau, wer aufleuchtet."
+    "en": "What is money for? Ten people on a market square, a loaf of bread, a pair of shoes and a shell show where money comes from.",
+    "de": "Wozu gibt es Geld? Zehn Leute auf einem Marktplatz, ein Brot, ein Paar Schuhe und eine Muschel zeigen, woher es kommt."
   },
   "description": {
-    "en": "A market square as small as a cake, in the last sun of the day. The baker has a loaf he does not want, the potter a jug. You may swap whatever you like. They may say no.\n\nEverybody on the square has a list of wishes, and nobody can be talked out of it. Keep an eye on the scale under the table, and on the child with the shell.\n\nBest with sound.",
-    "de": "Ein Marktplatz, klein wie eine Torte, in der letzten Sonne. Der Bäcker hat ein Brot, das er nicht will, die Töpferin einen Krug. Du darfst tauschen, was du willst. Sie dürfen Nein sagen.\n\nJeder auf dem Platz hat eigene Wünsche, und die lässt sich keiner ausreden. Behalt die Waage unter dem Tisch im Auge, und das Kind mit der Muschel.\n\nAm schönsten mit Ton."
+    "en": "You have bread, and you need shoes. The shoemaker has shoes, but he isn't hungry. What now?\n\nThis short film shows what money solves, on a market square as small as a cake. First two people swap, and both are happier, although nothing was added. Then nothing fits any more, and everybody stands still. Until somebody takes a shell.\n\nFor everyone who has used money all their life and never wondered what it is. You need to know nothing beforehand. Best with sound.",
+    "de": "Du hast Brot und brauchst Schuhe. Der Schuster hat Schuhe, aber er ist satt. Und jetzt?\n\nDieser kurze Film zeigt auf einem Marktplatz, klein wie eine Torte, welches Problem Geld löst. Erst tauschen zwei, und beide sind froher, obwohl nichts dazukam. Dann passt nichts mehr, und alles steht still. Bis jemand eine Muschel nimmt.\n\nFür alle, die ihr Leben lang Geld benutzen und sich nie gefragt haben, was das eigentlich ist. Vorwissen brauchst du keins. Am schönsten mit Ton."
   },
   "kind": "film",
-  "place": ["Economics", "Money"],
-  "tags": ["trade", "money", "market", "value", "barter", "miniature", "toys", "economics", "menger"],
-  "languages": ["en", "de"],
+  "place": [
+    "Economics",
+    "Money"
+  ],
+  "tags": [
+    "trade",
+    "money",
+    "market",
+    "value",
+    "barter",
+    "miniature",
+    "toys",
+    "economics",
+    "menger"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
-  "minutes": 4,
-  "devices": ["phone", "desktop"],
+  "minutes": 3,
+  "devices": [
+    "phone",
+    "desktop"
+  ],
   "license": "MIT AND CC-BY-SA-4.0"
 }

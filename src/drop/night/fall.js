@@ -112,6 +112,7 @@ void main(){
   // What a hand pulled out belongs to nobody: it turns to mist before it is down.
   float own = (w.x - ${WIDE.toFixed(1)} * w.y) * .5; float extra = smoothstep(own, own + 6., abs(x)) * step(.002, w.y);
   a *= 1. - extra * smoothstep(${(HIGH * 0.98).toFixed(1)}, ${(HIGH * 0.40).toFixed(1)}, at.y + (texture2D(noise, vec2(x * .006, now * .05)).r - .5) * 360.);
+  c = mix(c, c * vec3(1.35, .62, .55), extra); // and it is of another colour
   // It frays: the thin veils at the borders go first.
   a = clamp(a * 1.05 - (1. - side) * mix(1.5, 1.05, thick) * smoothstep(3., 40., w.x), 0., 1.) * mix(side, 1., smoothstep(3., 40., w.x));
   // When it is only a thread, it holds together as one.
@@ -130,7 +131,7 @@ curtain.renderOrder = 4;
 scene.add(curtain);
 
 // Single splashes that fly out of it: streaks as long as their way in a blink.
-const COUNT = isSmall ? 5000 : 12000;
+const COUNT = isSmall ? 4000 : 8000;
 {
   const shape = new THREE.InstancedBufferGeometry();
   shape.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3));
@@ -244,9 +245,11 @@ void main(){ vec3 at = pearl.xyz; float far = length(at - eye); gl_Position = pr
   scene.add(string);
 }
 /** Lets one drop go at the edge. onLand is called when it meets the lake. */
-/** from: how far out over the lake it begins, for the one that falls past the eye. */
-export function letGo({ x = 0, light = 1, from = 0, onLand } = {}) {
-  if (pearls.length < PEARLS) pearls.push({ x, light, from, age: 0, onLand });
+/** age: for how many seconds it has fallen already. */
+export function letGo({ x = 0, light = 1, age = 0, onLand } = {}) {
+  const one = { x, y: HIGH - fallen(age), light, age, onLand };
+  if (pearls.length < PEARLS) pearls.push(one);
+  return one;
 }
 export const pearlsInTheAir = () => pearls.length;
 
@@ -270,7 +273,7 @@ export function moveFall(dt) {
   for (let i = pearls.length - 1; i >= 0; i--) {
     const one = pearls[i];
     one.age += dt;
-    one.y = HIGH + (one.from ? 60 : 0) - fallen(one.age);
+    one.y = HIGH - fallen(one.age);
     if (one.y > level) continue;
     pearls.splice(i, 1);
     if (one.onLand) one.onLand(one);
@@ -278,7 +281,7 @@ export function moveFall(dt) {
   }
   for (let i = 0; i < PEARLS; i++) {
     const one = pearls[i];
-    pearlPlaces.set(one ? [one.x, one.y, WALL + 24 + 20 * Math.min(one.age / 2.5, 1) + one.from * Math.max(0, one.y / HIGH), one.light] : [0, -9999, 0, 0], i * 4);
+    pearlPlaces.set(one ? [one.x, one.y, WALL + 24 + 20 * Math.min(one.age / 2.5, 1), one.light] : [0, -9999, 0, 0], i * 4);
   }
   pearlShape.attributes.pearl.needsUpdate = true;
 }

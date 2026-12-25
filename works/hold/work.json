@@ -1,20 +1,42 @@
 {
   "name": "hold",
-  "title": { "en": "Hold This", "de": "Halt das mal" },
+  "title": {
+    "en": "Hold This",
+    "de": "Halt das mal"
+  },
   "summary": {
-    "en": "Somebody puts a coin of ice into your hand and asks you to hold it. That is all you can do here. It turns out to be a lot.",
-    "de": "Jemand legt dir eine Münze aus Eis in die Hand und bittet dich, sie zu halten. Mehr kannst du hier nicht tun. Es stellt sich heraus, dass das viel ist."
+    "en": "Why does everything get more expensive? A hundred euros from 2002, a drawer, and a coin made of ice.",
+    "de": "Warum wird alles teurer? Hundert Euro von 2002, eine Schublade und eine Münze aus Eis."
   },
   "description": {
-    "en": "White daylight, an open hand as large as a hill, and in it a coin of clear ice with the face of a child on it. An old woman stands at the edge of the palm. She will not be here when it is needed.\n\nThere is one gesture in this film: press and hold. While you hold, years go by. You see what that does to the ice, to the people around the hand, and to you. Then you get to do it once more, with something else.\n\nThe ice is computed while you watch: where it gives way, how it bends the light, where the sun gathers under it. How much of it goes in a year is a real number. What it stands for, and who sees it differently, is said on the last page.",
-    "de": "Weißes Tageslicht, eine offene Hand, groß wie ein Hügel, und darin eine Münze aus klarem Eis mit dem Gesicht eines Kindes. Am Rand der Hand steht eine alte Frau. Wenn die Münze gebraucht wird, ist sie nicht mehr da.\n\nIn diesem Film gibt es nur eine Geste: drücken und halten. Solange du hältst, vergehen Jahre. Du siehst, was das mit dem Eis macht, mit den Leuten rund um die Hand und mit dir. Dann darfst du es noch einmal tun, mit etwas anderem.\n\nDas Eis wird ausgerechnet, während du zusiehst: wo es nachgibt, wie es das Licht bricht, wo sich darunter die Sonne sammelt. Wie viel davon in einem Jahr verschwindet, ist eine echte Zahl. Wofür sie steht und wer es anders sieht, steht auf der letzten Seite."
+    "en": "Somebody puts a hundred euros into a drawer in 2002. Today the same notes buy about forty percent less, and nobody has taken a cent. Where did it go?\n\nThis film shows what inflation is, for everybody who has never had it explained: why there is more money almost every year, why a single euro buys a little less because of that, and what two percent a year does to savings over half a lifetime. You also hear why the European Central Bank wants it that way.\n\nThe savings are a coin of ice in an open hand. It melts by the real sum while you watch. Then you see what could grow if money kept its worth. There is nothing to do but watch and listen. A bit more than two minutes, with a narrator.",
+    "de": "Jemand legt im Jahr 2002 hundert Euro in eine Schublade. Heute bekommt man für dieselben Scheine rund vierzig Prozent weniger, und niemand hat einen Cent genommen. Wo ist es hin?\n\nDieser Film zeigt, was Inflation ist, für alle, denen das noch nie jemand erklärt hat: warum es fast jedes Jahr mehr Geld gibt, warum man deshalb für einen Euro ein bisschen weniger bekommt und was zwei Prozent im Jahr in einem halben Leben mit Erspartem machen. Du erfährst auch, warum die Europäische Zentralbank das so will.\n\nDas Ersparte ist eine Münze aus Eis in einer offenen Hand. Sie schmilzt vor deinen Augen nach der echten Rechnung. Danach siehst du, was wachsen könnte, wenn Geld seinen Wert behielte. Du musst nichts tun, nur zuschauen und zuhören. Gut zwei Minuten, mit Erzählstimme."
   },
   "kind": "film",
-  "place": ["Economics", "Money"],
-  "tags": ["money", "saving", "time", "inflation", "ice", "patience", "generations", "bitsperity", "three.js"],
-  "languages": ["en", "de"],
+  "place": [
+    "Economics",
+    "Money"
+  ],
+  "tags": [
+    "money",
+    "inflation",
+    "saving",
+    "euro",
+    "prices",
+    "central bank",
+    "ice",
+    "time",
+    "bitsperity"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
   "minutes": 3,
-  "devices": ["phone", "desktop"],
+  "devices": [
+    "phone",
+    "desktop"
+  ],
   "license": "MIT AND CC-BY-SA-4.0"
 }

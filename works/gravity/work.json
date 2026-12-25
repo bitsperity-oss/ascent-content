@@ -2,19 +2,19 @@
   "name": "gravity",
   "title": { "en": "Give It Gravity", "de": "Gib ihr Gewicht" },
   "summary": {
-    "en": "Let go of a drawing somebody has carried around for eleven years. Throw it a light. Then another one, and watch what it becomes.",
-    "de": "Lass eine Zeichnung los, die jemand elf Jahre mit sich herumgetragen hat. Wirf ihr ein Licht zu. Dann noch eins, und sieh, was daraus wird."
+    "en": "How do you find the right people for your own idea, without a company in the middle that keeps a part of the money?",
+    "de": "Wie findest du die richtigen Leute für deine Idee, ohne dass eine Firma dazwischensitzt und einen Teil vom Geld behält?"
   },
   "description": {
-    "en": "Nora is a carpenter, and for eleven years she has carried one sheet of paper around with her. You let it go, and it hangs in the dark and weighs nothing. Then a light passes and turns round.\n\nYou throw the next ones yourself, and they fly as gravity makes them fly. What grows out of it is followed through bent space pixel by pixel while you play. Turn the sound on, and stay until the morning.\n\nA film about Horizon, and about people who come because they want something themselves. Part of the series Pass It On.",
-    "de": "Nora ist Zimmerin, und seit elf Jahren trägt sie ein Blatt Papier mit sich herum. Du lässt es los, und es hängt im Dunkeln und wiegt nichts. Dann kommt ein Licht vorbei und dreht um.\n\nDie nächsten wirfst du selbst, und sie fliegen, wie die Schwerkraft es will. Was daraus wächst, wird Bildpunkt für Bildpunkt durch den gekrümmten Raum gerechnet, während du spielst. Mach den Ton an, und bleib bis zum Morgen.\n\nEin Film über Horizon und über Leute, die kommen, weil sie selbst etwas wollen. Teil der Reihe Gib es weiter."
+    "en": "Nora is a carpenter, and for eleven years she has wanted to build a footbridge over a gorge. She can’t do it alone: she needs an engineer for the sums. You see how that usually goes on a website for jobs, and how it goes on Horizon, in three steps and with the same two people: Nora says what she needs, both sign a contract, the money goes straight from one to the other, and each rates the other.\n\nYou also see where a rating comes from, why nobody can secretly change it, and what you do not get when no company sits in the middle.\n\nTwo minutes, told for people who have never heard of any of this. Turn the sound on. Part of the series Pass It On.",
+    "de": "Nora ist Zimmerin, und seit elf Jahren will sie einen Steg über eine Schlucht bauen. Allein schafft sie es nicht: Für die Berechnung braucht sie eine Ingenieurin. Du siehst, wie das sonst auf einer Webseite für Aufträge läuft, und wie es auf Horizon geht, in drei Schritten und mit denselben zwei Leuten: Nora sagt, was sie braucht, beide unterschreiben einen Vertrag, das Geld geht direkt von einer zur anderen, und beide bewerten sich.\n\nDu siehst auch, woher eine Bewertung kommt, warum niemand sie heimlich ändern kann und was dir fehlt, wenn keine Firma dazwischensitzt.\n\nZwei Minuten, erzählt für Leute, die von alldem noch nie gehört haben. Mach den Ton an. Teil der Reihe Gib es weiter."
   },
   "kind": "film",
   "place": ["Economics", "Cooperation"],
   "tags": ["black hole", "gravity", "horizon", "bitsperity", "ideas", "contracts", "reputation", "bridge", "light", "austrian economics"],
   "languages": ["en", "de"],
   "preview": "preview.webp",
-  "minutes": 4,
+  "minutes": 3,
   "devices": ["phone", "desktop"],
   "license": "MIT AND CC-BY-SA-4.0"
 }

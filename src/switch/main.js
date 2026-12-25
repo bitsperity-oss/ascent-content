@@ -1,12 +1,17 @@
-// One Switch: a valley that hangs on one lamp, the hand that ends it, and the light that nobody can end any more.
+// One Switch: a valley that hangs on one lamp, one command that ends it, and lamps that belong to those who carry them.
 import { clamp, createFilm, follow, isCalm, mix, smooth, smoother } from "../../shared/together/film.js";
 import { SCALE, sound } from "../../shared/together/sound.js";
 import { opening } from "../../shared/together/star.js";
+import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
-import { createValley, heightAt, makeMeadow, meadowAt, paths, people, PLACES, seatAt, THREE, walk, WALL } from "../../shared/together/valley.js";
+import { createValley, makeMeadow, meadowAt, PLACES, seatAt, THREE, WALL } from "../../shared/together/valley.js";
+import { makeBox } from "./box.js";
 import { makeCast } from "./cast.js";
 import { createCord } from "./cord.js";
 import { makeGather } from "./gather.js";
+import { makeLines } from "./lines.js";
+import { makePictures } from "./pictures.js";
+import times from "./voice.json";
 import { laugh, sing, voices } from "./voices.js";
 import { WORDS } from "./words.js";
 
@@ -15,34 +20,57 @@ const valley = await createValley({ canvas: $("valley") });
 const { camera, spread } = valley;
 valley.scene.add(makeMeadow());
 
-const state = { act: "begin", pulls: 0, clicks: 0, given: 0, strokes: 0, isLit: false, isOver: false };
-const film = createFilm({ step, draw: (dt) => valley.draw(dt), resize, highest: 1.5 });
+const state = { act: "begin", clicks: 0, given: 0, isOver: false };
+const film = createFilm({ step, draw: (dt) => film.isBlind || valley.draw(dt), resize, highest: 1.5 });
 const cast = makeCast(valley, film.isTall);
 // On a small picture the glow of one lamp would lie over all of it.
 if (Math.min(innerWidth, innerHeight) < 500) valley.lens.bloom = 0.19;
 const cord = createCord({ onClick: click, onCreak: (k) => voices.creak(k) });
 valley.scene.add(cord.group);
 const gather = makeGather(valley, isCalm);
-const words = createWords(film, sound, WORDS, () => name());
+/** Where the three pictures stand: voice, money, together. */
+const SPOTS = film.isTall
+  ? [{ at: [-138, 268, -100], size: 62 }, { at: [142, 268, -100], size: 62 }, { at: [2, 268, -100], size: 62 }]
+  : [{ at: [-340, 262, -100], size: 122 }, { at: [352, 262, -100], size: 122 }, { at: [5, 272, -100], size: 122 }];
+const pictures = makePictures(valley, SPOTS, isCalm);
+const lines = makeLines(valley, SPOTS);
+const box = makeBox(valley);
+const words = createWords(film, sound, WORDS, () => queueMicrotask(name));
+const teller = createTeller(film, sound, words, times);
+const { tell } = teller;
+/** So many seconds after a line began, a part of it has been said. */
+const said = (key, k) => film.wait(times[words.language][key] * k);
 
 // ------------------------------------------------------------------------------------------------ camera
 
 const hill = PLACES.hill;
 /** eye, where it looks, how wide. The second row is for a phone held upright. */
 const SHOTS = {
-  evening: [[21, 101.6, 685, 6, 110, 0, 38], [20.4, 102.4, 688, 6, 112, 0, 52]],
-  leaning: [[20.6, 101.2, 681, 6, 112, 0, 36.5], [20.2, 102, 684, 6, 114, 0, 50]],
-  sky: [[21, 101.6, 685, 0, 236, 0, 64], [20.4, 102.4, 688, 10, 262, 0, 80]],
-  meadow: [[21.4, 96.15, 673.6, 19.4, 96.65, 660, 42], [20.6, 96.2, 674.2, 20.3, 96.5, 660, 50]],
-  close: [[20.6, 95.9, 670.4, 19.7, 95.95, 660, 40], [20.3, 96.0, 671.8, 20.1, 95.9, 660, 46]],
-  hands: [[18.6, 96.35, 670.3, 16.4, 95.95, 660, 40], [17.7, 96.6, 671.9, 15.8, 96.1, 660, 52]],
-  handsOn: [[11.6, 96.55, 670.6, 9.9, 96.0, 660, 40], [10.4, 96.8, 672.2, 9.0, 96.1, 660, 52]],
-  trail: [[50, 111, 697, -258, 58, 437, 52], [46, 117, 702, -235, 52, 470, 70]],
-  west: [[10, 116, 610, -150, 62, 0, 42], [0, 122, 640, -140, 70, 0, 58]],
-  east: [[-10, 78, 500, 70, 66, -60, 42], [0, 90, 560, 84, 76, -60, 60]],
-  whole: [[21.6, 98.5, 681, 8, 110, 0, 47], [20.8, 98.8, 682, 8, 114, 0, 62]],
-  last: [[21.7, 97.3, 677, 12, 156, 0, 56], [20.9, 97.5, 678, 10, 166, 0, 74]],
+  evening: [[21, 101.6, 685, 6, 96, 0, 40], [20.4, 102.4, 688, 6, 72, 0, 54]],
+  leaning: [[20.6, 101.2, 681, 6, 98, 0, 38], [20.2, 102, 684, 6, 74, 0, 52]],
+  meadow: [[21.4, 96.15, 673.6, 19.6, 96.15, 660, 42], [20.6, 96.2, 674.2, 20.3, 95.2, 660, 50]],
+  close: [[20.8, 95.95, 671.4, 19.9, 95.75, 660, 40], [20.3, 96.0, 672.4, 20.1, 95.0, 660, 47]],
+  row: [[17.4, 96.7, 675.6, 16.9, 96.0, 660, 47], [18.1, 96.8, 680.6, 18.1, 95.0, 660, 56]],
+  whole: [[21.6, 98.5, 681, 8, 112, 0, 47], [20.8, 98.8, 682, 8, 112, 0, 62]],
+  s1: [[21.6, 98.5, 681, -120, 118, 0, 40], [20.8, 98.8, 682, -122, 122, 0, 42]],
+  s2: [[21.6, 98.5, 681, 136, 118, 0, 40], [20.8, 98.8, 682, 140, 122, 0, 42]],
+  s3: [[21.6, 98.5, 681, 8, 116, 0, 44], [20.8, 98.8, 682, 8, 122, 0, 42]],
+  box: [[17.6, 96.02, 664.95, 17.37, 95.62, 663, 29], [17.45, 96.02, 665.3, 17.36, 95.42, 663, 40]],
+  last: [[21.7, 97.3, 677, 12, 140, 0, 54], [20.9, 97.5, 678, 10, 130, 0, 70]],
+  you: [[19.9, 95.95, 668.2, 19.4, 95.75, 660, 42], [19.4, 96.0, 668.9, 19.1, 95.2, 660, 48]],
 };
+/** A phone on its side: the words take more of the height, so everything stands higher. */
+const LOW = {
+  whole: [21.6, 98.5, 681, 8, 98, 0, 52],
+  s1: [21.6, 98.5, 681, -100, 106, 0, 48],
+  s2: [21.6, 98.5, 681, 116, 106, 0, 48],
+  s3: [21.6, 98.5, 681, 8, 102, 0, 50],
+  box: [17.6, 96.02, 664.95, 17.37, 95.47, 663, 33],
+  meadow: [21.4, 96.15, 673.6, 19.6, 95.7, 660, 42],
+  close: [20.8, 95.95, 671.4, 19.9, 95.3, 660, 42],
+  you: [19.9, 95.95, 668.2, 19.4, 95.5, 660, 46],
+};
+const isLow = () => !film.isTall && film.H < 500;
 const p3 = new THREE.Vector3();
 const eye = new THREE.Vector3();
 const to = new THREE.Vector3();
@@ -50,7 +78,7 @@ const view = [...SHOTS.evening[0]];
 let flying = 0;
 const parallax = { x: 0, y: 0, wx: 0, wy: 0 };
 let shake = 0;
-const shotOf = (name) => SHOTS[name][film.isTall ? 1 : 0];
+const shotOf = (name) => (isLow() && LOW[name]) || SHOTS[name][film.isTall ? 1 : 0];
 let shot = "evening";
 function cutTo(name) {
   shot = name;
@@ -80,35 +108,84 @@ function look(dt, time) {
   const far = Math.hypot(view[0] - view[3], view[2] - view[5]);
   const calm = isCalm ? 0 : 1;
   const breath = calm * Math.min(1, far / 300);
-  eye.set(view[0] + (parallax.x * 0.9 + Math.sin(time * 0.21) * 0.5) * calm * mix(0.25, 1, breath), view[1] + (Math.sin(time * 0.17 + 1) * 0.3 - parallax.y * 0.35) * calm * mix(0.12, 1, breath), view[2]);
+  eye.set(view[0] + (parallax.x * 0.9 + Math.sin(time * 0.21) * 0.5) * calm * mix(0.12, 1, breath), view[1] + (Math.sin(time * 0.17 + 1) * 0.3 - parallax.y * 0.35) * calm * mix(0.08, 1, breath), view[2]);
   to.set(view[3] + parallax.x * far * 0.022 * calm, view[4] - parallax.y * far * 0.012 * calm + Math.sin(time * 57) * shake * far * 0.004, view[5]);
-  let wide = view[6];
-  if (go.track > 0) {
-    // Beside the boat, low over the water
-    const { x, z } = cast.boat.position;
-    const k = go.track;
-    const [ax, ay, az, bx, by, bz, f] = film.isTall ? [-7.4, 2.7, 5.4, 7.9, 2.2, -3.1, 58] : [-5.5, 2.15, 4.5, 9, 0.95, -6.6, 49];
-    eye.lerp(p3.set(x + ax, ay, z + az), k);
-    to.lerp(p3.set(x + bx, by, z + bz), k);
-    wide = mix(wide, f, k);
-  }
   camera.position.copy(eye);
   camera.lookAt(to);
-  camera.fov = wide;
+  camera.fov = view[6];
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
+}
+addEventListener("pointermove", (event) => {
+  if (event.pointerType !== "mouse") return;
+  parallax.wx = (event.clientX / innerWidth) * 2 - 1;
+  parallax.wy = (event.clientY / innerHeight) * 2 - 1;
+});
+
+// ------------------------------------------------------------------------------------------------ what stands in the picture
+
+/** Words that belong to a thing in the picture: `put` says where the thing is, `text` what stands there, read again when the language changes. */
+const labels = [];
+function label(put, text, className = "") {
+  const box_ = Object.assign(document.createElement("p"), { className: `label ${className}` });
+  document.body.append(box_);
+  const one = { box: box_, put, text };
+  labels.push(one);
+  fill(one);
+  lay();
+  requestAnimationFrame(() => requestAnimationFrame(() => one.isGone || box_.classList.add("shown")));
+  return one;
+}
+const fill = ({ box: box_, text }) => box_.replaceChildren(...text().map((line, i) => Object.assign(document.createElement(i ? "small" : "b"), { textContent: line })));
+function quiet(...all) {
+  for (const one of all) {
+    if (!one || one.isGone) continue;
+    one.isGone = true;
+    one.box.classList.replace("shown", "gone") || one.box.classList.add("gone");
+    setTimeout(() => (one.box.remove(), labels.splice(labels.indexOf(one), 1)), 700);
+  }
+}
+/** A label that stands so many pixels over a place in the valley. `side` moves it by its own width. */
+const over = (place, up = 0, side = 0) => () => {
+  const p = place();
+  return { ...valley.project(p.x, p.y, p.z), up, side };
+};
+const spot = (x, y, z) => () => p3.set(x, y, z);
+const head = (one) => () => one.head(p3);
+const lantern = (one) => () => one.lantern.position(p3);
+function lay() {
+  for (const { box: box_, put } of labels) {
+    const { x, y, up = 0, side = 0 } = put();
+    const half = box_.offsetWidth / 2;
+    const at = x + side * half;
+    box_.style.transform = `translate(${clamp(at, half + 10, Math.max(half + 10, film.W - half - 10))}px, ${y - up}px) translate(-50%, -100%)`;
+  }
+  if (!pass.hidden) {
+    const { x, y } = over(lantern(cast.amara))();
+    const size = clamp(film.H * 0.13, 84, 130);
+    Object.assign(pass.style, { width: `${size}px`, height: `${size}px`, transform: `translate(${x - size / 2}px, ${y - size / 2}px)` });
+  }
+}
+/** The one touch of the film: her light goes to the neighbour. */
+const pass = $("pass");
+pass.onclick = () => {
+  film.touched();
+  state.isPassed = true;
+};
+function name() {
+  if (!words.of) return;
+  pass.setAttribute("aria-label", words.of("pass_"));
+  labels.forEach(fill);
 }
 
 // ------------------------------------------------------------------------------------------------ world
 
 /** What is on its way to its value by itself. */
-const go = { cord: 0, track: 0, hour: 21.15, sky: 15.2, lamp: 1, stars: 1, exposure: 1, night: 0, breath: 0, evening: 1 };
+const go = { cord: 0, hour: 21.15, sky: 15.2, lamp: 1, stars: 1, exposure: 1, night: 0, breath: 0 };
 let clockRuns = false;
 let joyful; // the ring of joy: { x, z, far, strong, speed }
 let counted = 0;
 let rung = 0;
-const route = walk(paths.water, 1);
-let rowed = 0;
 
 function step(dt, time) {
   valley.step(dt);
@@ -130,6 +207,8 @@ function step(dt, time) {
   cast.step(dt, go.breath);
   cord.step(dt, camera);
   voices.step(dt, go.night);
+  lines.step();
+  pictures.step();
   // One glass note for each light, as long as one can still tell them apart
   const now = clockRuns ? spread.count() : 0;
   if (now > counted) {
@@ -142,133 +221,13 @@ function step(dt, time) {
     }
     counted = now;
   }
-  handles();
+  lay();
 }
 function resize(size) {
   valley.resize(size);
   if (!cord) return;
   cord.fit(size.W, size.H);
   shotOf(shot).forEach((n, i) => (view[i] = n));
-}
-
-// ------------------------------------------------------------------------------------------------ hands
-
-const buttons = { cord: $("cord"), lantern: $("lantern") };
-function name() {
-  if (!buttons?.cord) return;
-  buttons.cord.setAttribute("aria-label", words.of("cord"));
-  buttons.lantern.setAttribute("aria-label", words.of(state.act === "light" ? "lantern" : state.act === "row" ? "row" : "pass"));
-}
-const lanternOf = (one) => {
-  one.lantern.position(p3);
-  return valley.project(p3.x, p3.y, p3.z);
-};
-/** Lays the invisible buttons over what they stand for. */
-function handles() {
-  const put = (button, at, size, isThere) => {
-    if (button.hidden === isThere) {
-      button.hidden = !isThere;
-      name();
-    }
-    if (!isThere) return;
-    button.style.transform = `translate(${at.x - size / 2}px, ${at.y - size / 2}px)`;
-    button.style.width = button.style.height = `${size}px`;
-  };
-  const bead = cord.where(camera, film.W, film.H);
-  put(buttons.cord, bead, Math.max(56, bead.size * 2.6), state.canPull);
-  const isLantern = state.act === "light" || state.act === "give" || state.act === "row";
-  if (!isLantern) return put(buttons.lantern, { x: 0, y: 0 }, 0, false);
-  if (state.act === "row") {
-    cast.boat.getWorldPosition(p3);
-    put(buttons.lantern, valley.project(p3.x, 1, p3.z), 120, true);
-  } else put(buttons.lantern, lanternOf(cast.nora), Math.max(72, film.H * 0.11), true);
-}
-
-const hand = { isDown: false, x: 0, y: 0, moved: 0 };
-const ray = new THREE.Vector3();
-/** Where on the ground a pixel lies, or nothing for the sky. */
-function groundAt(x, y) {
-  ray.set((x / film.W) * 2 - 1, 1 - (y / film.H) * 2, 0.5).unproject(camera).sub(camera.position).normalize();
-  let last = 0;
-  for (let t = 12; t < 2600; t *= 1.035) {
-    const [px, py, pz] = [camera.position.x + ray.x * t, camera.position.y + ray.y * t, camera.position.z + ray.z * t];
-    if (py > 700) return undefined;
-    if (py < Math.max(0, heightAt(px, pz))) return { x: camera.position.x + ray.x * (t + last) * 0.5, z: camera.position.z + ray.z * (t + last) * 0.5, far: t };
-    last = t;
-  }
-  return undefined;
-}
-/** The spark under the hand hangs in the air where the people stand. */
-function sparkTo(x, y) {
-  const { group } = cast.nora;
-  p3.copy(group.position).applyMatrix4(camera.matrixWorldInverse);
-  const deep = -p3.z;
-  ray.set((x / film.W) * 2 - 1, 1 - (y / film.H) * 2, 0.5).unproject(camera).applyMatrix4(camera.matrixWorldInverse);
-  cast.spark.at.copy(ray.multiplyScalar(deep / -ray.z).applyMatrix4(camera.matrixWorld));
-}
-
-addEventListener("pointermove", (event) => {
-  parallax.wx = (event.clientX / innerWidth) * 2 - 1;
-  parallax.wy = (event.clientY / innerHeight) * 2 - 1;
-  hand.moved += Math.hypot(event.clientX - hand.x, event.clientY - hand.y);
-  [hand.x, hand.y] = [event.clientX, event.clientY];
-  if (cord.isHeld && hand.isDown) cord.grab({ x: hand.x + hand.offX, y: hand.y + hand.offY }, film.W, film.H);
-  if (state.act === "spread" && (hand.isDown || event.pointerType === "mouse")) paint_();
-  if (canCarry() && state.isCarrying) carry();
-});
-addEventListener("pointerdown", (event) => {
-  if (event.target.closest?.("#together-sound, #together-end, #together-truth")) return;
-  Object.assign(hand, { isDown: true, x: event.clientX, y: event.clientY, moved: 0 });
-  const bead = cord.where(camera, film.W, film.H);
-  const isAtRope = Math.abs(event.clientX - bead.x) < Math.max(34, bead.size * 0.8) && event.clientY < bead.y + bead.size * 1.5;
-  if (state.canPull && isAtRope && !cord.isUp) {
-    const y = Math.max(event.clientY, bead.y - bead.size);
-    Object.assign(hand, { offX: bead.x - event.clientX, offY: bead.y - event.clientY, clicks: state.clicks, isPull: true });
-    cord.grab({ x: event.clientX + hand.offX, y: event.clientY + hand.offY }, film.W, film.H);
-    return;
-  }
-  if (state.act === "light") return void lightUp();
-  if (canCarry()) {
-    const all = cast.each.filter((one) => one.wanted);
-    const from = all.map((one) => ({ one, at: lanternOf(one) })).sort((a, b) => Math.hypot(a.at.x - hand.x, a.at.y - hand.y) - Math.hypot(b.at.x - hand.x, b.at.y - hand.y))[0];
-    if (!from) return;
-    state.isCarrying = true;
-    cast.spark.wanted = 1;
-    sparkTo(hand.x, hand.y);
-    return;
-  }
-  if (state.act === "row") return stroke();
-  if (state.act === "spread") paint_();
-});
-for (const kind of ["pointerup", "pointercancel"]) addEventListener(kind, () => {
-  hand.isDown = false;
-  if (hand.isPull) {
-    hand.isPull = false;
-    cord.grab();
-    // Somebody who only taps wants to pull as well.
-    if (state.clicks === hand.clicks && hand.moved < 12 && state.canPull) void cord.pull(film);
-  }
-  if (state.isCarrying) {
-    state.isCarrying = false;
-    cast.spark.wanted = 0;
-    if (hand.moved < 10 && state.act === "give" && !cast.amara.wanted) state.wantsGift = true;
-  }
-});
-buttons.cord.onclick = (event) => event.detail === 0 && state.canPull && void cord.pull(film);
-buttons.lantern.onclick = (event) => {
-  if (event.detail !== 0) return;
-  if (state.act === "light") lightUp();
-  else if (state.act === "give") state.wantsGift = true;
-  else if (state.act === "row") stroke();
-};
-const canCarry = () => state.act === "give" || state.act === "hands";
-function lightUp() {
-  if (state.isLit) return;
-  state.isLit = true;
-  cast.light(cast.nora);
-  voices.match();
-  sound.note("glass", 74, { loud: 0.3, late: 0.12 });
-  sound.note("glass", 81, { loud: 0.12, late: 0.2 });
 }
 function gift(one) {
   cast.light(one);
@@ -278,31 +237,6 @@ function gift(one) {
   sound.note("glass", note, { loud: 0.3, pan: 0.2, late: 0.05 });
   sound.note("glass", note - 12, { loud: 0.14, late: 0.05 });
 }
-function carry() {
-  sparkTo(hand.x, hand.y);
-  for (const one of cast.each) {
-    if (one.wanted || !one.group.visible) continue;
-    const at = lanternOf(one);
-    if (Math.hypot(at.x - hand.x, at.y - hand.y) < Math.max(38, film.H * 0.055)) gift(one);
-  }
-}
-let painted = 0;
-function paint_() {
-  if (film.time - painted < 0.09) return;
-  const at = groundAt(hand.x, hand.y);
-  if (!at) return;
-  const many = spread.touch(at.x, at.z, clamp(at.far * 0.03, 9, 26));
-  if (many) {
-    painted = film.time;
-    state.painted = (state.painted ?? 0) + many;
-    sound.note("glass", SCALE[9 + Math.floor(Math.random() * 9)], { loud: 0.12, pan: parallax.wx * 0.7 });
-  }
-}
-function stroke() {
-  state.strokes++;
-  state.push = 1;
-  voices.oar(parallax.wx * 0.3);
-}
 
 // ------------------------------------------------------------------------------------------------ the switch
 
@@ -310,20 +244,19 @@ function click() {
   state.clicks++;
   cord.nudge(0.004);
   shake = isCalm ? 0 : 1;
-  if (state.act === "evening") {
-    voices.clack(true);
-    voices.relays();
-    state.broken = voices.broken;
-    voices.evening(false);
-    sound.hush(0.02);
-    void dark();
-  } else voices.clack(false);
+  voices.clack(state.act === "command");
+  if (state.act !== "command") return;
+  voices.relays();
+  state.broken = voices.broken;
+  voices.evening(false);
+  sound.hush(0.02);
+  void dark();
 }
 async function dark() {
   state.act = "dark";
-  state.canPull = false;
   // The thread in the glass glows on for a moment. The dark needs one second to the last window.
   void film.during(0.09, (k) => (go.lamp = 1 - k));
+  void film.during(0.5, (k) => (lines.hang.strong.value = 0.4 * (1 - k)));
   void film.during(2.6, (k) => (valley.world.lampWarmth.value = mix(1.6, 0.0, k ** 0.5)));
   await film.during(isCalm ? 1.6 : 1.15, (k) => (valley.wave = 1 + 940 * k ** 1.35));
   valley.wave = 9999;
@@ -332,240 +265,308 @@ async function dark() {
 
 // ------------------------------------------------------------------------------------------------ the film
 
-async function story() {
+/** Beside the rope, over the bead. */
+const beadAt = () => {
+  const { x, y, size } = cord.where(camera, film.W, film.H);
+  return film.isTall ? { x: x - 12, y: y - size * 2.4, side: -1 } : { x: x + 18, y: y - size * 1.7, side: 1 };
+};
+/** What everybody does online, as long as the lamp burns. */
+const TALK = film.isTall
+  ? [["one", [-150, 92, -60], 1.6], ["two", [-95, 26, 10], 4.2]]
+  : [["one", [-400, 104, -120], 1.6], ["two", [-210, 46, -10], 3.4], ["three", [500, 92, -90], 5]];
+const DOING = film.isTall
+  ? [["photos", [-160, 78, -70]], ["chats", [-120, 14, 20]]]
+  : [["photos", [-390, 92, -120]], ["chats", [-190, 44, -10]], ["work", [120, 112, -190]], ["shopping", [450, 88, -90]]];
+
+/** One company, one lamp, and three billion people who hang on it. */
+async function outage() {
   cutTo("evening");
   cord.now(true);
+  teller.ready("outage", "command", "hang");
   sound.mood("open", { loud: 0.22, open: 420 });
   voices.sea(0.8);
   voices.evening(true);
   void film.during(24, (k) => !state.isDark && (go.hour = mix(21.0, 21.32, k)));
   const lamp = () => ({ ...valley.project(PLACES.mast.x, PLACES.mast.lamp, PLACES.mast.z), size: 62 });
   await opening(film, { to: lamp, hold: 0.45, seconds: 1.5 });
-  state.act = "evening";
-  state.canPull = true;
-  void fly("leaning", 16, smooth);
-  await film.wait(2.5);
-  if (!state.isDark && state.act === "evening") cord.nudge(0.006);
-  if (!(await film.until(() => state.act !== "evening", 8.5))) await cord.pull(film);
-  await film.until(() => state.isDark);
-
-  // Black. Then the eye gets used to it.
-  flying++;
-  cord.show(false);
-  go.exposure = 0.2;
-  go.stars = 0;
-  cast.amara.pose("stand", 1, { seconds: 0.4 });
-  await film.wait(1.3);
-  void words.say("oneHand", { seconds: 2.6 });
-  const dusk = go.hour;
-  void film.during(9, (k) => (go.hour = mix(dusk, 24, smooth(k))));
-  await film.wait(3.6);
-  sound.mood("night", { loud: 0.4, open: 260, seconds: 5 });
-  void film.during(8, (k) => (go.night = k));
-  void film.during(9.5, (k) => {
-    go.stars = 0.95 * smooth(k) ** 1.6;
-    go.exposure = mix(0.2, 1.2, smooth(k));
+  state.act = "outage";
+  void fly("leaning", 18, smooth);
+  // What hangs on the lamp: the light runs along the cables to the houses.
+  lines.hang.tint.value.set(1, 0.66, 0.32);
+  lines.hang.pulses.value = 1;
+  void film.during(5, (k) => ((lines.hang.grown.value = smooth(k)), (lines.hang.strong.value = 0.4 * smooth(k * 2)), (valley.world.current.value = smooth(k))));
+  const all = [label(over(spot(PLACES.mast.x, PLACES.mast.lamp + 16, PLACES.mast.z), film.isTall ? 26 : 34, film.isTall ? -0.45 : 0), () => [words.of("company"), words.of("apps")], "gold")];
+  const talk = TALK.slice(0, isLow() ? 2 : 3).map(async ([key, at, late]) => {
+    await film.wait(late);
+    if (state.isDark) return;
+    sound.note("wood", 74 + late, { loud: 0.12, pan: at[0] / 600 });
+    all.push(label(over(spot(...at), 6), () => (state.isDark ? [words.of("talk")[key], words.of("notSent")] : [words.of("talk")[key]]), "talk"));
   });
-  void film.during(isCalm ? 3 : 15, (k) => (go.sky = mix(15.2, 17.7, smooth(k) ** 0.8)));
-  void fly("sky", 11);
-  await film.wait(5.5);
-  sound.mood("open", { loud: 0.6, open: 700, seconds: 4 });
-  await film.wait(3.5);
-  cast.nora.pose("stand", 1, { seconds: 0.5 });
-  await words.say("sky", { seconds: 4 });
-  await film.wait(1.2);
+  await tell("outage", { rest: 0.35 });
+  await Promise.all(talk);
 
-  // Down to the two of them
-  stand();
-  await fly("meadow", 7);
-  state.act = "light";
-  if (!(await film.until(() => state.isLit, 3.5))) {
-    void words.say("light", { seconds: 3.4 });
-    if (!(await film.until(() => state.isLit, 4.2))) lightUp();
+  state.act = "command";
+  const long = times[words.language].command;
+  void film.wait(long * 0.18).then(() => {
+    cord.nudge(0.006);
+    // On a phone there is no room for both.
+    if (film.isTall) quiet(all[0]);
+    all.push(label(beadAt, () => [words.of("wrong")], "bad"));
+  });
+  void film.wait(long - 0.95).then(() => cord.pull(film));
+  void tell("command", { rest: 1.3 });
+  await film.until(() => state.isDark);
+  for (const one of all.filter(({ box: box_ }) => box_.classList.contains("talk"))) {
+    one.box.classList.add("lost");
+    fill(one);
   }
-  words.hush();
-  go.exposure = 1;
+  quiet(all[0]);
+  await film.wait(2.4);
+  quiet(...all);
+}
+/** Not only that one company: nearly everything hangs like this. */
+async function hang() {
+  state.act = "hang";
+  teller.ready("own", "pass");
+  const dusk = go.hour;
+  void film.during(5, (k) => (go.hour = mix(dusk, 24, smooth(k))));
+  void film.during(4, (k) => {
+    go.night = smooth(k);
+    go.cord = 0.75 * smooth(k);
+    go.stars = 0.9 * smooth(k) ** 1.6;
+    go.exposure = mix(1, 1.55, smooth(k));
+  });
+  void film.during(isCalm ? 3 : 12, (k) => (go.sky = mix(15.2, 17.7, smooth(k) ** 0.8)));
+  sound.mood("night", { loud: 0.4, open: 260, seconds: 3 });
+  lines.hang.tint.value.set(0.42, 0.56, 1);
+  lines.hang.pulses.value = 0;
+  void film.during(3.4, (k) => ((lines.hang.grown.value = smooth(k)), (lines.hang.strong.value = 0.62 * smooth(k * 3))));
+  const all = [];
+  const talk = DOING.map(async ([key, at], i) => {
+    await film.wait(1.1 + i * 0.55);
+    sound.note("wood", 57 + i * 2, { loud: 0.14, pan: at[0] / 600 });
+    all.push(label(over(spot(...at), 4), () => [words.of("doing")[key]], "cold"));
+  });
+  const line = tell("hang", { rest: 0.5 });
+  await said("hang", 0.68);
+  all.push(label(beadAt, () => [words.of("somebody")], "bad"));
+  cord.nudge(0.003);
+  voices.creak(0.6);
+  await Promise.all([line, ...talk]);
+  quiet(...all);
+}
+/** A lamp of one's own. */
+async function own() {
+  state.act = "own";
+  teller.ready("nobody", "three");
+  cord.show(false);
+  void film.during(1.4, (k) => (lines.hang.strong.value = 0.62 * (1 - k)));
+  const line = tell("own", { rest: 0.2 });
+  stand();
+  cast.nora.pose("stand", 1, { seconds: 0.5 });
+  cast.amara.pose("stand", 1, { seconds: 0.5 });
+  void film.during(3, (k) => ((go.exposure = mix(1.55, 1.1, smooth(k))), (go.cord = 0.75 * (1 - k))));
+  void fly("meadow", 2.8);
+  await said("own", 0.38);
+  cast.light(cast.nora);
+  voices.match();
+  sound.note("glass", 74, { loud: 0.3, late: 0.12 });
+  sound.note("glass", 81, { loud: 0.12, late: 0.2 });
   sound.mood("warm", { loud: 0.4, open: 620, seconds: 2 });
+  cast.nora.pose("lift", 0.35);
+  const mine = label(over(head(cast.nora), film.isTall ? 26 : 30, film.isTall ? -0.35 : isLow() ? -0.5 : -0.15), () => [words.of("yours")], "gold");
+  await said("own", 0.3);
   cast.amara.lookAt(cast.nora.group);
   cast.nora.lookAt(cast.amara.group);
-  await film.wait(1.8);
-  state.act = "give";
   cast.amara.pose("reach", 0.5);
-  void words.say("give", { seconds: 4.5 });
-  if (!(await film.until(() => cast.amara.wanted || state.wantsGift, 7))) state.wantsGift = true;
-  if (!cast.amara.wanted) await hand2(cast.nora, cast.amara);
+  cast.jonas.over("lift", 0.35);
+  cast.row[0].over("lift", 0.35);
+  // From now on a touch is enough. Nobody has to.
+  state.act = "pass";
+  pass.hidden = false;
   void fly("close", 5, smooth);
+  await line;
+
+  const second = tell("pass", { rest: 0.5 });
+  await film.until(() => state.isPassed, times[words.language].pass * 0.52);
+  pass.hidden = true;
+  await hand2(cast.nora, cast.amara);
   cast.nora.pose("lift", 0.35);
-  await film.wait(1.1);
-  cast.nora.lookAt(null);
-  await words.say("look", { seconds: 3.6 });
-
-  // Two, four, eight
+  const hers = label(over(head(cast.amara), film.isTall ? 34 : isLow() ? 26 : 44, film.isTall ? 0.3 : isLow() ? 0.6 : 0.15), () => [words.of("neighbour")], "gold");
+  await second;
+  quiet(mine, hers);
+}
+/** From hand to hand, and one that goes out. */
+async function nobody() {
+  state.act = "nobody";
+  const line = tell("nobody", { rest: 0.6 });
+  void fly("row", 2.8);
+  sound.mood("lift", { loud: 0.45, open: 800, seconds: 4 });
   cast.amara.lookAt(cast.jonas.group);
-  void hand2(cast.amara, cast.jonas);
-  await film.wait(0.7);
-  void hand2(cast.nora, cast.child);
-  await film.wait(1.2);
-  void hand2(cast.jonas, cast.ida);
-  await film.wait(0.4);
-
-  // Along the wall, from hand to hand
-  state.act = "hands";
   const [one, two, small, four] = cast.row;
-  void fly("hands", 2.2);
-  one.lookAt(cast.nora.group);
-  await film.wait(1.0);
-  const chain = [cast.nora, one, two, small, four];
-  for (let i = 1; i < chain.length; i++) {
-    const [giver, taker] = [chain[i - 1], chain[i]];
-    if (i === 2) void fly("handsOn", 4.6, smooth);
-    giver.lookAt(taker.group);
-    taker.lookAt(giver.group);
-    for (const [who, other] of [[giver, taker], [taker, giver]]) {
-      if (who === small) who.over("reach", 0.8);
-      else who.pose("reach", 0.7, { seconds: 0.45 });
-      who.reachFor(other.lantern.position(new THREE.Vector3()));
-    }
-    await film.wait(0.42);
-    await hand2(giver, taker, 0.62);
-    giver.reachFor(null);
-    if (giver === small) giver.over("lift", 0.5);
-    else giver.pose("lift", 0.45);
-    giver.lookAt(null);
-  }
-  state.act = "spread";
-  state.isCarrying = false;
-  cast.spark.wanted = 0;
+  void hand2(cast.amara, cast.jonas, 0.7).then(() => hand2(cast.jonas, cast.ida, 0.7));
+  void film.wait(0.5).then(() => gift(cast.child));
+  // The path: it goes on where nobody looks.
   valley.now = 0;
   clockRuns = true;
-  Object.assign(spread.pace, { from: 0.4, speed: 11, double: 2.5, most: 110 });
-  const [first, second] = cast.near;
-  spread.give(first.i, 0.4);
-  spread.give(second.i, 0.9);
-  sound.mood("lift", { loud: 0.45, open: 800, seconds: 4 });
-  for (const one of cast.all) one.lookAt(null);
-  void fly("trail", 6.8);
-  await film.wait(1.2);
-  four.reachFor(null);
-  four.lookAt(null);
-  four.pose("lift", 0.6);
-  await film.wait(5.6);
-  void fly("west", 9);
-  sound.mood("hope", { loud: 0.6, open: 1100, seconds: 5 });
-  const west = people.filter((one) => one.side < 0).length;
-  await film.until(() => spread.count() > west * 0.93, 16);
-
-  // The gorge. No way over it. One light goes on the water.
-  void words.say("bridge", { seconds: 4.4 });
-  sound.mood("night", { loud: 0.4, open: 420, seconds: 2.5 });
-  const { boat } = cast;
-  boat.visible = true;
-  boat.userData.light = 0;
-  void film.during(1.2, (k) => (boat.userData.light = k));
-  rowed = 132;
-  placeBoat(0);
-  await film.during(isCalm ? 0.1 : 5, (k) => (go.track = smoother(k)));
-  state.act = "row";
-  state.push = 0;
-  let speed = 5;
-  let beat = 0.4;
-  const landing = route.length - 8;
-  const leave = 292;
-  void film.until(() => {
-    if (rowed >= landing) return true;
-    beat -= film.time - (state.beatAt ?? film.time);
-    state.beatAt = film.time;
-    if (beat < 0) {
-      beat = 1.9;
-      state.push = Math.max(state.push, 0.75);
-      voices.oar(clamp((rowed / landing) * 1.6 - 1, -0.8, 0.8));
-    }
-    return false;
+  Object.assign(spread.pace, { from: 0.4, speed: 9, double: 99, most: 10 });
+  spread.give(cast.near[0].i, 2.2);
+  for (const [giver, taker] of [[cast.nora, one], [one, two], [two, small], [small, four]]) {
+    giver.lookAt(taker.group);
+    taker.lookAt(giver.group);
+    if (taker === small) taker.over("reach", 0.8);
+    else taker.pose("reach", 0.7, { seconds: 0.3 });
+    await hand2(giver, taker, 0.55);
+    if (taker === small) taker.over("lift", 0.5);
+    else taker.pose("lift", 0.45);
+    giver.lookAt(null);
+  }
+  await film.wait(0.25);
+  // One goes out, all others burn on.
+  one.wanted = 0;
+  state.isOut = true;
+  sound.air({ from: 1400, to: 300, seconds: 0.5, loud: 0.12, attack: 0.02 });
+  sound.note("wood", 45, { loud: 0.25 });
+  const out = label(over(head(one), 22), () => [words.of("out")], "cold");
+  await line;
+  quiet(out);
+  one.pose("reach", 0.7, { seconds: 0.3 });
+  cast.nora.lookAt(one.group);
+  void hand2(cast.nora, one, 0.6).then(() => one.pose("lift", 0.45));
+  await film.wait(0.5);
+  for (const each of cast.all) each.lookAt(null);
+}
+/** What should hang on nobody's cord, and three steps that cut them loose. */
+async function steps() {
+  state.act = "three";
+  teller.ready("stepOne", "stepTwo", "stepThree", "name");
+  sound.mood("night", { loud: 0.45, open: 420, seconds: 2 });
+  void fly("whole", 3);
+  void film.during(2.5, (k) => (go.stars = mix(0.9, 0.14, smooth(k))));
+  void film.during(2, (k) => (go.exposure = mix(1.1, 1.3, k)));
+  void film.wait(1.3).then(() => {
+    void film.during(1.8, (k) => (pictures.come.value = smooth(k)));
+    lines.three.strong.value = 0.9;
+    void film.during(2, (k) => (lines.three.grown.value = smooth(k)));
   });
-  void film.until(() => {
-    const dt = Math.min(0.1, film.time - (state.rowedAt ?? film.time));
-    state.rowedAt = film.time;
-    speed += state.push * 34 * dt;
-    state.push = Math.max(0, state.push - dt * 2);
-    speed = follow(speed, state.act === "row" ? 13 : 34, dt, 0.7);
-    rowed = Math.min(landing, rowed + speed * dt);
-    placeBoat(speed);
-    return rowed >= landing;
-  });
-  await film.until(() => rowed > leave, 40);
-
-  // And over there it is the same.
-  state.act = "landing";
-  cutTo("east");
-  void film.during(isCalm ? 0.1 : 6.5, (k) => (go.track = 1 - smoother(k)));
-  await film.until(() => rowed >= landing, 12);
-  state.act = "spread";
-  spread.pace.from = valley.now;
-  spread.pace.speed = 12;
-  spread.pace.double = 2.2;
-  spread.give(spread.nearest(PLACES.landing.x, PLACES.landing.z, 1), valley.now + 0.2);
-  void film.during(2.5, (k) => (boat.userData.light = mix(1, 0.7, k)));
-  sound.mood("hope", { loud: 0.65, open: 1300, seconds: 3 });
-  await film.wait(3.2);
-  void fly("whole", 8);
-  await film.wait(2.5);
-  await words.say("nobody", { seconds: 3.6 });
-  await film.until(() => valley.now > spread.done - 1, 8);
-  // On both sides of the gorge they lift their lanterns to each other.
-  joyful = { x: -20, z: -260, far: -40, strong: 0.9, speed: 60, end: 110 };
-  sound.mood("home", { loud: 0.6, open: 1300, seconds: 2 });
-  await film.wait(3);
-
-  // The cord, once more
-  cord.show(true);
-  void film.during(2, (k) => (go.cord = k));
-  await film.wait(2);
+  await tell("three", { rest: 0.3 });
+  const fall = ["x", "y", "z"];
+  const seeds = [[[-150, -40], [-260, -150], [-380, -60], [-460, -230], [-190, -330]], [[180, 6], [260, -140], [370, -70], [450, -230], [210, -330]], []];
+  const chords = ["warm", "lift", "hope"];
+  const notes = [[62, 69, 74], [66, 71, 78], [69, 74, 81]];
+  const all = [];
+  for (const [i, key] of ["stepOne", "stepTwo", "stepThree"].entries()) {
+    state.act = key;
+    teller.steps(["s1", "s2", "s3"], i + 1);
+    void fly(`s${i + 1}`, 2.2);
+    const line = tell(key, { rest: 0.7 });
+    await film.wait(0.35);
+    // Its cord comes off, and then it shines by itself.
+    sound.note("string", 38 + i * 2, { loud: 0.1, long: 0.3 });
+    sound.air({ from: 2400, to: 500, seconds: 0.25, loud: 0.16, attack: 0.002 });
+    void film.during(1.4, (k, t) => (lines.three.falls.value[fall[i]] = t));
+    void film.during(isCalm ? 1 : 2.2, (k) => (pictures.lit[fall[i]] = k));
+    sound.mood(chords[i], { loud: 0.55, open: 900 + i * 200, seconds: 0.8 });
+    notes[i].forEach((note, k) => sound.note("glass", note, { loud: 0.22, late: 0.25 + k * 0.22, pan: [-0.4, 0.4, 0][i] }));
+    // Its part of the valley: a few light their own, and then from one to the next.
+    Object.assign(spread.pace, { from: valley.now, speed: 26, double: 1.1, most: 170 });
+    seeds[i].forEach(([x, z], k) => spread.give(spread.nearest(x, z, i ? 1 : -1), valley.now + 0.15 + k * 0.22));
+    if (i === 2) joyful = { x: 0, z: -120, far: 0, strong: 0.9, speed: isCalm ? 900 : 260, end: 700 };
+    const { at: [x, y, z], size } = SPOTS[i];
+    quiet(all.at(-1));
+    await film.wait(0.7);
+    all.push(label(over(spot(x, y - size * 1.05, z), -26), () => [words.of("things")[i]], "gold"));
+    await line;
+  }
+  teller.noSteps();
+  quiet(...all);
+}
+/** The name, the small computer at home, and how they all meet. */
+async function called() {
+  state.act = "name";
+  teller.ready("take", "next");
+  sound.mood("home", { loud: 0.55, open: 1000, seconds: 2 });
+  void fly("whole", 2);
+  const mark = label(() => ({ x: film.W / 2, y: film.H * (film.isTall ? 0.17 : isLow() ? 0.15 : 0.125) }), () => ["bitsperity"], "mark");
+  sound.theme("glass", { beat: 0.5, loud: 0.16, answer: false });
+  const line = tell("name", { rest: 0.9 });
+  await said("name", 0.2);
+  state.act = "box";
+  quiet(mark);
+  void film.during(1.5, (k) => (box.light.value = smooth(k)));
+  void film.during(2, (k) => (go.exposure = mix(1.3, 1.05, k)));
+  await fly("box", 1.9);
+  const all = [
+    label(over(() => p3.copy(box.at(box.computer, 0.045)), film.isTall ? 16 : 26, film.isTall ? 0.05 : 0.15), () => [words.of("computer")], "gold"),
+    label(over(() => p3.copy(box.at(box.book, 0.045)), film.isTall ? 16 : 26, film.isTall ? -0.3 : -0.15), () => [words.of("book")]),
+  ];
+  await film.wait(Math.max(0.5, times[words.language].name * 0.4 - 1.9 - 0.5));
+  quiet(...all);
+  state.act = "net";
+  void fly("whole", 2.4);
+  void film.during(2, (k) => ((go.exposure = mix(1.05, 1.2, k)), (go.stars = mix(0.14, 0.75, smooth(k)))));
+  void film.during(2.5, (k) => (pictures.strong.value = mix(1, 0.55, smooth(k))));
+  lines.net.strong.value = 0.5;
+  sound.mood("hope", { loud: 0.6, open: 1300, seconds: 2 });
+  void film.during(isCalm ? 1 : 4.5, (k) => (lines.net.grown.value = smooth(k)));
+  await line;
+}
+/** The cord once more. */
+async function again() {
   state.act = "again";
-  state.canPull = true;
-  let clicks = state.clicks;
-  void words.say("cordAgain", { seconds: 4.2 });
-  if (!(await film.until(() => state.clicks > clicks, 9))) await cord.pull(film);
-  words.hush();
+  cord.show(true);
+  void film.during(1.4, (k) => (go.cord = k));
+  void film.during(1.3, (k) => ((lines.net.strong.value = mix(0.5, 0.3, k)), (pictures.strong.value = 0.55 * (1 - smooth(k)))));
+  await film.wait(1.1);
+  const old = label(beadAt, () => [words.of("again_")], "bad");
+  await film.wait(1.2);
+  await cord.pull(film);
   sound.hush(0.03);
-  state.isStill = true;
   // Nothing goes out.
-  await film.wait(2.3);
-  clicks = state.clicks;
-  void words.say("harder", { seconds: 2.2 });
-  if (!(await film.until(() => state.clicks > clicks, 5))) await cord.pull(film);
-  await film.wait(0.35);
-  cord.cut();
-  state.canPull = false;
-  await film.wait(0.8);
-  laugh({ loud: 0.3, pan: -0.25, base: 285, many: 7 });
-  laugh({ loud: 0.18, pan: 0.5, base: 170, late: 0.75, many: 5 });
   await film.wait(1.7);
+  quiet(old);
+  cord.cut();
+  await film.wait(0.7);
+  laugh({ loud: 0.3, pan: -0.25, base: 285, many: 7 });
+  laugh({ loud: 0.18, pan: 0.5, base: 170, late: 0.6, many: 5 });
+  await film.wait(0.9);
 
   // She goes on where it broke off, and then they all sing.
-  state.act = "song";
+  state.act = "take";
   cast.amara.pose("sing");
-  const rest = sing({ to: undefined, from: state.broken || 5, beat: 0.8, loud: 0.17 });
-  await film.wait(Math.max(1.6, rest * 0.82));
   sound.thump({ note: 38, loud: 0.5, seconds: 2 });
   joyful = { x: hill.x, z: hill.z, far: 0, strong: 0.8, speed: isCalm ? 900 : 430, end: 2100 };
   sound.mood("home", { loud: 0.95, open: 2200, seconds: 1.2 });
-  const song = voices.choir();
+  const rest = sing({ to: undefined, from: state.broken || 5, beat: 0.62, loud: 0.17 });
+  void film.wait(Math.min(2.6, rest * 0.82)).then(() => voices.choir());
   for (const one of cast.each) one.over("lift", 1);
-  void film.during(1.6, (k) => (go.breath = smooth(k)));
-  void film.during(9, (k) => (go.sky = mix(17.7, 18.1, smooth(k))));
-  void film.during(5, (k) => (go.exposure = mix(1, 1.16, smooth(k))));
-  await fly("last", 8);
-  void words.say("owns", { seconds: 4 });
-  await film.wait(5.2);
-  joyful = { x: hill.x, z: hill.z, far: 0, strong: 0.35, speed: 500, end: 1800 };
-  await words.say("name", { seconds: 4 });
-  await film.wait(Math.max(0.5, song - 19));
+  void film.during(1.6, (k) => ((go.breath = smooth(k)), (go.stars = mix(0.75, 0.95, k))));
+  void film.during(6, (k) => (go.sky = mix(17.7, 18.1, smooth(k))));
+  void fly("last", 6);
+  await film.wait(1.2);
+  await tell("take", { rest: 2.6 });
+}
+/** What the next film answers. */
+async function question() {
+  state.act = "next";
+  sound.mood("open", { loud: 0.45, open: 700, seconds: 2 });
+  void film.during(1.5, (k) => ((go.breath = 1 - smooth(k)), (lines.net.strong.value = 0.3 * (1 - k)), (go.exposure = mix(1.2, 1, k))));
+  for (const one of cast.each) one.over("lift", 0.4);
+  void fly("you", 2.6);
+  const line = tell("next", { rest: 1.1 });
+  await film.wait(1.7);
+  const you = label(() => {
+    const p = cast.nora.head(p3);
+    return { ...valley.project(p.x, p.y + 0.16, p.z), up: 14 };
+  }, () => [words.of("you"), words.of("account")], "gold");
+  await line;
+  quiet(you);
   state.isOver = true;
   // What was counted goes into the last page, in place, because the words already hold on to these lists.
   for (const [language, one] of Object.entries(WORDS)) one.truth_.forEach((text, i, all) => {
     if (typeof text === "function") all[i] = text({ many: (spread.count() + cast.each.length).toLocaleString(language), hands: spread.longest + 5 });
   });
-  words.hush();
+  void fly("last", 3.4);
   await intoTheStar();
   await words.end({ from: () => ({ ...star(), size: star().size * 0.42 }) });
   state.act = "end";
@@ -616,6 +617,9 @@ function stand() {
   row[2].pose("sit", 1, { seat: WALL.high, seconds: 0.01 });
   nora.pose("stand", 1, { seconds: 0.01 });
   amara.pose("stand", 1, { seconds: 0.01 });
+  // The child goes to the others, away from the little computer
+  const c = film.isTall ? 24.6 : 23;
+  cast.child.group.position.set(c, meadowAt(c, 661.4), 661.4);
   cast.jonas.group.position.set(film.isTall ? 22.4 : 24.4, meadowAt(24.4, 661), 661);
   cast.take();
 }
@@ -636,22 +640,16 @@ async function hand2(from, one, seconds = 0.95) {
   spark.wanted = 0;
   if (!one.wanted) gift(one);
 }
-function placeBoat(speed) {
-  const { boat } = cast;
-  const i = clamp(rowed, 0, route.length - 2);
-  const [a, b] = [route[Math.floor(i)], route[Math.floor(i) + 1]];
-  const f = i - Math.floor(i);
-  const time = film.time;
-  boat.position.set(mix(a[0], b[0], f), 0.12 + Math.sin(time * 1.3) * 0.05, mix(a[1], b[1], f));
-  const turn = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1]));
-  boat.rotation.set(Math.sin(time * 1.1) * 0.02 + (state.push ?? 0) * 0.03, turn, Math.sin(time * 0.9) * 0.03);
-  const swing = Math.sin(time * 3.3);
-  boat.userData.rower.group.rotation.x = -0.06 - swing * 0.17;
-  boat.userData.oars.forEach((oar, k) => oar.rotation.set(0, (k ? -1 : 1) * swing * 0.42, (k ? 1 : -1) * Math.max(0, Math.cos(time * 3.3)) * 0.22));
-  valley.water.rings.value[0].set(boat.position.x, boat.position.z, 1.5 + ((time * 3) % 9), clamp(speed / 14) * (1 - ((time * 3) % 9) / 9) * 1.6);
-}
 
 globalThis.film = film;
-globalThis.stage = { state, valley, cast, cord, go, view, SHOTS, bead: () => cord.where(camera, film.W, film.H), lantern: (who) => lanternOf(cast[who]), cutTo, words, sound, gather };
-film.start();
-void story();
+globalThis.stage = { state, valley, cast, cord, go, view, SHOTS, SPOTS, lines, pictures, box, cutTo, words, sound, gather };
+document.fonts?.load?.("400 24px Fraunces").catch(() => {});
+film.start(valley.renderer);
+await outage();
+await hang();
+await own();
+await nobody();
+await steps();
+await called();
+await again();
+await question();

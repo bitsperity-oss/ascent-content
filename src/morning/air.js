@@ -1,4 +1,4 @@
-// What moves in the air of a morning: smoke from the chimneys, birds, breath on cold hands, storks on the lamp.
+// What moves in the air of a morning: smoke from the chimneys, birds, storks on the lamp.
 import { houses, paint, PLACES, randomOf, THREE } from "../../shared/together/valley.js";
 import { ball, lathe, lump, piece, stick, thing } from "./kit.js";
 
@@ -73,43 +73,6 @@ export function makeBirds({ many, at, wide = 60, high = 16, wing = 0.55, beat = 
   return mesh;
 }
 
-/** Breath that turns white in the cold: puffs you send off one after another. */
-export function makeBreath() {
-  const MANY = 26;
-  const from = new THREE.InstancedBufferAttribute(new Float32Array(MANY * 4), 4);
-  const way = new THREE.InstancedBufferAttribute(new Float32Array(MANY * 4), 4);
-  for (let i = 0; i < MANY; i++) from.setW(i, 99);
-  const g = new THREE.InstancedBufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-  g.setIndex([0, 1, 2, 0, 2, 3]);
-  g.setAttribute("from", from);
-  g.setAttribute("way", way);
-  g.instanceCount = MANY;
-  const mesh = new THREE.Mesh(g, paint({
-    transparent: true, depthWrite: false,
-    head: "attribute vec4 from, way; varying vec2 it; varying float age;",
-    vertex: "void main(){ float t = from.w; age = t; vec3 p = from.xyz + way.xyz * (1. - exp(-t * 1.7)) / 1.7 + vec3(.03, .07, 0.) * t; float wide = .022 + .10 * t * way.w; vec4 q = viewMatrix * vec4(p, 1.); q.xy += position.xy * wide; at = p; it = position.xy; gl_Position = projectionMatrix * q; if (t > 2.) gl_Position = vec4(9., 9., 9., 1.); }",
-    fragment: "void main(){ float r = dot(it, it); if (r > 1.) discard; float n = texture2D(noise, it * .22 + age * .1).g; float a = pow(1. - r, 1.4) * smoothstep(0., .08, age) * pow(max(1. - age / 2., 0.), 1.6) * .5 * smoothstep(.2, .7, n + .15); vec3 ray = normalize(at - cameraPosition); gl_FragColor = vec4(vec3(.75) * (skyUp + skyLow) + sunIs * sunny(at) * (.24 + pow(max(dot(ray, sunTo), 0.), 3.)), a); }",
-  }));
-  mesh.frustumCulled = false;
-  mesh.layers.set(1);
-  mesh.renderOrder = 4;
-  let next = 0;
-  return {
-    mesh,
-    puff(at, to, wide = 1) {
-      const i = next++ % MANY;
-      from.setXYZW(i, at.x, at.y, at.z, 0);
-      way.setXYZW(i, to.x + (Math.random() - 0.5) * 0.05, to.y + (Math.random() - 0.5) * 0.04, to.z + (Math.random() - 0.5) * 0.05, wide * (0.7 + Math.random() * 0.6));
-      from.needsUpdate = way.needsUpdate = true;
-    },
-    step(dt) {
-      for (let i = 0; i < MANY; i++) from.setW(i, Math.min(99, from.getW(i) + dt));
-      from.needsUpdate = true;
-    },
-  };
-}
-
 /** The great lamp has gone out, and two storks have built on it. */
 export function makeStorks() {
   const { x, z, lamp } = PLACES.mast;
@@ -163,21 +126,13 @@ export function makeStorks() {
   group.add(...birds);
   group.position.set(x, lamp + 13.1, z);
   group.scale.setScalar(1.35);
-  let clap = 0;
   return {
     group,
-    at: (v) => v.copy(group.position).setY(group.position.y + 1.6),
-    /** They throw back their heads and rattle with their beaks. */
-    clap() {
-      clap = 1.7;
-    },
     step(dt, time) {
-      clap = Math.max(0, clap - dt);
       birds.forEach(({ userData: { neck, upper, lower } }, i) => {
-        const k = i < 2 ? Math.min(1, clap * 2.5) * Math.min(1, (1.7 - clap) * 3) : 0;
-        neck.rotation.x = -1.35 * k + Math.sin(time * 0.7 + i * 2) * 0.12;
-        neck.rotation.y = Math.sin(time * 0.43 + i * 3) * 0.6 * (1 - k);
-        const open = clap > 0.2 && i < 2 ? Math.abs(Math.sin(time * 38 + i)) * 0.16 : i === 2 ? 0.1 + 0.1 * Math.sin(time * 5) : 0;
+        neck.rotation.x = Math.sin(time * 0.7 + i * 2) * 0.12;
+        neck.rotation.y = Math.sin(time * 0.43 + i * 3) * 0.6;
+        const open = i === 2 ? 0.1 + 0.1 * Math.sin(time * 5) : 0;
         upper.rotation.x = -open;
         lower.rotation.x = open;
       });

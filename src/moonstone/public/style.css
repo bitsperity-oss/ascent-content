@@ -1,33 +1,64 @@
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
 canvas.held { cursor: grabbing; }
 
-/* What a hand asks for, next to it. */
+/* What a thing in the picture is. */
 .ask {
   position: fixed;
   z-index: 10;
   left: 0;
   top: 0;
   width: max-content;
-  max-width: min(72vw, 400px);
+  max-width: min(56vw, 340px);
   margin: 0;
+  display: grid;
+  gap: 3px;
   color: #dfe6ff;
-  font-size: clamp(21px, 2.1vw, 30px);
-  font-style: normal;
-  font-weight: 380;
-  font-variation-settings: "opsz" 48;
-  letter-spacing: -.008em;
-  line-height: 1.18;
+  font-size: clamp(19px, 1.7vw, 25px);
+  line-height: 1.2;
   text-align: center;
-  text-wrap: balance;
   text-shadow: 0 0 4px rgb(2 4 12), 0 0 8px rgb(2 4 12), 0 0 14px rgb(2 4 12), 0 0 24px rgb(2 4 12);
   pointer-events: none;
   opacity: 0;
   transition: opacity .55s, color .7s;
 }
+.ask b { font-weight: 520; }
+.ask small { font-size: .82em; color: #aebbe6; }
 .ask.shown { opacity: 1; }
-.ask.soft { font-size: clamp(18px, 1.6vw, 23px); color: #aebbe6; }
-.ask.yes { color: #ffcf82; }
-.ask.no { color: #7d88ad; }
+.ask.key b { color: #ffcf82; }
+.ask.bad b, .ask.bad small { color: #ff9b86; }
+
+/* What the app wants signed. */
+.sheet {
+  position: fixed;
+  z-index: 12;
+  left: 0;
+  top: 0;
+  width: min(84vw, 420px);
+  box-sizing: border-box;
+  padding: 18px 22px 20px;
+  color: #1b2233;
+  background: linear-gradient(170deg, #fbf8f0, #e9e6e0);
+  border-radius: 10px;
+  box-shadow: 0 18px 60px rgb(0 0 0 / .6);
+  opacity: 0;
+  pointer-events: none;
+}
+.sheet p { margin: 0; }
+.sheet .who { font-size: 16px; color: #5b6478; }
+.sheet .who b { color: #1b2233; font-weight: 620; }
+.sheet .what { margin: 10px 0 14px; font-size: clamp(24px, 2.2vw, 30px); line-height: 1.2; }
+.sheet .answers { display: flex; gap: 10px; visibility: hidden; }
+.sheet .answers button { flex: 1; min-height: 48px; padding: 0 10px; white-space: nowrap; border-radius: 8px; font-size: 18px; color: #1b2233; border: 1px solid #a9adb8; background: none; cursor: pointer; }
+.sheet .answers .yes { flex: 1.7; background: #23315c; border-color: #23315c; color: #fff; }
+.sheet .answers button:hover { filter: brightness(1.12); }
+.sheet .answers button.pressed { scale: .96; box-shadow: 0 0 0 3px #ffb84d; }
+.sheet.asks { pointer-events: auto; }
+.sheet.asks .answers { visibility: visible; }
+.sheet .mark { display: none; align-items: center; gap: 10px; min-height: 48px; font-size: 19px; color: #9a5b00; }
+.sheet .mark svg { width: 44px; height: 44px; fill: none; stroke: currentColor; stroke-width: .05; stroke-linecap: round; stroke-linejoin: round; }
+.sheet.signed .mark { display: flex; }
+.sheet.signed .answers { display: none; }
+.sheet.refused { filter: grayscale(1) brightness(.8); }
 
 /* On a phone there is little room between the hands: a quiet dark lies behind the words. */
 @media (max-aspect-ratio: 95/100) {

@@ -60,8 +60,8 @@ void main(){
     });
   picture.load(file);
   picture.move = (spun) => {
-    const angle = phase + spun / ring ** 1.5;
-    picture.at.set(Math.cos(angle) * ring, high, Math.sin(angle) * ring);
+    const angle = picture.phase + spun / ring ** 1.5;
+    picture.at.set(Math.cos(angle) * ring, picture.high, Math.sin(angle) * ring);
     uniforms.ring.value.copy(picture.at);
   };
   /** Its place before the eyes: as large as it fits. A picture that is too tall shows its upper part. */

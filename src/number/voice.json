@@ -1,0 +1,28 @@
+{
+ "en": {
+  "account": 4.77,
+  "locked": 7.05,
+  "idea": 4.64,
+  "stepOne": 6.73,
+  "stepTwo": 6.42,
+  "far": 6.29,
+  "stepThree": 9.61,
+  "name": 10.58,
+  "honest": 9.04,
+  "take": 3.56,
+  "next": 3.58
+ },
+ "de": {
+  "account": 5.19,
+  "locked": 6.41,
+  "idea": 4.87,
+  "stepOne": 6.15,
+  "stepTwo": 5.35,
+  "far": 6.05,
+  "stepThree": 8.2,
+  "name": 9.75,
+  "honest": 9.8,
+  "take": 3.4,
+  "next": 2.85
+ }
+}

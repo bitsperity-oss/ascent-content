@@ -1,0 +1,86 @@
+{
+ "en": {
+  "fake": {
+   "line": "Your name, your picture, and a sentence that you never said. Today anybody can fake that in a minute.",
+   "seconds": 7.85
+  },
+  "trust": {
+   "line": "Whether a post is really yours, only the platform knows. Everybody else has to believe it.",
+   "seconds": 5.7
+  },
+  "idea": {
+   "line": "It would be better if every sentence carried its own proof.",
+   "seconds": 3.65
+  },
+  "stepOne": {
+   "line": "You write something, and your device ties a knot around it. That knot is your signature. Only your secret key can tie it.",
+   "seconds": 7.95
+  },
+  "stepTwo": {
+   "line": "Now somebody changes a single letter. And the knot no longer holds.",
+   "seconds": 5.06
+  },
+  "why": {
+   "line": "Because every single letter is tied in. Change one, and the knot comes undone.",
+   "seconds": 6.66
+  },
+  "stepThree": {
+   "line": "Anybody can check that on their own device. All it takes is your public name. No company has to be asked.",
+   "seconds": 7.3
+  },
+  "name": {
+   "line": "There is already a network that works like this. It is called Nostr. It belongs to no company, and many different apps use it. If you leave one app, you take your name and your contacts along.",
+   "seconds": 11.67
+  },
+  "take": {
+   "line": "Anybody can copy your photo. But without your key, nobody can sign as you.",
+   "seconds": 5.28
+  },
+  "next": {
+   "line": "But do you have to give your key to every app for that?",
+   "seconds": 2.72
+  }
+ },
+ "de": {
+  "fake": {
+   "line": "Dein Name, dein Bild und ein Satz, den du nie gesagt hast. So etwas fälscht heute jeder in einer Minute.",
+   "seconds": 5.74
+  },
+  "trust": {
+   "line": "Ob ein Beitrag wirklich von dir ist, weiß nur die Plattform. Alle anderen müssen es glauben.",
+   "seconds": 5.43
+  },
+  "idea": {
+   "line": "Besser wäre es, wenn jeder Satz seinen Beweis gleich mitbringt.",
+   "seconds": 3.09
+  },
+  "stepOne": {
+   "line": "Du schreibst etwas, und dein Gerät knüpft einen Knoten darum. Dieser Knoten ist deine Unterschrift. Knüpfen kann ihn nur dein geheimer Schlüssel.",
+   "seconds": 7.79
+  },
+  "stepTwo": {
+   "line": "Jetzt ändert jemand einen einzigen Buchstaben. Und schon hält der Knoten nicht mehr.",
+   "seconds": 4.53
+  },
+  "why": {
+   "line": "Denn jeder einzelne Buchstabe ist mit eingeknüpft. Änderst du einen, geht der Knoten auf.",
+   "seconds": 5.03
+  },
+  "stepThree": {
+   "line": "Nachprüfen kann das jeder, auf dem eigenen Gerät. Dafür reicht dein öffentlicher Name. Keine Firma muss gefragt werden.",
+   "seconds": 6.56
+  },
+  "name": {
+   "line": "Ein Netz, das so funktioniert, gibt es schon. Es heißt Nostr. Es gehört keiner Firma, und viele verschiedene Apps benutzen es. Verlässt du eine App, nimmst du deinen Namen und deine Kontakte einfach mit.",
+   "seconds": 12.09
+  },
+  "take": {
+   "line": "Dein Foto kann jeder kopieren. Aber ohne deinen Schlüssel kann niemand als du unterschreiben.",
+   "seconds": 5.0
+  },
+  "next": {
+   "line": "Aber musst du dafür jeder App deinen Schlüssel geben?",
+   "seconds": 2.42
+  }
+ }
+}

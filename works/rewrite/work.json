@@ -1,20 +1,43 @@
 {
   "name": "rewrite",
-  "title": { "en": "Take It Back", "de": "Nimm es zurück" },
+  "title": {
+    "en": "Take It Back",
+    "de": "Nimm es zurück"
+  },
   "summary": {
-    "en": "On 22 May 2010 somebody paid 10,000 bitcoin for two pizzas. Pull the payment out of the tower.",
-    "de": "Am 22. Mai 2010 zahlte jemand 10.000 Bitcoin für zwei Pizzen. Zieh die Zahlung aus dem Turm."
+    "en": "Bitcoin’s book of payments is kept by thousands of computers. Could somebody secretly change an old page? Try it, and watch what breaks.",
+    "de": "Tausende Computer führen das Buch aller Bitcoin-Zahlungen. Kann jemand heimlich eine alte Seite ändern? Versuch es und sieh zu, was zerbricht."
   },
   "description": {
-    "en": "This is block 57,043 of Bitcoin, with the real payment in it. While you pull, the work computes the real SHA-256 of what is left, and you see what becomes of the number on the block. Hold, and your device searches for a new one, exactly as miners do.\n\nOnly one thing is faster here: a new block takes five seconds instead of ten minutes. And on the way up the tower most numbers are only drawn.",
-    "de": "Das ist Block 57.043 von Bitcoin, mit der echten Zahlung darin. Während du ziehst, rechnet das Werk den echten SHA-256 dessen aus, was übrig bleibt, und du siehst, was aus der Zahl auf dem Block wird. Halt gedrückt, dann sucht dein Gerät eine neue, genau wie es Miner tun.\n\nNur eines geht hier schneller: Ein neuer Block braucht fünf Sekunden statt zehn Minuten. Und auf dem Weg den Turm hinauf sind die meisten Zahlen nur gemalt."
+    "en": "Somebody buys your car, pays with bitcoin, and a week later wants the payment to never have happened. Why does that not work, when there is no bank and no boss who would stop them?\n\nThis short film shows it on a tower of stone. Every block is a page full of payments, and every page is sealed onto the one below. A narrator explains the three steps: how payments become a page, how the pages hang together, and why each one takes so much work. Once you may tap an old payment and change it. The seals are drawn as padlocks. What breaks them is computed for real on your device, with a real page from the year 2010.\n\nYou need to know nothing beforehand.",
+    "de": "Jemand kauft dein Auto, zahlt mit Bitcoin, und eine Woche später soll es die Zahlung nie gegeben haben. Warum klappt das nicht, obwohl keine Bank und kein Chef da ist, der es verhindert?\n\nDieser kurze Film zeigt es an einem Turm aus Stein. Jeder Block ist eine Seite voller Zahlungen, und jede Seite ist auf die darunter gesiegelt. Eine Erzählerin erklärt die drei Schritte: wie aus Zahlungen eine Seite wird, wie die Seiten zusammenhängen und warum jede so viel Arbeit macht. Einmal darfst du eine alte Zahlung antippen und ändern. Die Siegel sind als Zahlenschlösser gezeichnet. Was sie aufspringen lässt, rechnet dein Gerät wirklich aus, an einer echten Seite aus dem Jahr 2010.\n\nVorwissen brauchst du keins."
   },
-  "kind": "simulation",
-  "place": ["Technology", "Bitcoin"],
-  "tags": ["bitcoin", "sha-256", "blockchain", "mining", "pizza", "tower"],
-  "languages": ["en", "de"],
+  "kind": "film",
+  "place": [
+    "Technology",
+    "Bitcoin"
+  ],
+  "tags": [
+    "bitcoin",
+    "blockchain",
+    "block",
+    "payment",
+    "sha-256",
+    "mining",
+    "security",
+    "book",
+    "tower",
+    "bitsperity"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
   "minutes": 2,
-  "devices": ["phone", "desktop"],
+  "devices": [
+    "phone",
+    "desktop"
+  ],
   "license": "MIT AND CC-BY-4.0"
 }

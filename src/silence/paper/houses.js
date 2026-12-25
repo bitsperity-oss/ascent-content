@@ -49,7 +49,7 @@ function person() {
   return glue(pieces);
 }
 
-const PLACE = `
+export const PLACE = `
 attribute vec3 tint; attribute vec4 extra;
 attribute vec4 place, mood; attribute vec3 one, two;`;
 const HOUSE = `${PLACE}
@@ -110,7 +110,7 @@ void main(){
 }`;
 
 /** Many of one thing. Every one has a place (x y z size), a mood (four numbers) and two colours. */
-function many(geometry, count, material) {
+export function many(geometry, count, material) {
   const all = new THREE.InstancedBufferGeometry();
   for (const [name, one] of Object.entries(geometry.attributes)) all.setAttribute(name, one);
   const make = (name, size) => {

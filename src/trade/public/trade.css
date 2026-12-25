@@ -1,22 +1,76 @@
 :root {
   --line: #fffaf0;
   --line-glow: 0 0 3px rgb(50 24 8 / .55), 0 1px 14px rgb(50 24 8 / .75), 0 0 46px rgb(50 24 8 / .7);
+  --behind: rgb(48 23 9 / .7);
 }
-#table { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
-#table.holds { cursor: grabbing; }
-#together-line { font-weight: 480; }
-#hands button {
+#table { position: fixed; inset: 0; width: 100%; height: 100%; }
+#table.asks { cursor: pointer; }
+#together-line { font-weight: 480; z-index: 21; }
+
+/* What a thing in the picture is: a small paper tag. */
+.tag {
   position: fixed;
   z-index: 10;
   left: 0;
   top: 0;
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
-  border-radius: 50%;
+  width: max-content;
+  max-width: min(84vw, 340px);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 5px 15px 7px;
+  display: grid;
+  text-align: center;
+  color: #3a1f10;
+  background: linear-gradient(#fffaf0, #f6e6c9);
+  border-radius: 15px;
+  box-shadow: 0 3px 14px rgb(50 24 8 / .42), 0 1px 2px rgb(50 24 8 / .3);
+  font-size: clamp(17px, 1.6vw, 23px);
+  line-height: 1.2;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity .5s;
 }
-#hands button:focus-visible { outline: 3px solid #fffaf0; box-shadow: 0 0 0 6px rgb(50 24 8 / .45); }
+.tag b { font-weight: 560; }
+.tag small { font-size: .82em; font-weight: 440; color: #75492c; }
+.tag.shown { opacity: 1; }
+.tag.gold { background: linear-gradient(#ffe5a3, #f6bf57); }
+
+#invite {
+  position: fixed;
+  z-index: 12;
+  left: 0;
+  top: 0;
+  min-height: 52px;
+  padding: 0 28px 3px;
+  white-space: nowrap;
+  color: #fffaf0;
+  background: linear-gradient(#d3472c, #b02f1b);
+  border-radius: 26px;
+  box-shadow: 0 5px 20px rgb(50 24 8 / .5), inset 0 1px 0 rgb(255 255 255 / .28);
+  font-size: clamp(20px, 1.8vw, 25px);
+  font-weight: 540;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .35s, visibility .35s;
+}
+#invite.shown { opacity: 1; visibility: visible; animation: asks 1.5s infinite ease-out; }
+#invite:hover { filter: brightness(1.1); }
+#invite:focus-visible { outline: 3px solid #fffaf0; }
+@keyframes asks {
+  from { box-shadow: 0 5px 20px rgb(50 24 8 / .5), 0 0 0 0 rgb(255 226 160 / .85); }
+  to { box-shadow: 0 5px 20px rgb(50 24 8 / .5), 0 0 0 22px rgb(255 226 160 / 0); }
+}
+@media (prefers-reduced-motion: reduce) { #invite.shown { animation: none; box-shadow: 0 0 0 5px rgb(255 226 160 / .8); } }
+
+/* The steps lie on a strip of dark wood, because the roofs behind them are bright. */
+#together-steps { font-weight: 520; padding: 7px 20px 8px 9px; background: rgb(48 23 9 / .66); border-radius: 26px; }
+#together-steps li { text-shadow: none; opacity: .62; }
+#together-steps li.done { opacity: .8; }
+@media (max-aspect-ratio: 95/100) { #together-steps { left: 12px; top: 12px; padding: 9px 16px 10px 9px; border-radius: 20px; } }
 
 /* A phone held sideways: the line goes to the very edge, under the feet of the figures. */
-@media (max-height: 500px) { #together-line:not([data-at]), #together-line[data-at="low"] { bottom: 22px; } }
+@media (max-height: 500px) {
+  #together-line.told { bottom: 16px; }
+  .tag { font-size: 15px; padding: 3px 12px 5px; }
+  #invite { min-height: 48px; font-size: 18px; }
+}

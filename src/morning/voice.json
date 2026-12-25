@@ -1,0 +1,28 @@
+{
+ "en": {
+  "valley": 4.98,
+  "voice": 6.45,
+  "words": 4.8,
+  "money": 8.33,
+  "work": 6.78,
+  "learn": 7.42,
+  "bridge": 5.22,
+  "nobody": 8.05,
+  "name": 6.82,
+  "start": 6.73,
+  "take": 5.58
+ },
+ "de": {
+  "valley": 4.36,
+  "voice": 6.29,
+  "words": 5.11,
+  "money": 7.59,
+  "work": 6.49,
+  "learn": 5.81,
+  "bridge": 5.5,
+  "nobody": 6.42,
+  "name": 6.15,
+  "start": 5.62,
+  "take": 4.44
+ }
+}

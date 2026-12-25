@@ -237,12 +237,6 @@ export function begin(hasEdges = true) {
   renderer.setRenderTarget(to);
   renderer.clear();
 }
-/** From here on only light is added: the edges are smoothed now, and what follows needs no smoothing. */
-export function soften() {
-  lens.picture.value = raw.texture;
-  fill(plain, soft);
-  lens.picture.value = soft.texture;
-}
 export function layer(scene, isAnew = true) {
   if (isAnew) renderer.clearDepth();
   renderer.render(scene, camera);

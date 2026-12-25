@@ -1,5 +1,6 @@
 // The people: one with a lantern in front, hundreds far away round the lake, each a small light with a place of its own.
 import * as THREE from "three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { AIR, FOOT, focal, isSmall, onlyDirect, scene, world } from "./stage.js";
 import { angleAt, LAND, LIT, plant, rock, spot, wave } from "./land.js";
 import { great } from "./lake.js";
@@ -48,8 +49,13 @@ export const HERE = new THREE.Vector3(-13, 6.6, 958); // where the one with the 
 
 // The one who watches: a long coat, a hat, a hand that holds up a lantern.
 export const watcher = { raise: { value: 0 } };
+/** Somebody else who stands somewhere, seen from behind. */
+export let person;
+/** Another light that is the nearest one for a while, and how strong it is. */
+export const nearest = { at: undefined, strong: 0 };
+let lantern;
 {
-  const tube = (rings, sides = 18) => {
+  const tube = (rings, sides = 40) => {
     // rings: [y, half width, half depth, x, z]
     const out = [];
     const point = (i, k) => {
@@ -78,44 +84,52 @@ export const watcher = { raise: { value: 0 } };
       sleeve.push(...p(i, k), ...p(i + 1, k), ...p(i, k + 1), ...p(i, k + 1), ...p(i + 1, k), ...p(i + 1, k + 1));
     }
   }
-  const body = new THREE.BufferGeometry();
+  let body = new THREE.BufferGeometry();
   body.setAttribute("position", new THREE.BufferAttribute(new Float32Array([...coat, ...legs, ...head, ...hat, ...sleeve]), 3));
+  body = mergeVertices(body, 0.0005);
   body.computeVertexNormals();
-  const uniforms = { ...world, ...watcher, here: { value: HERE } };
-  const figure = new THREE.Mesh(body, new THREE.ShaderMaterial({
+  const withoutArm = body.clone();
+  withoutArm.setDrawRange(0, body.index.count - sleeve.length / 3);
+  person = (here, { turn = 0, scale = 1, hasArm = true, raise = { value: 0 } } = {}) => {
+  const uniforms = { ...world, raise, here: { value: here }, turn: { value: turn }, tall: { value: scale } };
+  const figure = new THREE.Mesh(hasArm ? body : withoutArm, new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms,
-    vertexShader: `uniform vec3 here; uniform float time, roar, raise; varying vec3 at, n;
+    vertexShader: `uniform vec3 here; uniform float time, roar, raise, turn, tall; varying vec3 at, n;
 void main(){ vec3 p = position; float low = clamp((1.05 - p.y) / 1.05, 0., 1.); float wind = .25 + .75 * sqrt(roar);
   // The wind of the fall comes from the front and pulls at the coat.
   p.z += low * low * (.34 * wind + .10 * wind * sin(time * 6. + p.x * 6. + p.y * 4.)) * step(.12, p.y); p.x += low * .05 * wind * sin(time * 4.3 + p.z * 8.);
   if (p.x > .19 && p.y > 1.2 && p.y < 1.5) p.y += raise * (p.x - .19) * .9;
-  p.xz *= 1.12; p.y *= 1.05; at = p * 1.04 + here; n = normal; gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.); }`,
+  p.xz *= 1.12; p.y *= 1.05; mat2 t = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)); p.xz = t * p.xz; n = normal; n.xz = t * n.xz; at = p * 1.04 * tall + here; gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.); }`,
     fragmentShader: `varying vec3 at, n; ${AIR}${LIT}
 void main(){ vec3 m = normalize(n); if (dot(m, eye - at) < 0.) m = -m; float rim = pow(1. - max(dot(m, normalize(eye - at)), 0.), 3.);
   vec3 c = vec3(.034,.030,.034) * lightOn(at, m, .8) + SILVER * .11 * rim * max(m.y * .5 + .6, 0.) * lightHere(at); gl_FragColor = vec4(c, 1.); }`,
   }));
   figure.frustumCulled = false;
-  scene.add(figure);
+  return figure;
+  };
+  scene.add(person(HERE, { raise: watcher.raise }));
 
   // The lantern itself: a small house of glass, and its shine.
   const box = new THREE.CylinderGeometry(0.075, 0.09, 0.2, 6);
-  const light = new THREE.Mesh(box, new THREE.ShaderMaterial({ uniforms: { ...world }, vertexShader: "uniform vec4 lamp; varying float y; void main(){ y = position.y; gl_Position = projectionMatrix * viewMatrix * vec4(position + lamp.xyz, 1.); }", fragmentShader: "uniform vec4 lamp; varying float y; void main(){ gl_FragColor = vec4(vec3(1.,.70,.32) * lamp.w * (abs(y) > .082 ? .05 : 3.4), 1.); }" }));
+  const light = (lantern = new THREE.Mesh(box, new THREE.ShaderMaterial({ uniforms: { ...world }, vertexShader: "uniform vec4 lamp; varying float y; void main(){ y = position.y; gl_Position = projectionMatrix * viewMatrix * vec4(position + lamp.xyz, 1.); }", fragmentShader: "uniform vec4 lamp; varying float y; void main(){ gl_FragColor = vec4(vec3(1.,.70,.32) * lamp.w * (abs(y) > .082 ? .05 : 3.4), 1.); }" })));
   light.frustumCulled = false;
   scene.add(light);
 }
 export function moveWatcher(time) {
   const { roar, lamp } = world;
+  lantern.visible = !nearest.at;
+  if (nearest.at) return void lamp.value.set(nearest.at.x, nearest.at.y, nearest.at.z, nearest.strong * (1 + 0.04 * Math.sin(time * 7) * Math.sin(time * 3.1)));
   const wind = Math.sqrt(roar.value);
   const up = watcher.raise.value;
   lamp.value.set(HERE.x + 0.74 + Math.sin(time * 1.7) * 0.03 * (0.4 + wind), HERE.y + 1.26 + up * 0.44, HERE.z - 0.18 + 0.05 * wind + Math.sin(time * 2.3) * 0.03 * (0.3 + wind), 1.15 + 0.14 * Math.sin(time * 9) * Math.sin(time * 5.3) * (0.4 + wind));
 }
 
 // A few firs near the eye, dark against the lake.
-export const grove = plant([[-62, 940, 27], [-71, 961, 34], [-54, 975, 21], [58, 962, 30], [67, 945, 25], [79, 972, 37], [-86, 930, 30], [92, 931, 26]].map(([x, z, high]) => ({ x, z, y: 1, high, broad: 1.15 })), 11, 9);
+plant([[-62, 940, 27], [-71, 961, 34], [-54, 975, 21], [58, 962, 30], [67, 945, 25], [79, 972, 37], [-86, 930, 30], [92, 931, 26]].map(([x, z, high]) => ({ x, z, y: 1, high, broad: 1.15 })), 11, 9);
 
 // Everybody else.
-export const crowd = { raise: { value: 0 }, wake: { value: 0 }, rings: { value: great.at } };
+export const crowd = { places: [], raise: { value: 0 }, wake: { value: 0 }, rings: { value: great.at } };
 export const PEOPLE = isSmall ? 420 : 640;
 {
   let seed = 41;
@@ -142,6 +156,7 @@ export const PEOPLE = isSmall ? 420 : 640;
       looks.push(random(), 0.35 + random() * 0.4, 1, 0);
     }
   }
+  crowd.places = places;
   const shape = new THREE.BufferGeometry();
   shape.setAttribute("position", new THREE.BufferAttribute(new Float32Array(places), 3));
   shape.setAttribute("look", new THREE.BufferAttribute(new Float32Array(looks), 4));
@@ -149,7 +164,7 @@ export const PEOPLE = isSmall ? 420 : 640;
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    uniforms: { ...world, ...crowd, focal },
+    uniforms: { ...world, raise: crowd.raise, wake: crowd.wake, rings: crowd.rings, focal },
     vertexShader: `attribute vec4 look; varying vec3 c; uniform float raise, wake, focal; uniform vec4 rings; ${AIR}
 void main(){ vec3 at = position; float d = length(at.xz - vec2(0., ${FOOT}.)), order = d / 2300.;
   float up = smoothstep(order * .72 + look.x * .12, order * .72 + look.x * .12 + .16, raise);

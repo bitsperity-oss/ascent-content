@@ -2,14 +2,15 @@
 // name | picture, colour | English | German | needs, the first ones first
 // A picture that begins with @ is a person: hat, tool, what they do, colour of the coat.
 const LIST = `
-wood | part | cedar wood | Zedernholz | lorry cedar feller saw mill
-core | part | graphite | Graphit | miner clay kiln graphite lamp
+wood | part | cedar wood | Zedernholz | lorry saw cedar feller gluemaker
+core | part | graphite | Graphit | miner graphite clay kiln ship
 lacquer | part | yellow lacquer | gelber Lack | painter pigment castor tin cotton
 ferrule | part | brass ring | Messingring | pressman copper zinc press
-rubber | part | rubber | Radiergummi | mixer rapeseed sulphur pumice
+rubber | part | eraser | Radiergummi | mixer rapeseed sulphur pumice
 
 cedar | cedar | cedar | Zeder | forester rain sun
 feller | @helmet axe strike b5533c | lumberjack | Holzfäller | boots axe bread coffee gloves
+gluemaker | @chef ladle stir a8553c | glue maker | Leimkocherin | glue pot firewood soup
 saw | saw | saw | Säge | steel sawsmith file oak
 lorry | lorry c9452f | lorry | Lastwagen | driver diesel tyre road engine
 mill | mill | sawmill | Sägewerk | sawyer blade electricity cedar
@@ -20,7 +21,7 @@ coffee | cup f3ead9 | coffee | Kaffee | farmer ship sack coffeebush water
 farmer | @straw basket strike c98f3a | coffee farmer | Kaffeebäuerin | coffeebush hat school spade
 coffeebush | bush b8432e | coffee bush | Kaffeestrauch | rain farmer sun
 sack | sack 8a5a34 | jute sack | Jutesack | weaver jute
-ship | ship 2f5a68 | ship | Schiff | captain lighthouse welder harbour diesel
+ship | ship 2f5a68 | ship | Schiff | coffee captain welder harbour lighthouse
 captain | @captain - look 2c3e50 | captain | Kapitänin | chart compass weather soup
 lighthouse | light | lighthouse | Leuchtturm | keeper lens stone electricity
 keeper | @wool lantern look c9762f | lighthouse keeper | Leuchtturmwärter | soup boat book coat
@@ -221,6 +222,8 @@ electricity | pylon | electricity | Strom | linewoman turbine copperwire
 linewoman | @helmet wrench look e8a41c | line worker | Freileitungsmonteurin | rope gloves helmet
 turbine | turbine | wind turbine | Windrad | engineer steel copperwire
 engineer | @long book look 4f6a8a | engineer | Ingenieurin | pencil school coffee
+pencilmaker | @bun wrench stir c98f3a | pencil maker | Bleistiftmacherin | press gloves coffee
+finder | @straw lantern look 4f7a72 | mine owner | Minenbesitzerin | seamap boots lamp
 coat | coat 2f5a68 | coat | Mantel | tailor wool buttons
 tailor | @- - stir 5a4a5a | tailor | Schneiderin | needle thread light
 buttons | bolt | buttons | Knöpfe | pressman brass
@@ -279,8 +282,10 @@ for (const { id, needs } of NODES.values()) for (const need of needs) if (!NODES
 /** The five parts of a pencil, and around which angle their world grows. */
 export const PARTS = ["wood", "core", "lacquer", "ferrule", "rubber"];
 
-/** The way the film takes by itself: from the wood of a pencil to a bowl of soup. */
-export const TRAIL = ["wood", "lorry", "driver", "coffee", "ship", "lighthouse", "keeper", "soup", "cook", "knife", "cutler"];
+/** The way that is walked first, so that all of it is really there: from the graphite of a pencil to the coffee of a crew. */
+const TRAIL = ["core", "ship", "coffee", "farmer"];
+/** Who stands next to whom around a part, so that those the film speaks of are neighbours. */
+const ORDER = ["lorry", "saw", "cedar", "feller", "gluemaker", "miner", "graphite", "kiln", "clay", "ship"];
 
 /**
  * The graph goes in circles (the driver needs coffee, coffee needs a ship, a ship needs steel, steel needs a train, the train needs a driver who
@@ -326,7 +331,7 @@ export function layout(all) {
   const spread = (one, from, to) => {
     one.angle = (from + to) / 2;
     let at = from;
-    // The biggest branches lie in the middle, so that a branch looks like a leaf.
+    if (one.depth === 1 && one.children.every(({ id }) => ORDER.includes(id))) one.children.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
     for (const child of one.children) {
       const wide = ((to - from) * child.leaves ** 0.75) / one.children.reduce((sum, { leaves }) => sum + leaves ** 0.75, 0);
       spread(child, at, at + wide);
@@ -337,7 +342,7 @@ export function layout(all) {
   parts.forEach((one, i) => {
     leaves(one);
     const turn = (degrees) => (degrees * Math.PI) / 180;
-    const [before, after] = [BASE[(i + 4) % 5] - (i === 0 || BASE[(i + 4) % 5] > BASE[i] ? 360 : 0), BASE[(i + 1) % 5] + (BASE[(i + 1) % 5] < BASE[i] ? 360 : 0)];
+    const [before, after] = [BASE[(i + 4) % 5] - (BASE[(i + 4) % 5] > BASE[i] ? 360 : 0), BASE[(i + 1) % 5] + (BASE[(i + 1) % 5] < BASE[i] ? 360 : 0)];
     spread(one, turn((before + BASE[i]) / 2), turn((after + BASE[i]) / 2));
     one.angle = turn(BASE[i]);
   });
@@ -384,5 +389,11 @@ export function layout(all) {
       }
     }
   }
+  // Those the film speaks of stand close to their part, so that they can be seen from near.
+  for (const [ids, x, z] of NEAR) Object.assign(all.find((one) => one.id === ids[0] && one.parent?.id === ids[1]), { x, z, isTold: true });
   return all;
 }
+const NEAR = [
+  [["feller", "wood"], -24.2, -1.6], [["cedar", "wood"], -26, 5.6], [["gluemaker", "wood"], -19.2, -6.2], [["miner", "core"], -18, -13.4], [["graphite", "core"], -14.6, -20.6], [["saw", "wood"], -13.5, 10], [["sawsmith", "saw"], -20.5, 11.4],
+  [["ship", "core"], 0.4, -23.6], [["captain", "ship"], 6.2, -21.6], [["coffee", "ship"], -6.4, -25.4], [["farmer", "coffee"], -7.6, -31], [["clay", "core"], -13.2, -29],
+];

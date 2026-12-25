@@ -2,19 +2,19 @@
   "name": "seabed",
   "title": { "en": "The Stone at the Bottom of the Sea", "de": "Der Stein am Meeresgrund" },
   "summary": {
-    "en": "A stone sinks in a storm. Nobody can reach it, and it still pays for a feast. You carry the word, and then you try to lie.",
-    "de": "Ein Stein versinkt im Sturm. Keiner kommt an ihn heran, und doch bezahlt er ein Fest. Du trägst das Wort weiter, und dann versuchst du zu lügen."
+    "en": "Who keeps the books if there is no bank? A stone at the bottom of the sea shows how a whole village can do it, and how Bitcoin does.",
+    "de": "Wer führt Buch, wenn keine Bank da ist? Ein Stein am Meeresgrund zeigt, wie ein ganzes Dorf das kann, und wie Bitcoin es macht."
   },
   "description": {
-    "en": "On the island of Yap in the Pacific people told a visitor about a stone like this, more than a hundred years ago. You cut it, you sail with it, you lose it. And then you find out what it is worth down there, where only fish swim through its hole.\n\nThe village in this film has a real memory: every head holds a picture and asks its neighbours. Whether your lie gets through is not decided beforehand.\n\nA film for one hand, under water and above it. Best with sound.",
-    "de": "Auf der Insel Yap im Pazifik hat man vor mehr als hundert Jahren einem Besucher von so einem Stein erzählt. Du haust ihn aus dem Fels, du segelst mit ihm, du verlierst ihn. Und dann erfährst du, was er dort unten wert ist, wo nur noch Fische durch sein Loch schwimmen.\n\nDas Dorf in diesem Film hat ein echtes Gedächtnis: Jeder Kopf hält ein Bild und fragt seine Nachbarn. Ob deine Lüge durchkommt, steht vorher nicht fest.\n\nEin Film für eine Hand, unter Wasser und darüber. Am schönsten mit Ton."
+    "en": "What is in your bank account is a line in a book that only the bank writes in. Does it need the bank for that?\n\nMore than a hundred years ago, a man on the island of Yap told a visitor about a big stone that lies at the bottom of the sea. It still counted as wealth, because everybody knew whose it was. The film imagines that everybody in the village writes that down in a book of their own. You see how a payment goes from book to book, how everybody checks it, and why a lie gets nowhere. Then it shows the same thing on thousands of computers: that is Bitcoin.\n\nNo knowledge needed. A narrator tells it in about two minutes. Best with sound.",
+    "de": "Was auf deinem Konto liegt, ist eine Zeile in einem Buch, in das nur die Bank schreibt. Braucht es dafür eine Bank?\n\nVor mehr als hundert Jahren erzählte ein Mann auf der Insel Yap einem Besucher von einem großen Stein, der auf dem Meeresgrund liegt. Er galt trotzdem als Reichtum, weil alle wussten, wem er gehört. Der Film stellt sich vor, dass jeder im Dorf das in ein eigenes Buch schreibt. Du siehst, wie eine Zahlung von Buch zu Buch geht, wie jeder sie prüft und warum eine Lüge nicht weit kommt. Dann zeigt er dasselbe auf Tausenden Computern: Das ist Bitcoin.\n\nDu brauchst kein Vorwissen. Eine Stimme erzählt es in ungefähr zwei Minuten. Am schönsten mit Ton."
   },
   "kind": "film",
   "place": ["Economics", "Money"],
-  "tags": ["yap", "rai", "stone money", "bitcoin", "ledger", "memory", "sea", "trust", "bitsperity", "three.js"],
+  "tags": ["bitcoin", "ledger", "bank", "yap", "rai", "stone money", "money", "trust", "bitsperity", "three.js"],
   "languages": ["en", "de"],
   "preview": "preview.webp",
-  "minutes": 5,
+  "minutes": 2,
   "devices": ["phone", "desktop"],
   "license": "MIT AND CC-BY-SA-4.0"
 }

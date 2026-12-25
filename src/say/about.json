@@ -1,20 +1,41 @@
 {
   "name": "say",
-  "title": { "en": "Say Something", "de": "Sag etwas" },
+  "title": {
+    "en": "Say Something",
+    "de": "Sag etwas"
+  },
   "summary": {
-    "en": "Write a sentence on a paper lantern, tie it with a golden thread and let it fly. Then try to change a single letter of it.",
-    "de": "Schreib einen Satz auf eine Papierlaterne, binde ihn mit einem goldenen Faden zu und lass sie fliegen. Dann ändere einen einzigen Buchstaben."
+    "en": "How can other people know that a sentence really comes from you? A paper lantern and a golden knot show how a digital signature works.",
+    "de": "Woher wissen andere, dass ein Satz wirklich von dir ist? Eine Papierlaterne und ein goldener Knoten zeigen, wie eine digitale Unterschrift funktioniert."
   },
   "description": {
-    "en": "Blue hour, still water, an old man on a jetty. You have something to say, and a lantern to say it with.\n\nEvery sentence gets a knot that no other sentence has. It looks like an ornament. Try to get past it, with patience or by force, and you will find out what it is.\n\nA film for one hand and one honest sentence. Second part of the series Pass It On, complete on its own. Best with sound.",
-    "de": "Blaue Stunde, stilles Wasser, ein alter Mann auf einem Steg. Du hast etwas zu sagen, und eine Laterne, auf die es passt.\n\nJeder Satz bekommt einen Knoten, den kein anderer Satz hat. Er sieht aus wie Schmuck. Versuch, an ihm vorbeizukommen, mit Geduld oder mit Gewalt, dann merkst du, was er ist.\n\nEin Film für eine Hand und einen ehrlichen Satz. Zweiter Teil der Reihe Gib es weiter, auch allein vollständig. Am schönsten mit Ton."
+    "en": "Anybody can put your name and your picture above a sentence that you never said. Whether it is genuine, only the platform knows. Everybody else has to believe it.\n\nThis short film shows another way. A sentence is written on a paper lantern, and a knot is tied around it that only its writer can tie. Then somebody changes a single letter, and you see what happens. The signature is a real one, made on your device while you watch.\n\nYou need to know nothing beforehand. Two minutes, and at one point you may tap a letter yourself. Part of the series Pass It On, complete on its own. Best with sound.",
+    "de": "Deinen Namen und dein Bild kann jeder über einen Satz setzen, den du nie gesagt hast. Ob er echt ist, weiß nur die Plattform. Alle anderen müssen es glauben.\n\nDieser kurze Film zeigt, wie es anders geht. Ein Satz steht auf einer Papierlaterne, und darum liegt ein Knoten, den nur knüpfen kann, wer ihn geschrieben hat. Dann ändert jemand einen einzigen Buchstaben, und du siehst, was passiert. Die Unterschrift ist echt und entsteht auf deinem Gerät, während du zuschaust.\n\nVorwissen brauchst du keins. Zwei Minuten, und an einer Stelle darfst du selbst auf einen Buchstaben tippen. Teil der Reihe Gib es weiter, auch allein vollständig. Am schönsten mit Ton."
   },
   "kind": "film",
-  "place": ["Technology", "Nostr"],
-  "tags": ["nostr", "signature", "lantern", "cryptography", "identity", "speech", "bitsperity", "pass it on"],
-  "languages": ["en", "de"],
+  "place": [
+    "Technology",
+    "Nostr"
+  ],
+  "tags": [
+    "nostr",
+    "signature",
+    "lantern",
+    "cryptography",
+    "identity",
+    "speech",
+    "bitsperity",
+    "pass it on"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
-  "minutes": 4,
-  "devices": ["phone", "desktop"],
+  "minutes": 2,
+  "devices": [
+    "phone",
+    "desktop"
+  ],
   "license": "MIT AND CC-BY-SA-4.0"
 }

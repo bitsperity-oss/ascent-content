@@ -423,17 +423,13 @@ void main(){
 }`);
 
 export const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.7, 1.0);
-export const lens = { picture: { value: hazy.texture }, time: world.time, dark: { value: 0 }, white: { value: 0 }, light: { value: 1 }, shape: { value: 1 }, warm: { value: 0 }, deep: { value: 0 } };
-const print = full(lens, `varying vec2 uv_; uniform sampler2D picture; uniform float time, dark, white, shape, light, warm, deep;
+export const lens = { picture: { value: hazy.texture }, time: world.time, dark: { value: 0 }, white: { value: 0 }, light: { value: 1 }, shape: { value: 1 }, warm: { value: 0 } };
+const print = full(lens, `varying vec2 uv_; uniform sampler2D picture; uniform float time, dark, white, shape, light, warm;
 vec3 film(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
 void main(){
   vec2 d = uv_ - .5; float r = dot(d * vec2(min(shape, 1.3), 1.), d * vec2(min(shape, 1.3), 1.));
   vec3 c = vec3(texture2D(picture, uv_ - d * r * .003).r, texture2D(picture, uv_).g, texture2D(picture, uv_ + d * r * .003).b);
   c *= light * (1. - smoothstep(.12, .9, r) * .5);
-  { // the depth behind a spoken line: red goes first, and the bright nets of light calm down
-    float w = deep * smoothstep(.48, .20, uv_.y) * smoothstep(-.14, .06, uv_.y) * (1. - .35 * smoothstep(.25, .8, abs(d.x) * 1.3));
-    c *= exp(-vec3(2., 1.05, .75) * w); c /= 1. + 1.1 * w * dot(c, vec3(.3, .5, .2));
-  }
   c = mix(c, c * vec3(1.1, 1., .86), warm);
   c = film(c * .62); c = mix(c, c * c * (3. - 2. * c), .0);
   c = pow(c, vec3(1. / 2.2));

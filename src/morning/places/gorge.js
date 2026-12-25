@@ -1,9 +1,9 @@
-// The gorge: Nora's table with the drawing and the pencil (Nobody Can Make This), the bridge that came of it (Give It Gravity), the thread of water (The Last Drop).
+// The gorge, twice: the table where Nora has drawn for eleven years, with her idea that pulls people in (Give It Gravity), and the bridge that came of it.
 import { pause } from "../slowly.js";
-import { paint, PLACES, randomOf, THREE } from "../../../shared/together/valley.js";
+import { paint, randomOf, THREE } from "../../../shared/together/valley.js";
 import { BEAMS, deckAt, HALF, WIDTH } from "../../gravity/bridge/model.js";
 import { createBridge } from "../../gravity/bridge/wood.js";
-import { box, lump, piece, plot, rgb, rod, SHINY, stick, thing, WOOD } from "../kit.js";
+import { box, CLOTH, lump, piece, plot, rgb, rod, SHINY, stick, thing, WOOD } from "../kit.js";
 import { folk, sheet } from "./common.js";
 
 /** Where it stands: the middle, turned a little so that both ends meet the rock at the same height. */
@@ -49,6 +49,37 @@ function pencil() {
     piece(new THREE.CylinderGeometry(0.0008, 0.0085, 0.038, 10), "#26262c", { at: [0, 0.589, 0], kind: SHINY }),
   ];
 }
+
+const AMBER = "vec3(1., .56, .19)";
+/** Lights that come from everywhere and circle round the idea, closer and closer: somebody each. */
+function pull(many) {
+  const random = randomOf(19);
+  const own = Array.from({ length: many * 4 }, () => random());
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(many * 3), 3));
+  g.setAttribute("own", new THREE.Float32BufferAttribute(own, 4));
+  const uniforms = { come: { value: 0 }, dots: { value: 800 } };
+  const mesh = new THREE.Points(g, paint({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    head: "attribute vec4 own; uniform float come, dots; varying float hot;",
+    vertex: `void main(){ float k = smoothstep(own.x * .55, own.x * .55 + .45, come); float r = mix(9. + own.y * 8., .92 + own.y * own.y * 1.15, k); float turn = own.z * 6.283 + time * (.35 + 1.0 / (.5 + r)) + (1. - k) * 2.6;
+      vec3 p = vec3(cos(turn) * r, (own.w - .5) * .16 * r * (1. - .55 * k), sin(turn) * r); p.xy = mat2(.96, .28, -.28, .96) * p.xy; p.yz = mat2(.86, .5, -.5, .86) * p.yz; vec4 w = modelMatrix * vec4(p, 1.); at = w.xyz; vec4 q = viewMatrix * w; hot = smoothstep(0., .12, k) * (.35 + .65 * own.y) * (.8 + .2 * sin(time * 5. + own.w * 50.)); gl_Position = projectionMatrix * q; gl_PointSize = clamp(dots * projectionMatrix[1][1] * (.035 + .05 * own.w) / -q.z, 2., 60.); if (hot < .01) gl_Position = vec4(9., 9., 9., 1.); }`,
+    fragment: `void main(){ vec2 p = gl_PointCoord * 2. - 1.; float r = dot(p, p); if (r > 1.) discard; gl_FragColor = vec4(mix(${AMBER}, vec3(1., .86, .6), exp(-r * 9.)) * (exp(-r * 8.) * .95 + (1. - r) * .06) * hot, 1.); }`,
+  }));
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 6;
+  mesh.layers.set(1);
+  return { mesh, ...uniforms };
+}
+/** What they bring: a basket of bread, a coil of rope, a plank. */
+const GIFTS = {
+  bread: () => [piece(new THREE.CylinderGeometry(0.24, 0.17, 0.2, 16, 1, true), "#a97b45", { kind: WOOD }), piece(new THREE.CircleGeometry(0.17, 16).rotateX(-Math.PI / 2), "#7d5a32", { at: [0, -0.08, 0] }), ...Array.from({ length: 7 }, (_, i) => piece(lump(0.085, 0.12, i, 2, 0.65), ["#c98036", "#b96f2b", "#d69a50"][i % 3], { at: [Math.cos(i * 2.4) * (i ? 0.12 : 0), 0.1 + (i % 2) * 0.03, Math.sin(i * 2.4) * (i ? 0.12 : 0)], size: [1.4, 1, 1], turn: [0, i, 0] }))],
+  rope: () => Array.from({ length: 6 }, (_, i) => piece(new THREE.TorusGeometry(0.19 + (i % 3) * 0.018, 0.026, 7, 26).rotateX(Math.PI / 2), ["#d8bd86", "#c4a56c"][i % 2], { at: [0.01 * i, -0.06 + i * 0.03, 0], turn: [0.06 * (i % 2), 0, 0.05], kind: CLOTH })),
+  wood: () => [0, 1, 2].map((i) => piece(box(1.7, 0.05, 0.16), ["#cf9f62", "#b9874d", "#dcb27a"][i], { at: [0.03 * i, 0.055 * i - 0.04, 0.01 * i], turn: [0, 0.03 * i, 0], kind: WOOD })),
+};
 
 export async function makeGorge(words) {
   const group = new THREE.Group();
@@ -118,49 +149,140 @@ export async function makeGorge(words) {
     vertex: "void main(){ uv_ = uv; vec4 w = modelMatrix * vec4(position, 1.); at = w.xyz; up = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragment: "void main(){ vec3 n = normalize(up); vec3 k = texture2D(drawn, uv_).rgb; k *= k * .92; gl_FragColor = vec4(k * lit(at + n * .06, n, 1.), 1.); }",
   }));
-  paper.position.set(tx, ty + 0.887, tz).add(new THREE.Vector3(-0.2, 0, -0.08).applyAxisAngle(new THREE.Vector3(0, 1, 0), tt));
-  paper.rotation.y = tt - 0.06;
+  const lies = new THREE.Vector3(-0.2, 0, -0.08).applyAxisAngle(new THREE.Vector3(0, 1, 0), tt).add(new THREE.Vector3(tx, ty + 0.887, tz));
+  const flies = new THREE.Vector3(tx, ty + 2.62, tz - 0.9);
+  /** The drawing gets up from the table and stands in the air, so that everybody can see it. */
+  const raise = (k) => {
+    paper.position.lerpVectors(lies, flies, k).y += Math.sin(k * Math.PI) * 0.2;
+    paper.rotation.set(1.45 * k, tt - 0.06 - (tt - 0.02) * k, 0, "YXZ");
+    paper.scale.setScalar(1 + 0.75 * k);
+  };
+  raise(0);
+  const ring = pull(isSmall ? 900 : 1700);
+  ring.mesh.position.copy(flies);
   paper.layers.set(1);
   await pause(4);
-  group.add(paper, thing(all));
+  group.add(paper, ring.mesh, thing(all));
 
   // A lantern in the middle, where they met, still hangs there.
-  const middle = deck(0.5);
   const lamp = thing([
     piece(rod(0.1, 0.24, 0.1, 6), "#ffd08a", { at: [0, -0.32, 0], glow: 2.4 }),
     piece(new THREE.ConeGeometry(0.16, 0.12, 6), "#4b3527", { at: [0, -0.02, 0] }),
     piece(rod(0.13, 0.03, 0.13, 6), "#4b3527", { at: [0, -0.36, 0] }),
   ]);
   lamp.position.set(0, deckAt(0) + 0.96, WIDTH + 0.3);
-  const on = (who, t, aside, turn) => folk(group, who, deck(t, aside).x, deck(t).y, deck(t, aside).z, turn - TURN);
-  const elif = await on({ who: "elif" }, 0.516, 0.35, 0.1);
-  const other = await on({ seed: 44 }, 0.504, 0.1, 1.3);
-  elif.lookAt(other);
-  other.lookAt(elif);
-  const old = await on({ who: "ida", props: false, colors: { coat: "#5d6b3a", accent: "#d08a22", hair: "#e9e2d6" } }, 0.467, -0.1, 1.5);
+  const elif = await folk(group, { who: "elif" }, 0, 0, 0, 0);
+  const nora = await folk(group, { who: "nora" }, 0, 0, 0, 0);
+  // Others come behind them, each with something. Nobody has sent for them.
+  const bring = [["bread", { who: "tomas" }], ["rope", { who: "jonas", props: false }], ["wood", { seed: 58 }], ["song", { who: "amara" }]];
+  const others = [];
+  for (const [what, who] of bring) {
+    const one = await folk(group, who, 0, 0, 0, 0);
+    if (GIFTS[what]) one.hold(thing(GIFTS[what]()), "both");
+    others.push(Object.assign(one, { brings: what }));
+  }
   const whole = new THREE.Group();
   whole.add(span, lamp);
   whole.position.set(AT.x, AT.y, AT.z);
   whole.rotation.y = -TURN;
   group.add(whole);
 
-  return {
-    name: "gorge", group, far: true,
-    crowd: [],
-    /** Those who go over it: from both sides at once. */
-    walkers: Array.from({ length: 30 }, (_, i) => ({ t: ((i * 0.618) % 1) * 1.3 - 0.15, way: i % 2 ? 1 : -1, speed: 0.95 + ((i * 7) % 5) * 0.09, side: i % 2 ? 0.42 : -0.42 })),
-    old,
-    shots: [[-26, 98.8, -362, -52, 92.6, -440, 46], [-24.9, 98.9, -362.3, -55, 90.5, -442, 62]],
-    drift: [-0.7, 0.2, -0.7],
-    sun: { az: 0.36, el: 0.16 },
-    focus: { x: -46, z: -405, y: 90, wide: 120, deep: 900 },
-    mist: 0.7,
-    spots: [
-      { id: "pencil", at: (v) => v.set(tx, ty + 0.95, tz), size: 0.55 },
-      { id: "gravity", at: (v) => v.set(middle.x, middle.y + 0.6, middle.z), size: 6 },
-      { id: "drop", at: (v) => v.set(PLACES.waterfall.x, PLACES.waterfall.y - 55, PLACES.waterfall.z + 14), size: 48 },
-    ],
-    persons: [elif, other, old],
-    again: drawn.again,
+  /** From the space of the bridge into that of the valley: along it to the east, up from the deck in the middle, towards the bay. */
+  const from = (x, y, z) => [AT.x + Math.cos(TURN) * x - Math.sin(TURN) * z, AT.y + deckAt(0) + y, AT.z + Math.sin(TURN) * x + Math.cos(TURN) * z];
+  const look = (eye, goal, fov) => [...from(...eye), ...from(...goal), fov];
+  const put = (one, along_, aside, turn) => {
+    const at = deck(0.5 + along_ / LONG, aside);
+    one.group.position.set(at.x, at.y, at.z);
+    one.group.rotation.y = turn - TURN;
   };
+  const beside = (one, x, z, turn) => {
+    one.group.position.set(tx + x, bank.at(tx + x, tz + z), tz + z);
+    one.group.rotation.y = turn;
+  };
+  const eyeY = ty + 1.72;
+  return [{
+    name: "table", group, crowd: [],
+    shots: [[tx + 0.75, eyeY + 0.25, tz + 5.1, tx - 0.15, ty + 1.72, tz - 1, 44], [tx + 0.55, eyeY + 0.3, tz + 6.6, tx + 0.05, ty + 1.45, tz - 1, 50], [tx + 0.75, eyeY + 0.25, tz + 5.6, tx - 0.15, ty + 1.3, tz - 1, 46]],
+    drift: [-0.25, 0.05, -0.3],
+    sun: { az: 0.9, el: 0.2 },
+    focus: { x: tx, z: tz, y: ty + 1, wide: 24, deep: 900 },
+    mist: 0.6, tone: 1.85,
+    persons: [nora, elif],
+    ring, raise,
+    idea: (v) => v.copy(paper.position),
+    heads: [nora, elif],
+    enter() {
+      whole.visible = false;
+      for (const one of others) one.group.visible = false;
+      paper.visible = ring.mesh.visible = true;
+      ring.come.value = 0;
+      raise(0);
+      beside(nora, -1.05, -0.95, 0.5);
+      beside(elif, 5.4, -2.3, -1.4);
+      nora.pose("look", 0.5, { seconds: 0.01 });
+      elif.pose("stand", 1, { seconds: 0.01 });
+      nora.lookAt(paper);
+      elif.lookAt(paper);
+    },
+    step() {
+      const { position } = elif.group;
+      position.y = bank.at(position.x, position.z);
+    },
+    /** She has heard of it and comes to the table. */
+    come: () => elif.go(tx + 0.95, tz - 0.95, 1.9),
+    agree() {
+      nora.lookAt(elif);
+      elif.lookAt(nora);
+      nora.pose("reach", 0.7);
+      elif.pose("reach", 0.7);
+      nora.reachFor(null);
+    },
+  }, {
+    name: "bridge", group, far: true, crowd: [],
+    /** Those who go over it: from both sides at once. */
+    walkers: Array.from({ length: 22 }, (_, i) => ({ t: ((i * 0.618) % 1) * 1.3 - 0.15, way: i % 2 ? 1 : -1, speed: 0.95 + ((i * 7) % 5) * 0.09, side: i % 2 ? 0.42 : -0.42 })),
+    shots: [[-50, 104.5, -376, -55, 95, -442, 50], [-50, 107, -366, -55, 94, -442, 62], [-50, 104.5, -376, -55, 88, -442, 50]],
+    nearer: [],
+    close: [look([1.9, 2.3, 5.9], [0.55, 1.1, 0], 44), look([1.1, 2.3, 7.4], [0.35, 1.0, 0], 48), look([1.9, 2.3, 6.4], [0.55, 0.7, 0], 46)],
+    row: [look([5.2, 2.7, 9.2], [3.6, 0.95, 0], 46), look([5.2, 3.0, 15], [5.0, 0.7, 0], 50), look([5.2, 2.7, 9.6], [3.6, 0.5, 0], 48)],
+    drift: [-0.5, 0.1, -0.5],
+    sun: { az: 1.5, el: 0.5 },
+    focus: { x: -52, z: -440, y: 90, wide: 75, deep: 900 },
+    mist: 0.5, tone: 2.6, exposure: 0.92,
+    persons: [nora, elif, ...others], nora, elif, others,
+    enter() {
+      whole.visible = true;
+      paper.visible = ring.mesh.visible = false;
+      put(nora, -0.45, 0.15, 0.75);
+      put(elif, 0.6, 0.1, -0.75);
+      for (const one of [nora, elif]) one.reachFor(null).over(null).pose("stand", 1, { seconds: 0.01 });
+      nora.lookAt(elif);
+      elif.lookAt(nora);
+      others.forEach((one, i) => {
+        one.group.visible = false;
+        put(one, 11 + i * 2.2, 0.3, -Math.PI / 2);
+      });
+    },
+    /** The next look goes to somebody who is at t by then. */
+    aim(t) {
+      const x = (t - 0.5) * LONG;
+      this.nearer = [look([x + 5, 3.4, 15], [x - 3, 0.4, 0], 44), look([x + 2.5, 3.2, 12], [x - 0.5, 0.4, 0], 52), look([x + 5, 3.4, 15], [x - 3, -0.6, 0], 46)];
+    },
+    /** They come over the bridge towards the two. */
+    arrive() {
+      others.forEach((one, i) => {
+        one.group.visible = true;
+        const goal = deck(0.5 + (2.35 + i * 1.75) / LONG, 0.3);
+        void one.go(goal.x, goal.z, 1.75).then(() => {
+          if (one.brings === "song") one.pose("sing", 1);
+          one.lookAt(i % 2 ? elif : nora);
+        });
+      });
+    },
+    step() {
+      for (const { group: { position } } of others) position.y = AT.y + deckAt(Math.min(HALF, Math.hypot(position.x - AT.x, position.z - AT.z)));
+    },
+    /** The bridge is there, or it is not yet. */
+    stand: (is) => (whole.visible = is),
+  }].map((place) => ({ ...place, again: drawn.again }));
 }

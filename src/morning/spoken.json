@@ -1,0 +1,94 @@
+{
+ "en": {
+  "valley": {
+   "line": "Remember the evening when the big lamp went out? This is what you still have now.",
+   "seconds": 4.98
+  },
+  "voice": {
+   "line": "Who are you without a company? You have a key that you made yourself, and Moonstone looks after it.",
+   "seconds": 6.45
+  },
+  "words": {
+   "line": "Where are your words? With many relays out there, and at home on Beacon.",
+   "seconds": 4.8
+  },
+  "money": {
+   "line": "What about your money? Nobody can simply make more bitcoin. Lightning makes it quick, and Cashu is like cash.",
+   "seconds": 8.33
+  },
+  "work": {
+   "line": "How do you find people for your idea? On Horizon, directly, with a contract that both have signed.",
+   "seconds": 6.78
+  },
+  "learn": {
+   "line": "And how do you learn what you need? On Ascent, from people who show what they know, with something you can touch.",
+   "seconds": 7.42
+  },
+  "bridge": {
+   "line": "And Nora’s bridge? There it stands. No single light would have been enough for it.",
+   "seconds": 5.22
+  },
+  "nobody": {
+   "line": "Two people planned it. But nobody ordered the others to come. They brought what they could, because they wanted to.",
+   "seconds": 8.05
+  },
+  "name": {
+   "line": "That is bitsperity. Tools that belong to you, built on a network and a money that belong to nobody.",
+   "seconds": 6.82
+  },
+  "start": {
+   "line": "You don’t have to begin with everything. Begin with your key. Moonstone makes one for you.",
+   "seconds": 6.73
+  },
+  "take": {
+   "line": "Your voice, your money, what you build together. It belongs to you.",
+   "seconds": 5.58
+  }
+ },
+ "de": {
+  "valley": {
+   "line": "Weißt du noch, der Abend, an dem die große Lampe ausging? Das hier ist dir geblieben.",
+   "seconds": 4.36
+  },
+  "voice": {
+   "line": "Wer bist du ohne eine Firma? Du hast einen Schlüssel, den du selbst gemacht hast, und Moonstone passt auf ihn auf.",
+   "seconds": 6.29
+  },
+  "words": {
+   "line": "Wo sind deine Worte? Bei vielen Relays da draußen, und zu Hause auf deinem Beacon.",
+   "seconds": 5.11
+  },
+  "money": {
+   "line": "Und dein Geld? Niemand kann einfach mehr Bitcoin machen. Mit Lightning geht das Bezahlen schnell, und Cashu ist wie Bargeld.",
+   "seconds": 7.59
+  },
+  "work": {
+   "line": "Wie findest du Leute für deine Idee? Auf Horizon, ganz direkt, mit einem Vertrag, den beide unterschrieben haben.",
+   "seconds": 6.49
+  },
+  "learn": {
+   "line": "Und wie lernst du, was du brauchst? Auf Ascent, von Leuten, die zeigen, was sie können, mit etwas zum Anfassen.",
+   "seconds": 5.81
+  },
+  "bridge": {
+   "line": "Und Noras Brücke? Da steht sie. Ein Licht allein hätte dafür nie gereicht.",
+   "seconds": 5.5
+  },
+  "nobody": {
+   "line": "Zwei haben sie geplant. Aber die anderen hat niemand hergeschickt. Sie haben mitgebracht, was sie konnten, weil sie es wollten.",
+   "seconds": 6.42
+  },
+  "name": {
+   "line": "Das ist bitsperity. Werkzeuge, die dir gehören, gebaut auf einem Netz und einem Geld, die niemandem gehören.",
+   "seconds": 6.15
+  },
+  "start": {
+   "line": "Du musst nicht mit allem anfangen. Fang mit deinem Schlüssel an. Moonstone macht dir einen.",
+   "seconds": 5.62
+  },
+  "take": {
+   "line": "Deine Stimme, dein Geld, und was ihr zusammen baut. Das gehört dir.",
+   "seconds": 4.44
+  }
+ }
+}

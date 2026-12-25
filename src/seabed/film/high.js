@@ -1,7 +1,6 @@
-// The sea from very high above: thousands of islands to the edge of the world, and over the roofs the same small picture.
+// The sea from very high above: thousands of islands to the edge of the world, and over the roofs the same small book.
 // There is one light for every computer with a copy of the Bitcoin ledger that answered on 24 December 2026.
 import * as THREE from "three";
-import { TONES } from "./folk.js";
 import { camera, isSmall, useSky, world } from "./stage.js";
 
 export const NODES = 23553;
@@ -11,6 +10,7 @@ const CELL = 13;
 const GRID = 72;
 
 const dice = (() => { let s = 99; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+const OWNERS = [new THREE.Color(0.1, 0.52, 0.5), new THREE.Color(1.0, 0.45, 0.04)];
 export const HOME = { x: 7.5, z: -4.5 };
 
 function islands() {
@@ -46,6 +46,13 @@ export function createHigh() {
     at.set([x + Math.cos(a) * d, 0.10 + dice() * 0.1, z + Math.sin(a) * d], i * 3);
   });
 
+  // The one that is there before all the others: on our island, on the side of the eye
+  let first = 0;
+  for (let i = 0, best = Infinity; i < NODES; i++) {
+    const far = Math.hypot(at[i * 3] - HOME.x, at[i * 3 + 2] - HOME.z - 0.7);
+    if (far < best) [best, first] = [far, i];
+  }
+
   // Whom each of them knows: some in the neighbourhood, the others anywhere in the world.
   const links = new Uint16Array(NODES * LINKS);
   for (let i = 0; i < NODES; i++) for (let k = 0; k < LINKS; k++) links[i * LINKS + k] = k < 5 ? Math.min(NODES - 1, Math.max(0, i + Math.round((dice() - 0.5) * 60))) : Math.floor(dice() * NODES);
@@ -58,7 +65,7 @@ export function createHigh() {
     const steps = new Uint8Array(NODES);
     if (isNear) {
       // The first time it goes from island to island, like a wave
-      for (let i = 0; i < NODES; i++) when[i] = Math.hypot(at[i * 3] - HOME.x, at[i * 3 + 2] - HOME.z) / 95 + dice() * 0.22;
+      for (let i = 0; i < NODES; i++) when[i] = i === first ? -9 : 0.25 + Math.hypot(at[i * 3] - HOME.x, at[i * 3 + 2] - HOME.z) / 80 + dice() * 0.5;
       return { when, steps: 0, last: 5 };
     }
     when[start] = 0;
@@ -86,8 +93,8 @@ export function createHigh() {
   const heard = new THREE.BufferAttribute(new Float32Array(NODES), 1);
   g.setAttribute("heard", heard);
   const now = { value: 0 };
-  const tones = { value: [new THREE.Color(...TONES[4]), new THREE.Color(...TONES[1])] };
-  const uniforms = { ...world, now, tones, pixel: { value: 800 }, shown: { value: 1 } };
+  const tones = { value: [OWNERS[0].clone(), OWNERS[0].clone()] };
+  const uniforms = { ...world, now, tones, pixel: { value: 800 }, shown: { value: 1 }, before: { value: 0 } };
   const houses = new THREE.Points(g, new THREE.ShaderMaterial({
     uniforms,
     transparent: true,
@@ -96,25 +103,27 @@ export function createHigh() {
     blending: THREE.CustomBlending,
     blendSrc: THREE.OneFactor,
     blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `attribute float heard; uniform float now, pixel, shown, time; uniform vec3 eye, tones[2]; varying vec3 tint; varying float big, flash, fade;
+    vertexShader: `attribute float heard; uniform float now, pixel, shown, time, before; uniform vec3 eye, tones[2]; varying vec3 tint; varying float big, flash, fade;
 void main(){
   vec3 p = position; float r2 = dot(p.xz, p.xz); p.y += sqrt(${(R * R).toFixed(1)} - r2) - ${R.toFixed(1)} + .32;
   float since = now - heard; float is = step(0., since); tint = mix(tones[0], tones[1], is); flash = is * exp(-since * 2.4);
   vec4 v = viewMatrix * vec4(p, 1.); float far = -v.z;
   vec3 c = vec3(0., -${R.toFixed(1)}, 0.); float over = dot(normalize(p - c), eye - c) - ${R.toFixed(1)};
-  fade = shown * step(0., over) * exp(-far * .0016);
+  fade = shown * step(0., over) * exp(-far * .0016) * max(before, smoothstep(0., .25, since));
   gl_Position = projectionMatrix * v;
-  float s = pixel * .19 / far; big = smoothstep(9., 16., s);
-  gl_PointSize = max(s, 3.4) * (1. + flash * .9); if (fade <= 0.) gl_Position = vec4(2.);
+  float s = pixel * .23 / far; big = smoothstep(8., 15., s);
+  gl_PointSize = max(s, pixel * .0085) * (1. + flash * .9); if (fade <= 0.) gl_Position = vec4(2.);
 }`,
     fragmentShader: `varying vec3 tint; varying float big, flash, fade;
 float oval(vec2 p, vec2 r){ return length(p / r) - 1.; }
 void main(){
   vec2 p = (gl_PointCoord - .5) * vec2(2., -2.); float r = length(p); if (r > 1.) discard;
-  vec3 stone = vec3(.86, .80, .66) * (.85 + .3 * p.y); vec3 c = mix(tint * 1.4 + .08, stone, smoothstep(.56, .64, r));
-  c = mix(c, vec3(.30, .16, .09), step(oval(p - vec2(0., -.62), vec2(.4, .46)), 0.)); c = mix(c, vec3(.03), step(oval(p - vec2(0., .1), vec2(.2, .23)), 0.));
-  vec4 near = vec4(c * (1. + flash * 2.), 1.) * smoothstep(1., .93, r);
-  float dot_ = exp(-r * r * 5.); vec4 far = vec4((mix(vec3(1., .72, .38), tint * 1.5 + .15, .55)) * dot_ * (1.1 + flash * 5.), dot_ * .55);
+  // Near by it is a small open book, far away a light
+  float u = abs(p.x) / .92, sheet = 1. - step(1., u); float bow = .14 * sin(min(u, 1.) * 3.14159); float in_ = sheet * smoothstep(.62, .56, abs(p.y - bow + .04));
+  vec3 c = vec3(.98, .92, .78) * (.62 + .5 * smoothstep(.0, .35, u)); c = mix(c, tint * 1.25, step(.0, p.x) * step(abs(p.y - bow + .16), .22) * step(.16, u) * step(u, .86));
+  c = mix(c, vec3(.25, .22, .3), step(p.x, 0.) * step(.1, u) * step(u, .8) * step(.5, fract((p.y - bow) * 4.5)) * .55);
+  vec4 near = vec4(c * (.72 + flash * .8), 1.) * in_; near += vec4(1., .75, .4, 0.) * exp(-r * r * 4.) * (1. - in_) * .3;
+  float dot_ = exp(-r * r * 5.); vec4 far = vec4((mix(vec3(1., .72, .38), tint * 1.5 + .15, .55)) * dot_ * (2.4 + flash * 5.), dot_ * .55);
   gl_FragColor = mix(far, near, big) * fade;
 }`,
   }));
@@ -206,13 +215,22 @@ void main(){
     houses: uniforms,
     look: material.uniforms,
     at: (i) => [at[i * 3], at[i * 3 + 1], at[i * 3 + 2]],
+    /** Only one of them has a book. */
+    alone() {
+      heard.array.fill(1e9);
+      heard.array[first] = -9;
+      heard.needsUpdate = true;
+      uniforms.before.value = 0;
+      return [at[first * 3], at[first * 3 + 1], at[first * 3 + 2]];
+    },
     /** Everybody hears it. Gives back over how many mouths it went at most, and how long it took on this stage. */
     tell(isNear = false) {
       const { when, steps, last } = spread(Math.floor(dice() * NODES), isNear);
+      if (!isNear) uniforms.before.value = 1;
       heard.array.set(when.map((t) => t + now.value));
       heard.needsUpdate = true;
-      tones.value[0].copy(tones.value[1]);
-      tones.value[1].setRGB(...TONES[(turn = (turn + 3) % 6)]);
+      // The colours of the two owners in the village
+      if (!isNear) tones.value[1].copy(OWNERS[(turn = 1 - turn)]), tones.value[0].copy(OWNERS[1 - turn]);
       return { steps, last, reached: when.reduce((n, t) => n + (t < Infinity), 0) };
     },
     show(is) {

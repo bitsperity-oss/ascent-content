@@ -59,18 +59,27 @@ export function buildLand(homes) {
       // More of them on the slope with the village.
       const v = j / (nz - 1);
       const z = v < 0.62 ? mix(SIZE.far, -330, (v / 0.24 > 1 ? 1 : v / 0.24)) + (v > 0.24 ? ((v - 0.24) / 0.38) * 350 : 0) : mix(20, SIZE.near, (v - 0.62) / 0.38);
-      position.set([x, height(x, z), z], o * 3);
+      position[o * 3] = x;
+      position[o * 3 + 1] = height(x, z);
+      position[o * 3 + 2] = z;
     }
   }
   for (const home of homes) {
     // People have made a flat place for every hut.
     const [flat, wide] = [6.2 * home.size, 11.5 * home.size];
-    for (let o = 0; o < nx * nz; o++) {
+    const reach = 46;
+    // Only what lies around it. The points stand in rows and columns, so whole ones can be left out.
+    const most = Math.max(reach + 8, wide + 1.6 * home.size);
+    const around = [];
+    for (let j = 0; j < nz; j++) {
+      if (Math.abs(position[j * nx * 3 + 2] - home.z) > most) continue;
+      for (let i = 0; i < nx; i++) if (Math.abs(position[i * 3] - home.x) <= most) around.push(j * nx + i);
+    }
+    for (const o of around) {
       const far = Math.hypot(position[o * 3] - home.x, position[o * 3 + 2] - home.z - 1.6 * home.size);
       if (far < wide) position[o * 3 + 1] = mix(home.y + 0.1 * home.size, position[o * 3 + 1], smooth((far - flat) / (wide - flat)));
     }
-    const reach = 46;
-    for (let o = 0; o < nx * nz; o++) {
+    for (const o of around) {
       const [dx, dy, dz] = [position[o * 3] - home.x, position[o * 3 + 1] - home.y - 5, position[o * 3 + 2] - home.z - 8];
       if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
       const d2 = dx * dx + dy * dy + dz * dz;
@@ -80,8 +89,7 @@ export function buildLand(homes) {
   const index = new Uint32Array((nx - 1) * (nz - 1) * 6);
   for (let j = 0, o = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
     const a = j * nx + i;
-    index.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], o);
-    o += 6;
+    for (const point of [a, a + nx, a + 1, a + 1, a + nx, a + nx + 1]) index[o++] = point;
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
@@ -108,9 +116,8 @@ void main(){
   col = mix(col, vec3(.115,.105,.095), shore * .8);
   vec3 l = col * fallsOn(p, N, .12) * 1.35;
   l += shines(p, N, 26.) * (.05 + .16 * shore + .07 * rock) * (b.a * .8 + .3);
-  l += col * lanterns(p, N, .15, 0.) + glints(p, normalize(N + vec3(0., 1.2, 0.)), 40.) * .05;
   l += col * vec3(.72,.60,1.) * pow(texture2D(laid, (p.xz - vec2(-1000., -440.)) / vec2(2000., 1160.)).r, 2.) * 6. * (.35 + .65 * max(dot(N, normalize(vec3(.1,.7,.7))), 0.));
-  l += (col + .02) * vec3(1., .50, .17) * w * (1.7 - 1.45 * close) * (.45 + .55 * max(N.y * .5 + N.z * .7, 0.));
+  l += (col + .02) * vec3(1., .50, .17) * w * 1.7 * (.45 + .55 * max(N.y * .5 + N.z * .7, 0.));
   gl_FragColor = vec4(l, 1.);
 }`,
   }));

@@ -2,16 +2,16 @@
   "name": "number",
   "title": { "en": "Take a Number", "de": "Zieh eine Nummer" },
   "summary": {
-    "en": "Stir a heap of sand until one grain stays lit. Then try to find the same one again, and fall much further than you thought.",
-    "de": "Rühr in einem Häufchen Sand, bis ein Korn leuchtet. Dann versuch, dasselbe noch einmal zu finden, und fall viel weiter, als du denkst."
+    "en": "Who are you online without a company that gives you an account? A secret number that you pick yourself, and that nobody else will ever have.",
+    "de": "Wer bist du im Netz ohne eine Firma, die dir ein Konto gibt? Über eine geheime Zahl, die du selbst ziehst und die sonst nie jemand hat."
   },
   "description": {
-    "en": "A little heap of sand lies in the dark. You stir it, and one grain is yours. But what if somebody else picks the same one?\n\nThe answer is a number with 78 digits, and nobody can imagine it. So this film lets you fall through it, from a grain to a beach and on, until you know in your stomach why something can belong to you without anybody's permission.\n\nMade for one hand and a dark room. Best with sound.",
-    "de": "Im Dunkeln liegt ein Häufchen Sand. Du rührst darin, und ein Korn gehört dir. Aber was, wenn jemand anders dasselbe nimmt?\n\nDie Antwort ist eine Zahl mit 78 Stellen, und die kann sich niemand vorstellen. Darum fällst du hier einfach hindurch, vom Korn zum Strand und weiter, bis du im Bauch spürst, warum dir etwas gehören kann, ohne dass du jemanden fragen musst.\n\nFür eine Hand und ein dunkles Zimmer. Am schönsten mit Ton."
+    "en": "Your account belongs to the company that gave it to you. If the company locks it, your name, your contacts and your pictures are gone.\n\nThere is another way, and it needs nobody's permission: your device picks a secret number by chance and works out a public name from it. The film shows in three steps how that works, why two people never pick the same number, and why nobody can work back from the name to the secret. This is how you get a name on Nostr, a network that no single company owns.\n\nYou need to know nothing beforehand. Once, you can pick a grain of sand. The number that comes with it is a real one.",
+    "de": "Dein Konto gehört der Firma, die es dir gegeben hat. Sperrt sie es, sind dein Name, deine Kontakte und deine Bilder weg.\n\nEs geht auch anders, und du musst niemanden fragen: Dein Gerät zieht zufällig eine geheime Zahl und errechnet daraus einen öffentlichen Namen. Der Film zeigt in drei Schritten, wie das geht, warum nie zwei Leute dieselbe Zahl ziehen und warum niemand vom Namen auf das Geheimnis kommt. So bekommst du einen Namen bei Nostr, einem Netz, das keiner einzelnen Firma gehört.\n\nDu musst nichts vorher wissen. Einmal kannst du ein Sandkorn ziehen. Die Zahl, die dazu gehört, ist echt."
   },
   "kind": "film",
   "place": ["Technology", "Cryptography", "Keys"],
-  "tags": ["key", "randomness", "sand", "scale", "universe", "nostr", "bitcoin", "property", "powers of ten", "bitsperity"],
+  "tags": ["account", "key", "identity", "nostr", "randomness", "public key", "sand", "scale", "beginners", "bitsperity"],
   "languages": ["en", "de"],
   "preview": "preview.webp",
   "minutes": 3,

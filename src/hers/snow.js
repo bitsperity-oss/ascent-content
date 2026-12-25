@@ -238,7 +238,7 @@ s.glow += sparkle(q, v, d, 1.) * vec3(.85,.93,1.) * (lit * 6. + .06) * glint * (
 // The key light falls less into a print that lies in its own shadow.
 s.color *= mix(vec3(.30,.38,.55), vec3(1.), own);
 float fr = pow(1. - max(dot(v, vec3(0., 1., 0.)), 0.), 4.); s.glow += vec3(.30,.40,.60) * fr * lit * .10 * pow(max(dot(-v, MOON), 0.), 3.) * 3.;`;
-  field.snow = thing(land, stuff({ more: [GROUND, SPARKLE, TRACE], shape: "p.y = ground(p.xz);", surface: snowSurface }));
+  field.snow = thing(land, stuff({ more: [GROUND, SPARKLE, TRACE], shape: "p.y = ground(p.xz);", surface: snowSurface }), { shadow: false });
   field.snow.frustumCulled = false;
 
   /** Snow on things: roofs, walls, sills. Rounder than what is under it. */
@@ -533,7 +533,7 @@ s.glow = s.color * vec3(1.,.62,.36) * (.30 + .5 * pow(1. - max(dot(s.n, normaliz
   // ------------------------------------------------------------------------------------------------------- the wood
   const layers = [];
   for (let i = 0; i < 6; i++) {
-    const cone = new THREE.ConeGeometry(1.55 - i * 0.235, 1.75 - i * 0.08, 22, 3, true).translate(0, 1.35 + i * 0.86, 0);
+    const cone = new THREE.ConeGeometry(1.55 - i * 0.235, 1.75 - i * 0.08, 22, 1, true).translate(0, 1.35 + i * 0.86, 0);
     const p = cone.attributes.position;
     for (let k = 0; k < p.count; k++) {
       const a = Math.atan2(p.getX(k), p.getZ(k));

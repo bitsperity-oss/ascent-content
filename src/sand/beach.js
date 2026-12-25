@@ -57,12 +57,10 @@ const patches = field(PATCHES, { format: THREE.RedFormat }), rough = field(PATCH
 export const sea = {
   level: { value: 0 },
   crest: { value: 0.09 },
-  /** Up to where the hand holds the water, in z. */
+  /** Up to where the tide holds the water, in z. */
   front: { value: -20 },
   /** What stands in the water and is not washed away: x, z, radius, 0 or 1. */
   tower: { value: new THREE.Vector4(0, 0, 1, 0) },
-  /** A push: x, z and where to. */
-  push: { value: new THREE.Vector4(0, 0, 0, 0) },
   erode: { value: 1 },
   /** How much more it foams than usual. */
   wild: { value: 0 },
@@ -71,7 +69,7 @@ export const sea = {
   bore: { value: new THREE.Vector3(-90, 0, 1.4) },
 };
 const shared = { sandMap: { value: null }, waterMap: { value: null }, flowMap: { value: null }, marks: { value: marks.texture }, floorMap: { value: floor.texture }, bedMap: { value: beach.texture }, patchMap: { value: patches.texture }, dt: { value: 0.005 }, noise: world.noise, time: world.time, ...sea };
-const compute = (fragment, uniforms = shared) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms, vertexShader: VERTEX, fragmentShader: `varying vec2 uv_; uniform sampler2D sandMap, waterMap, flowMap, floorMap, bedMap, patchMap, marks, noise; uniform float dt, time, front, erode, wild; uniform vec4 tower, push; ${BED}
+const compute = (fragment, uniforms = shared) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms, vertexShader: VERTEX, fragmentShader: `varying vec2 uv_; uniform sampler2D sandMap, waterMap, flowMap, floorMap, bedMap, patchMap, marks, noise; uniform float dt, time, front, erode, wild; uniform vec4 tower; ${BED}
 const vec2 E = 1. / vec2(${WATER.map((n) => n.toFixed(1)).join(", ")}); const vec2 G = 1. / vec2(${SAND.map((n) => n.toFixed(1)).join(", ")}); const float CELL = ${CELL.toFixed(6)};
 float rand(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 ${fragment}` });
@@ -99,8 +97,6 @@ void main(){
     float deep = clamp(max(b + d, bn + dn) - max(b, bn), 0., .9);
     next[i] = max(0., f[i] * exp(-dt * (.35 + .012 / max(d, .004))) + dt * 13. * deep * gap / CELL);
   }
-  vec2 p = LOW + uv_ * SIZE; vec2 o = p - push.xy; float near = exp(-dot(o, o) * 1.1) * dt * d;
-  next.x += max(-push.z, 0.) * near; next.y += max(push.z, 0.) * near; next.z += max(-push.w, 0.) * near; next.w += max(push.w, 0.) * near;
   float sum = (next.x + next.y + next.z + next.w) * dt / CELL;
   gl_FragColor = next * min(1., d / max(sum, 1e-5));
 }`);
@@ -113,7 +109,7 @@ void main(){
   float mid = max((w.r + d) * .5, .012);
   vec2 v = clamp(vec2(l - f.x + f.y - r, t - f.z + f.w - b) * .5 / mid, -4., 4.);
   vec2 p = LOW + uv_ * SIZE;
-  // Outside the sea does what it wants. At the edges and where the hand holds it, the water follows.
+  // Outside the sea does what it wants. At the edges and where the tide holds it, the water follows.
   float k = smoothstep(-7.4, -8.6, p.y) * 9.; k = max(k, smoothstep(9.6, 11.8, abs(p.x)) * 6.);
   k = max(k, smoothstep(front - 1.5, front - 4., p.y + (texture2D(noise, p * .02).r - .5) * 3.) * 2.);
   if (k > 0.) d = mix(d, max(0., level + waveAt(p, time) + boreAt(p) - texture2D(floorMap, uv_).r), 1. - exp(-dt * k));

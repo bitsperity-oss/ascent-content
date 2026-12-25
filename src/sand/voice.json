@@ -1,0 +1,26 @@
+{
+ "en": {
+  "photos": 5.59,
+  "tide": 7.69,
+  "yours": 3.13,
+  "idea": 3.24,
+  "stepOne": 9.11,
+  "stepTwo": 6.19,
+  "stepThree": 4.67,
+  "honest": 5.06,
+  "take": 3.32,
+  "next": 7.48
+ },
+ "de": {
+  "photos": 5.13,
+  "tide": 6.94,
+  "yours": 2.94,
+  "idea": 2.66,
+  "stepOne": 7.91,
+  "stepTwo": 4.39,
+  "stepThree": 4.17,
+  "honest": 4.85,
+  "take": 1.95,
+  "next": 6.22
+ }
+}

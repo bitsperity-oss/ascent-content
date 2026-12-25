@@ -1,0 +1,26 @@
+{
+ "en": {
+  "slow": 9.95,
+  "idea": 11.14,
+  "problem": 4.92,
+  "stepOne": 6.72,
+  "stepTwo": 8.17,
+  "stepThree": 10.8,
+  "safe": 9.06,
+  "quick": 4.67,
+  "take": 2.97,
+  "next": 2.21
+ },
+ "de": {
+  "slow": 8.39,
+  "idea": 9.11,
+  "problem": 4.61,
+  "stepOne": 5.9,
+  "stepTwo": 6.66,
+  "stepThree": 9.35,
+  "safe": 7.71,
+  "quick": 4.3,
+  "take": 3.03,
+  "next": 1.95
+ }
+}

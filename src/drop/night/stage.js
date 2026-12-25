@@ -63,7 +63,7 @@ export const noise = (() => {
 /** What everything here knows. */
 export const world = {
   time: { value: 0 },
-  drift: { value: 0 }, // how far the clouds have gone, faster when somebody pulls
+  drift: { value: 0 }, // how far the clouds have gone, faster when time runs
   cover: { value: 0.72 }, // clouds, 0 to 1
   noise: { value: noise },
   eye: { value: new THREE.Vector3() },
@@ -137,8 +137,8 @@ vec3 film(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); 
 void main(){
   vec2 d = uv_ - .5; vec2 e = d * vec2(min(shape, 1.), 1.); float r = dot(e, e);
   vec3 c = vec3(texture2D(picture, uv_ - d * r * .0026).r, texture2D(picture, uv_).g, texture2D(picture, uv_ + d * r * .0026).b);
-  c *= 1. - smoothstep(.08, .8, r) * .6;
-  c = film(c * 1.36 * light);
+  c *= 1. - smoothstep(.10, .8, r) * .42;
+  c = film(c * 1.85 * light);
   c = pow(c, vec3(1. / 2.2));
   c = mix(c, c * c * (3. - 2. * c), .22);
   float g = fract(sin(dot(gl_FragCoord.xy + fract(time * 7.) * 91., vec2(12.9898, 78.233))) * 43758.5453) - .5;
@@ -149,19 +149,14 @@ void main(){
 export const size = { value: new THREE.Vector2(1, 1) };
 /** Point sprites are measured in pixels: this many for one at the distance of one metre. */
 export const focal = { value: 1 };
-let share = 0.54;
-/** How sharp the lake mirrors: from above it is the whole picture. */
-export function mirrorSharp(isSharp) {
-  share = isSharp ? 1 : 0.54;
-  mirror.setSize(Math.round(size.value.x * share), Math.round(size.value.y * share));
-}
+const share = isSmall ? 0.54 : 0.46;
 export function fit({ W, H, ratio }) {
   renderer.setPixelRatio(ratio);
   renderer.setSize(W, H, false);
   const [w, h] = [Math.round(W * ratio), Math.round(H * ratio)];
   picture.setSize(w, h);
   mirror.setSize(Math.round(w * share), Math.round(h * share));
-  bloom.setSize(w / 2, h / 2);
+  bloom.setSize(w / 3, h / 3);
   camera.aspect = W / H;
   lens.shape.value = W / H;
   size.value.set(w, h);
@@ -171,6 +166,30 @@ const flip = new THREE.Matrix4();
 /** Things that are not to be seen in the mirror, the lake above all. */
 export const onlyDirect = [];
 export const before = [];
+export const whenMirrored = [];
+let pictures = 0;
+const mirroredFrom = new THREE.Vector3();
+function reflectWorld() {
+  mirroredFrom.copy(world.eye.value);
+  for (const one of whenMirrored) one();
+  // The same eye below the water, looking up.
+  const y = world.level.value;
+  flip.set(1, 0, 0, 0, 0, -1, 0, 2 * y, 0, 0, 1, 0, 0, 0, 0, 1);
+  mirrored.matrixWorld.multiplyMatrices(flip, camera.matrixWorld);
+  mirrored.matrixWorldInverse.copy(mirrored.matrixWorld).invert();
+  mirrored.projectionMatrix.copy(camera.projectionMatrix);
+  mirrored.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+  for (const one of onlyDirect) one.visible = false;
+  const high = world.eye.value.y;
+  world.eye.value.y = 2 * y - high;
+  world.isMirror.value = 1;
+  focal.value = (mirror.height / 2) * camera.projectionMatrix.elements[5];
+  renderer.setRenderTarget(mirror);
+  renderer.render(scene, mirrored);
+  for (const one of onlyDirect) one.visible = !one.isAway;
+  world.eye.value.y = high;
+  world.isMirror.value = 0;
+}
 export function draw(dt, over) {
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
@@ -179,23 +198,8 @@ export function draw(dt, over) {
     over(picture);
   } else {
     for (const one of before) one(dt);
-    // The same eye below the water, looking up.
-    const y = world.level.value;
-    flip.set(1, 0, 0, 0, 0, -1, 0, 2 * y, 0, 0, 1, 0, 0, 0, 0, 1);
-    mirrored.matrixWorld.multiplyMatrices(flip, camera.matrixWorld);
-    mirrored.matrixWorldInverse.copy(mirrored.matrixWorld).invert();
-    mirrored.projectionMatrix.copy(camera.projectionMatrix);
-    mirrored.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
-    for (const one of onlyDirect) one.visible = false;
-    const high = world.eye.value.y;
-    world.eye.value.y = 2 * y - high;
-    world.isMirror.value = 1;
-    focal.value = (mirror.height / 2) * camera.projectionMatrix.elements[5];
-    renderer.setRenderTarget(mirror);
-    renderer.render(scene, mirrored);
-    for (const one of onlyDirect) one.visible = !one.isAway;
-    world.eye.value.y = high;
-    world.isMirror.value = 0;
+    // On a mirror nobody sees that it is one picture late, unless the eye jumps.
+    if (pictures++ % 2 === 0 || mirroredFrom.distanceTo(world.eye.value) > 5) reflectWorld();
     focal.value = (picture.height / 2) * camera.projectionMatrix.elements[5];
     renderer.setRenderTarget(picture);
     renderer.render(scene, camera);

@@ -138,12 +138,6 @@ export function createCord({ onClick, onCreak = () => {} }) {
   const cord = {
     group,
     light: light.value,
-    get isUp() {
-      return raised > 0.6;
-    },
-    get isHeld() {
-      return Boolean(held);
-    },
     /** W and H of the window: where it hangs. */
     fit(W, H) {
       const half = Math.tan((19 * Math.PI) / 180) * DEEP;
@@ -175,17 +169,7 @@ export function createCord({ onClick, onCreak = () => {} }) {
       const all = H / 2 / half;
       return { x: W / 2 + p.x * all, y: H / 2 - p.y * all, size: 0.125 * size * all };
     },
-    /** The hand is at this place in pixels, or it lets go. */
-    grab(at, W, H) {
-      if (!at) {
-        held = undefined;
-        isArmed = true;
-        return;
-      }
-      const half = Math.tan((19 * Math.PI) / 180) * DEEP;
-      held = { x: ((at.x - W / 2) / (H / 2)) * half, y: (-(at.y - H / 2) / (H / 2)) * half };
-    },
-    /** Pulls by itself. The promise is kept at the click. */
+    /** Somebody pulls. The promise is kept at the click. */
     async pull(film) {
       const p = points.at(-1);
       const [x, y] = [p.x, place().y - long];

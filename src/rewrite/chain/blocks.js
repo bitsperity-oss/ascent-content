@@ -51,6 +51,12 @@ const join = (a, b) => {
 };
 const coinbase = read(chain.coinbase);
 
+/** The number that was found for a page, as the padlock shows it: its last five digits. */
+export function foundFor(height) {
+  const at = (height - chain.first) * 80 + 76;
+  if (at < 0 || at >= raw.length) return undefined;
+  return new DataView(raw.buffer, raw.byteOffset).getUint32(at, true);
+}
 /** The header of the block when the payment says another amount. */
 export function forged(coins) {
   const changed = header(PIZZA - chain.first);
@@ -74,5 +80,3 @@ export function consequences(coins) {
 export const hashOf = (coins) => write(twice(forged(coins)));
 export const bits = new DataView(header(PIZZA - chain.first).buffer).getUint32(72, true);
 export const isValid = (hash) => isEnough(hash, bits);
-/** How many tries it takes on average. */
-export const EXPECTED = Number((1n << 256n) / ((BigInt(bits & 0xffffff) << BigInt(8 * ((bits >>> 24) - 3))) + 1n));

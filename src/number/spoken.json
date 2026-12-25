@@ -1,0 +1,94 @@
+{
+ "en": {
+  "account": {
+   "line": "Your account feels like yours. But it belongs to the company that gave it to you.",
+   "seconds": 4.77
+  },
+  "locked": {
+   "line": "If they lock it, your name is gone. And so are your contacts, your pictures, everything you wrote.",
+   "seconds": 7.05
+  },
+  "idea": {
+   "line": "But what if nobody had to give you an account? What if you could simply make one?",
+   "seconds": 4.64
+  },
+  "stepOne": {
+   "line": "Your device picks a secret number, purely by chance. Like one grain of sand out of a huge heap.",
+   "seconds": 6.73
+  },
+  "stepTwo": {
+   "line": "The number has up to 78 digits. There are so many of them that nobody else will ever pick yours.",
+   "seconds": 6.42
+  },
+  "far": {
+   "line": "Even if the whole Earth were made of sand, there would be far, far more of these numbers than grains.",
+   "seconds": 6.29
+  },
+  "stepThree": {
+   "line": "From it, your device works out your public name. You can give that to anybody, like a phone number. But nobody can work back from it to the secret.",
+   "seconds": 9.61
+  },
+  "name": {
+   "line": "The secret number is called your key. With it you can use apps that no single company owns. No company gave it to you, so no company can take it away.",
+   "seconds": 10.58
+  },
+  "honest": {
+   "line": "But keep a copy in a safe place, then a lost phone is no problem. And guard it like a passport. Whoever has it can be you.",
+   "seconds": 9.04
+  },
+  "take": {
+   "line": "Your key is your account. And you made it yourself.",
+   "seconds": 3.56
+  },
+  "next": {
+   "line": "But how do other people know that something really comes from you?",
+   "seconds": 3.58
+  }
+ },
+ "de": {
+  "account": {
+   "line": "Dein Konto fühlt sich an, als wäre es deins. Aber es gehört der Firma, die es dir gegeben hat.",
+   "seconds": 5.19
+  },
+  "locked": {
+   "line": "Sperrt sie es, ist dein Name weg. Und mit ihm deine Kontakte, deine Bilder und alles, was du geschrieben hast.",
+   "seconds": 6.41
+  },
+  "idea": {
+   "line": "Aber was, wenn dir niemand ein Konto geben müsste? Wenn du dir einfach selbst eins machen könntest?",
+   "seconds": 4.87
+  },
+  "stepOne": {
+   "line": "Dein Gerät zieht eine geheime Zahl, rein zufällig. Wie ein einziges Sandkorn aus einem riesigen Haufen.",
+   "seconds": 6.15
+  },
+  "stepTwo": {
+   "line": "Die Zahl hat bis zu 78 Stellen. Es gibt so viele davon, dass niemand sonst jemals deine zieht.",
+   "seconds": 5.35
+  },
+  "far": {
+   "line": "Selbst wenn die ganze Erde aus Sand wäre: Von diesen Zahlen gäbe es noch viel, viel mehr als Körner.",
+   "seconds": 6.05
+  },
+  "stepThree": {
+   "line": "Daraus errechnet dein Gerät deinen öffentlichen Namen. Den kannst du jedem geben, wie eine Telefonnummer. Aber niemand kann aus ihm die geheime Zahl zurückrechnen.",
+   "seconds": 8.2
+  },
+  "name": {
+   "line": "Die geheime Zahl heißt dein Schlüssel. Mit ihm kannst du Apps benutzen, die keiner einzelnen Firma gehören. Keine Firma hat ihn dir gegeben, also kann ihn dir auch keine wegnehmen.",
+   "seconds": 9.75
+  },
+  "honest": {
+   "line": "Aber leg eine Kopie an einen sicheren Ort, dann ist ein verlorenes Handy kein Problem. Und hüte ihn wie deinen Pass. Wer ihn hat, kann sich als du ausgeben.",
+   "seconds": 9.8
+  },
+  "take": {
+   "line": "Dein Schlüssel ist dein Konto. Und du hast ihn selbst gemacht.",
+   "seconds": 3.4
+  },
+  "next": {
+   "line": "Aber woher wissen die anderen, dass etwas wirklich von dir kommt?",
+   "seconds": 2.85
+  }
+ }
+}

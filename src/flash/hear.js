@@ -1,5 +1,5 @@
-// What one hears: rain that thickens when time slows down, the ticking of a leader, thunder that comes late, and one string for every box that opens.
-import { ANSWER, SCALE, sound, THEME } from "../../shared/together/sound.js";
+// What one hears: rain, the ticking of a flash that feels its way, thunder that comes late, paper, coins, and a string for every hand the word reaches.
+import { SCALE, sound, THEME } from "../../shared/together/sound.js";
 import { clamp, isCalm, mix } from "../../shared/together/film.js";
 
 const rain = sound.bed({ frequency: 2400, loud: 0, q: 0.3, breath: 0.09, wet: 0.1 });
@@ -28,14 +28,6 @@ export const hear = {
     sound.note("grain", SCALE[SCALE.length - 1 - Math.round(clamp(y) * 11)], { loud: 0.05 + Math.random() * 0.05, pan: pan(x), wet: 0.7 });
     sound.air({ from: 5200 - y * 2600, to: 2400, seconds: 0.03, loud: 0.05, pan: pan(x), q: 3, attack: 0.002 });
   },
-  touch(x) {
-    sound.note("glass", 74, { loud: 0.10, pan: pan(x), wet: 0.8 });
-    sound.air({ from: 300, to: 1800, seconds: 0.5, loud: 0.05, pan: pan(x) });
-  },
-  contact() {
-    sound.note("deep", 50, { loud: 0.18 });
-    sound.note("grain", 86, { loud: 0.12 });
-  },
   /** loud 0 to 1, late in seconds as the way of the sound takes it: 343 metres a second. */
   thunder(loud, late = 0, near = 1) {
     if (isCalm) loud *= 0.5;
@@ -55,44 +47,58 @@ export const hear = {
     sound.air({ from: 4200, to: 180, seconds: 1.3, loud: 0.13, attack: 0.5, q: 2.2, wet: 0.6 });
     [81, 78, 74, 69, 66].forEach((note, i) => sound.note("glass", note, { loud: 0.05, late: i * 0.16, wet: 0.9 }));
   },
-  scrub(k, x) {
-    sound.note("glass", SCALE[4 + Math.round(clamp(k) * 14)], { loud: 0.07, pan: pan(x), wet: 0.8 });
-  },
-  /** A light has come one hut further: a soft string, and the lid falls shut. */
+  /** Something has come one hand further: a soft string and a knock. */
   hop(i, x) {
     sound.note("pluck", [62, 64, 66, 69, 71, 74, 76, 78, 81][i % 9], { loud: 0.13, pan: pan(x), wet: 0.6 });
     sound.note("wood", 50 + (i % 3) * 2, { loud: 0.20, pan: pan(x), late: 0.05, wet: 0.3 });
   },
-  /** Metal turns on metal. */
-  turns(x, seconds = 0.6) {
-    for (let i = 0; i < 6; i++) sound.note("grain", 90 + (i % 3) * 2, { loud: 0.05 + i * 0.008, pan: pan(x), late: (i / 6) * seconds, wet: 0.3 });
-    sound.air({ from: 900, to: 2100, seconds, loud: 0.035, pan: pan(x), q: 5, attack: seconds * 0.6 });
-  },
-  /** It runs against a tooth. */
-  wrong(x) {
-    sound.note("wood", 40, { loud: 0.5, pan: pan(x) });
-    sound.note("gong", 49, { loud: 0.16, pan: pan(x) });
-    sound.air({ from: 3800, to: 1500, seconds: 0.09, loud: 0.12, pan: pan(x), q: 3, attack: 0.002 });
-  },
   back(i, x) {
     sound.note("pluck", [78, 74, 71, 69, 66, 64, 62][i % 7], { loud: 0.08, pan: pan(x), wet: 0.8 });
   },
-  /** Two clicks: all the teeth go in, and the bolt goes round. */
-  fits() {
-    sound.air({ from: 5200, to: 2600, seconds: 0.03, loud: 0.3, q: 2, attack: 0.001 });
-    sound.note("wood", 57, { loud: 0.6 });
-    sound.air({ from: 3400, to: 1500, seconds: 0.05, loud: 0.34, late: 0.24, q: 2, attack: 0.001 });
-    sound.note("wood", 45, { loud: 0.7, late: 0.24 });
-    sound.thump({ note: 33, loud: 0.4, seconds: 0.5, late: 0.24 });
-    sound.note("glass", 81, { loud: 0.12, late: 0.03, wet: 0.9 });
+  paper(x) {
+    sound.air({ from: 3600, to: 1500, seconds: 0.16, loud: 0.12, pan: pan(x), q: 1.2, attack: 0.02 });
+    sound.air({ from: 2200, to: 4200, seconds: 0.1, loud: 0.06, late: 0.12, pan: pan(x), q: 1.6, attack: 0.02 });
   },
-  /** The theme, one note for every box that opens. Six boxes, Ida and the cloud are its eight notes. */
-  open(i, x, long = 0.5) {
-    if (i < 0) return void sound.note("pluck", THEME[0], { loud: 0.2, pan: pan(x), wet: 0.7 });
-    const note = [...THEME, ...ANSWER][Math.min(7, i)];
-    sound.note("string", note, { loud: 0.42, pan: pan(x) * 0.6, long, wet: 0.8 });
+  /** A pen, line by line. */
+  scratch(i) {
+    sound.air({ from: 4300 + (i % 3) * 500, to: 3000, seconds: 0.07, loud: 0.05, q: 4, attack: 0.01, pan: ((i % 5) - 2) * 0.1 });
+  },
+  stamp() {
+    sound.note("wood", 45, { loud: 0.6 });
+    sound.thump({ note: 36, loud: 0.45, seconds: 0.5 });
+  },
+  no(x) {
+    sound.note("wood", 40, { loud: 0.4, pan: pan(x) });
+    sound.note("gong", 49, { loud: 0.14, pan: pan(x) });
+  },
+  /** Coin number k lands on the others. */
+  coin(k, x, late = 0) {
+    sound.note("ice", 86 + ((k * 2) % 7), { loud: 0.13, pan: pan(x), late, wet: 0.35 });
+    sound.note("grain", 93, { loud: 0.1, pan: pan(x), late: late + 0.01, wet: 0.2 });
+  },
+  /** A lock snaps shut. */
+  snap(x) {
+    sound.note("wood", 57, { loud: 0.35, pan: pan(x) });
+    sound.note("ice", 74, { loud: 0.16, pan: pan(x), late: 0.03, wet: 0.2 });
+  },
+  /** It springs open: two clicks and the lid. */
+  click(x) {
+    sound.note("wood", 64, { loud: 0.4, pan: pan(x) });
+    sound.note("ice", 81, { loud: 0.2, pan: pan(x), late: 0.05, wet: 0.3 });
+    sound.note("wood", 48, { loud: 0.28, pan: pan(x), late: 0.18 });
+  },
+  /** Somebody pulls at it, and it stays shut. */
+  rattle(x) {
+    for (let i = 0; i < 5; i++) sound.note("wood", 52 + (i % 2) * 3, { loud: 0.22, pan: pan(x), late: i * 0.085 });
+  },
+  word(x) {
+    [74, 78, 81].forEach((note, i) => sound.note("glass", note, { loud: 0.09, pan: pan(x), late: i * 0.07, wet: 0.8 }));
+  },
+  /** The word has reached the next hand, and it is the right one: the notes of the theme, one after the other. */
+  right(i, x) {
+    const note = THEME[i % 4];
+    sound.note("string", note, { loud: 0.32, pan: pan(x) * 0.6, long: 0.7, wet: 0.8 });
     sound.note("pluck", note + 12, { loud: 0.22, pan: pan(x), wet: 0.7 });
-    sound.note("pluck", note - 12, { loud: 0.16, wet: 0.7 });
   },
   /** In the storm: the higher the hut, the higher the note. k from 0 to 1. */
   paid(k, x, loud = 0.12) {

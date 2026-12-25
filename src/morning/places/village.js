@@ -1,11 +1,15 @@
-// The village from an upstairs window: the stone on the sill (Moonstone), below it the market where both went home richer (Two Shells).
+// The village from an upstairs window: on the sill an account that somebody has locked falls apart into sand, one grain of it shines (Take a Number),
+// and the stone takes it in (It Never Left). Below is the market (Nothing Was Added).
 import { pause } from "../slowly.js";
 import { paint, randomOf, THREE } from "../../../shared/together/valley.js";
 import { ball, box, CLOTH, lathe, lump, piece, plot, rod, SHINY, stick, thing, WOOD } from "../kit.js";
+import { makeAccount } from "./account.js";
 import { folk } from "./common.js";
 
 const SQUARE = { x: -157, z: -112, r: 15.4 };
 const EYE = [-166.5, 0, -92.5];
+const isTall = innerWidth < innerHeight * 0.95;
+const STONE = { x: isTall ? 0.17 : 0.3, z: 0.02 };
 
 /** A stall with a striped roof. It opens towards +z. */
 function stall(tint, goods, random) {
@@ -33,20 +37,22 @@ const bread = (random) => Array.from({ length: 30 }, (_, i) => piece(lump(0.11 +
 const jugs = (random) => Array.from({ length: 13 }, (_, i) => piece(lathe([[0.001, 0], [0.08, 0], [0.13, 0.1], [0.125, 0.2], [0.06, 0.29], [0.075, 0.34], [0.06, 0.335], [0.001, 0.2]], 16), ["#2f6d8a", "#c9b18a", "#a5472c", "#4e7a55"][i % 4], { at: [-1.2 + (i % 7) * 0.4, 0.96, i < 7 ? -0.2 : 0.32], size: 0.8 + random() * 0.5, kind: SHINY }));
 const fruit = (random) => [0, 1, 2, 3].flatMap((k) => [piece(box(0.6, 0.16, 0.7), "#9a7146", { at: [-1.05 + k * 0.7, 1.02, 0.16], turn: [0.2, 0, 0], kind: WOOD }), ...Array.from({ length: 24 }, (_, i) => piece(ball(0.055 + random() * 0.012, 1), [["#d8432c", "#e0602f"], ["#e8a92e", "#f0c04a"], ["#5c8a34", "#86a944"], ["#7c3a63", "#94476f"]][k][i % 2], { at: [-1.27 + k * 0.7 + (i % 5) * 0.108, 1.15 - Math.floor(i / 5) * 0.022 + random() * 0.02, -0.1 + Math.floor(i / 5) * 0.12] }))]);
 
-/** The stone: milky, and a blue light swims in it under the surface. */
+/** The stone: deep blue, with bands that swim in it, and a small star in the middle once it has something to keep. */
 function moonstone(size) {
   const g = new THREE.SphereGeometry(1, 48, 32);
   const at = g.attributes.position;
-  for (let i = 0; i < at.count; i++) at.setXYZ(i, at.getX(i) * 0.8, Math.max(at.getY(i), -0.16) * 0.56, at.getZ(i));
+  for (let i = 0; i < at.count; i++) at.setXYZ(i, at.getX(i) * 0.8, Math.max(at.getY(i), -0.3) * 0.86, at.getZ(i));
   g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, paint({
-    uniforms: { strong: { value: 1 } },
-    head: "varying vec3 up, rest; uniform float strong;",
-    vertex: "void main(){ rest = position; vec4 w = modelMatrix * vec4(position, 1.); at = w.xyz; up = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }",
+    uniforms: { strong: { value: 0.4 }, star: { value: 0 } },
+    head: "varying vec3 up, rest, heart; uniform float strong, star;",
+    vertex: "void main(){ rest = position; vec4 w = modelMatrix * vec4(position, 1.); at = w.xyz; heart = (modelMatrix * vec4(0., .26, 0., 1.)).xyz; up = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }",
     fragment: `void main(){ vec3 n = normalize(up), to = normalize(cameraPosition - at); vec3 r = reflect(-to, n); float shade = sunny(at + n * .03); float face = max(dot(n, to), 0.);
-      vec3 body = vec3(.42, .52, .68) * lit(at, n, 1.) * .34; float cloud = texture2D(noise, rest.xz * .55 + rest.y * .3 + to.xz * .22).g; float swim = exp(-pow(length(rest.xz - to.xz * vec2(-.62, -.62) - vec2(.08, .06)) * 1.75, 2.));
-      vec3 c = body + vec3(.12, .42, 1.7) * (swim * (.55 + .8 * cloud) + .13) * (.42 + .9 * strong); c += vec3(.55, .75, 1.) * pow(1. - face, 2.5) * .35 * (skyUp.b * 2. + .2);
-      vec3 q = r; float pane = smoothstep(.055, .035, abs(q.x - .30)) + smoothstep(.055, .035, abs(q.z + .16)); float window_ = smoothstep(.02, .06, q.y - .52) * step(abs(q.x - .30), .34) * step(abs(q.z + .16), .30) * (1. - clamp(pane, 0., 1.)); c += air(r) * (.06 + .5 * pow(1. - face, 4.)) + vec3(.9, .95, 1.) * window_ * (.25 + skyUp.b) * .9;
+      vec3 body = vec3(.10, .17, .50) * lit(at, n, 1.) * .5; float cloud = texture2D(noise, rest.xz * .55 + rest.y * .3 + to.xz * .22).g; float bands = .5 + .5 * sin((rest.x * .8 + rest.y * 1.1 + rest.z * .35) * 13. + cloud * 5. + dot(to, vec3(5., 3., 4.)));
+      vec3 c = body + vec3(.03, .15, 1.15) * (.16 + .55 * bands * cloud * face) * (.4 + strong); c += vec3(.35, .55, 1.3) * pow(1. - face, 2.2) * (.10 + .3 * strong);
+      vec3 o = cameraPosition - heart, ray = -to; vec3 near_ = o - ray * dot(o, ray); vec3 side = normalize(cross(ray, vec3(0., 1., 0.))); vec2 q = vec2(dot(near_, side), dot(near_, cross(side, ray))) / ${(size * 1.15).toFixed(4)};
+      vec2 a = abs(q); float shine = exp(-a.x * 16.) * exp(-a.y * 2.6) + exp(-a.y * 16.) * exp(-a.x * 3.4) + exp(-dot(q, q) * 60.) * 1.6 + exp(-dot(q, q) * 5.) * .22; c += vec3(1., .74, .42) * shine * star * 1.1;
+      float pane = smoothstep(.055, .035, abs(r.x - .30)) + smoothstep(.055, .035, abs(r.z + .16)); float window_ = smoothstep(.02, .06, r.y - .52) * step(abs(r.x - .30), .34) * step(abs(r.z + .16), .30) * (1. - clamp(pane, 0., 1.)); c += air(r) * (.05 + .4 * pow(1. - face, 4.)) + vec3(.9, .95, 1.) * window_ * (.25 + skyUp.b) * .7;
       c += sunIs * (shade * .8 + .2) * pow(max(dot(r, sunTo), 0.), 260.) * 3.; gl_FragColor = vec4(c, 1.); }`,
   }));
   mesh.scale.setScalar(size * 1.15);
@@ -54,7 +60,7 @@ function moonstone(size) {
   return mesh;
 }
 
-export async function makeVillage() {
+export async function makeVillage(words) {
   const group = new THREE.Group();
   const random = randomOf(14);
   const ground = plot({ x: SQUARE.x, z: SQUARE.z, wide: 46, deep: 44, cell: 0.55, kind: "cobbles", up: 0.22, level: { x: SQUARE.x, z: SQUARE.z, r: SQUARE.r, y: 37.75, soft: 5 }, tufts: 3600, seed: 41 });
@@ -132,7 +138,7 @@ export async function makeVillage() {
   const room = [
     piece(box(2.2, 0.07, 0.42), "#6b4a30", { at: [0, 0, 0], kind: WOOD }),
     piece(box(2.3, 0.1, 0.08), "#e9dfcc", { at: [0, -0.07, -0.2] }),
-    piece(new THREE.CylinderGeometry(0.17, 0.17, 0.012, 30), "#232a4a", { at: [0.02, 0.042, 0.0], kind: CLOTH }),
+    piece(new THREE.CylinderGeometry(0.2, 0.2, 0.012, 34), "#232a4a", { at: [STONE.x, 0.042, STONE.z], kind: CLOTH }),
     ...[-1.12, 1.12].flatMap((x) => [piece(box(0.12, 2.2, 0.16), "#e9dfcc", { at: [x, 1.0, 0.02] }), piece(box(0.62, 1.9, 0.05), "#2f6a5c", { at: [x * 1.36, 0.95, -0.36], turn: [0, x > 0 ? 0.75 : -0.75, 0], kind: WOOD })]),
     // A pot with a red flower
     piece(lathe([[0.001, 0], [0.07, 0], [0.1, 0.16], [0.112, 0.16], [0.112, 0.19], [0.09, 0.19], [0.085, 0.16], [0.001, 0.16]], 22), "#b5562f", { at: [-0.53, 0.035, -0.02] }),
@@ -140,10 +146,11 @@ export async function makeVillage() {
     ...Array.from({ length: 6 }, (_, k) => [random() * 0.24 - 0.12, 0.44 + random() * 0.1, random() * 0.2 - 0.1, k]).flatMap(([x, y, z]) => [stick([-0.53 + x * 0.4, 0.2, z * 0.4 - 0.02], [-0.53 + x, y, z - 0.02], 0.004, "#5d8a3c"), ...Array.from({ length: 9 }, (_, i) => piece(ball(0.022, 1), i % 2 ? "#e2382e" : "#f0563f", { at: [-0.53 + x + Math.cos(i * 0.8) * 0.028, y + (i % 3) * 0.014, z - 0.02 + Math.sin(i * 0.8) * 0.028] }))]),
   ];
   sill.add(thing(room));
-  const stone = moonstone(0.088);
-  stone.position.set(0.02, 0.066, 0);
+  const stone = moonstone(0.118);
+  stone.position.set(STONE.x, 0.088, STONE.z);
   stone.rotation.y = 0.5;
-  sill.add(stone);
+  const account = makeAccount(words, isTall ? -0.13 : -0.12);
+  sill.add(stone, account.group);
   sill.position.set(EYE[0], 44.35, EYE[2]);
   sill.rotation.y = -0.42;
   await pause(4);
@@ -158,18 +165,34 @@ export async function makeVillage() {
   }
   return {
     name: "village", group, crowd: spots,
-    shots: [[-166.8, 44.86, -91.72, -160.9, 40.9, -107.4, 50], [-166.85, 44.98, -91.5, -161.7, 40.9, -106.6, 64]],
-    drift: [0.2, 0.05, -0.1],
+    shots: [[-166.86, 44.92, -91.55, -161.4, 39.4, -106.9, 48], [-166.92, 45.05, -91.15, -161.9, 38.6, -106.6, 60], [-166.86, 44.92, -91.55, -161.4, 38.2, -106.9, 50]],
+    close: [[-166.46, 44.7, -91.72, -166.16, 44.36, -92.48, 44], [-166.44, 44.75, -91.5, -166.3, 44.33, -92.48, 50], [-166.46, 44.7, -91.72, -166.16, 44.35, -92.48, 46]],
+    drift: [0.12, 0.03, -0.06],
     sun: { az: 0.85, el: 0.5 },
     focus: { x: -158, z: -108, y: 40, wide: 60, deep: 700 },
-    mist: 0.5,
-    spots: [
-      { id: "moonstone", at: (v) => stone.getWorldPosition(v), size: 0.14 },
-      { id: "trade", at: (v) => v.set(-160.2, Y + 1.35, -117.6), size: 3, isOver: true },
-    ],
+    mist: 0.5, tone: 1.9,
     persons: [tomas, buyer, ...others],
-    step(dt, time, k) {
-      stone.material.uniforms.strong.value = 1 - 0.35 * k + Math.sin(time * 0.8) * 0.15;
+    account, stone,
+    card: (v) => account.top(v),
+    grain: (v) => account.key.getWorldPosition(v),
+    egg: (v) => stone.getWorldPosition(v).setY(sill.position.y + 0.3),
+    enter() {
+      account.fall(0);
+      account.rise(0, stone.position);
+      stone.material.uniforms.star.value = 0;
+      stone.material.uniforms.strong.value = 0.25;
     },
+    /** The key is in the stone, for good. */
+    kept() {
+      account.fall(9);
+      account.rise(1, stone.position);
+      stone.material.uniforms.star.value = 1;
+      stone.material.uniforms.strong.value = 1;
+    },
+    glow(k) {
+      stone.material.uniforms.star.value = k;
+      stone.material.uniforms.strong.value = 0.25 + 0.75 * k;
+    },
+    again: account.again,
   };
 }

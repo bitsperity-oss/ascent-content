@@ -1,8 +1,8 @@
 #picture { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-body { --quiet: rgb(4 10 32 / .62); --line-glow: 0 0 4px #050b20, 0 0 10px #050b20, 0 0 22px rgb(5 11 32 / .9), 0 0 44px rgb(5 11 32 / .8); }
-body.paper { --quiet: rgb(247 245 240 / .92); --line: #23242c; --line-glow: 0 0 5px #f7f5f0, 0 0 12px #f7f5f0, 0 0 22px #f7f5f0, 0 0 40px #f7f5f0, 0 0 60px #f7f5f0; }
+body { --behind: rgb(4 10 32 / .7); --line-glow: 0 0 4px #050b20, 0 0 10px #050b20, 0 0 22px rgb(5 11 32 / .9), 0 0 44px rgb(5 11 32 / .8); }
+body.paper { --behind: rgb(247 245 240 / .97); --line: #23242c; --line-glow: 0 0 5px #f7f5f0, 0 0 12px #f7f5f0, 0 0 22px #f7f5f0, 0 0 40px #f7f5f0, 0 0 60px #f7f5f0; }
 
-/* The words can be reached with the keyboard as well. A finger goes to the picture below. */
+/* The dark place can be lit with the keyboard as well. A finger goes to the picture below. */
 #hands button { position: fixed; padding: 0; border-radius: 10px; pointer-events: none; }
 #hands button:focus-visible { outline-color: #2b6fd6; }
 
@@ -31,8 +31,6 @@ body.paper { --quiet: rgb(247 245 240 / .92); --line: #23242c; --line-glow: 0 0 
 #caret { position: fixed; left: calc(50vw - 1px); width: 2px; background: #1d1e28; opacity: 0; pointer-events: none; }
 #caret.shown { opacity: 1; animation: blink 1.1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-/* Under a line of the film the page keeps quiet. */
-#together-line::before { content: ""; position: absolute; z-index: -1; inset: -.9em -2em; background: radial-gradient(closest-side, var(--quiet), transparent); }
 /* What somebody wrote, over the summit. */
 #mine { position: fixed; left: 12vw; right: 12vw; margin: 0; text-align: center; text-wrap: balance; color: #ffd9a0; font: 400 clamp(17px, 1.7vw, 25px)/1.3 Fraunces, Georgia, serif; text-shadow: 0 0 18px rgb(255 160 60 / .55), 0 0 6px #050b20; opacity: 0; pointer-events: none; transition: opacity 2s; }
 #mine.shown { opacity: 1; }

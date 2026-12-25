@@ -1,0 +1,86 @@
+{
+ "en": {
+  "idea": {
+   "line": "Nora has had an idea for eleven years: a footbridge over the gorge. It could just as well be a new shop sign, or a song. But she can’t do it alone.",
+   "seconds": 11.18
+  },
+  "sites": {
+   "line": "There are websites where you find people for work. Many of them take a cut of every job. And when you leave, your good reviews stay behind.",
+   "seconds": 8.95
+  },
+  "pull": {
+   "line": "On Horizon, you publish what you want to do. Somebody who can help searches for it, finds it, and answers. A good idea pulls people in, like gravity.",
+   "seconds": 10.76
+  },
+  "stepOne": {
+   "line": "Nora publishes what she needs. It is signed with her key, and everybody can find it.",
+   "seconds": 5.73
+  },
+  "stepTwo": {
+   "line": "Elif, an engineer, makes an offer. When both agree, both sign the contract.",
+   "seconds": 5.83
+  },
+  "stepThree": {
+   "line": "The work is done, and the money goes straight from Nora to Elif. Then each of them rates the other.",
+   "seconds": 6.23
+  },
+  "name": {
+   "line": "Those ratings are signed as well. Nobody can secretly change them, and no company can lock them away. Your good name hangs on your own key, and you take it along.",
+   "seconds": 11.04
+  },
+  "honest": {
+   "line": "No company in the middle takes a cut. But nobody settles a quarrel for you either. So begin with a small job, and look at what others say about somebody first.",
+   "seconds": 9.9
+  },
+  "take": {
+   "line": "A market that belongs to nobody. And your good name goes where you go.",
+   "seconds": 5.34
+  },
+  "next": {
+   "line": "And if Nora still has to learn something for it? Who teaches her?",
+   "seconds": 4.69
+  }
+ },
+ "de": {
+  "idea": {
+   "line": "Nora hat seit elf Jahren eine Idee: einen Steg über die Schlucht. Es könnte genauso gut ein neues Ladenschild sein oder ein Lied. Aber allein schafft sie es nicht.",
+   "seconds": 9.13
+  },
+  "sites": {
+   "line": "Es gibt Webseiten, auf denen man Leute für Aufträge findet. Viele behalten von jedem Auftrag einen Teil ein. Und wenn du gehst, bleiben deine guten Bewertungen dort.",
+   "seconds": 8.35
+  },
+  "pull": {
+   "line": "Auf Horizon veröffentlichst du, was du vorhast. Jemand, der helfen kann, sucht danach, findet es und antwortet. Eine gute Idee zieht Leute an, wie die Schwerkraft.",
+   "seconds": 8.88
+  },
+  "stepOne": {
+   "line": "Nora veröffentlicht, was sie braucht. Sie unterschreibt es mit ihrem Schlüssel, und jeder kann es finden.",
+   "seconds": 5.43
+  },
+  "stepTwo": {
+   "line": "Elif ist Ingenieurin und macht ein Angebot. Sind sich beide einig, unterschreiben beide den Vertrag.",
+   "seconds": 5.49
+  },
+  "stepThree": {
+   "line": "Die Arbeit ist fertig, und das Geld geht direkt von Nora an Elif. Danach bewerten sich die beiden gegenseitig.",
+   "seconds": 5.67
+  },
+  "name": {
+   "line": "Auch diese Bewertungen sind unterschrieben. Niemand kann sie heimlich ändern, und keine Firma kann sie wegsperren. Dein guter Name hängt an deinem eigenen Schlüssel, und du nimmst ihn mit.",
+   "seconds": 10.4
+  },
+  "honest": {
+   "line": "Dazwischen sitzt keine Firma, die etwas einbehält. Aber wenn ihr euch streitet, schlichtet auch niemand für euch. Fang also mit einem kleinen Auftrag an, und schau vorher, was andere über jemanden sagen.",
+   "seconds": 10.71
+  },
+  "take": {
+   "line": "Ein Markt, der niemandem gehört. Und dein guter Name geht mit, wohin du gehst.",
+   "seconds": 4.4
+  },
+  "next": {
+   "line": "Und wenn Nora dafür noch etwas lernen muss? Wer bringt es ihr bei?",
+   "seconds": 3.7
+  }
+ }
+}

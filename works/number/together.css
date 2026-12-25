@@ -47,6 +47,9 @@ button { border: 0; background: none; color: inherit; font: inherit; cursor: poi
   transition: opacity .9s, translate 1.3s cubic-bezier(.2, .7, .2, 1);
 }
 #together-line.shown { opacity: 1; translate: 0 0; }
+#together-line.told { font-size: clamp(20px, 2.35vw, 35px); line-height: 1.24; letter-spacing: -.006em; bottom: max(8vh, 58px); }
+/* Behind a spoken line the picture steps back a little. A bright film sets --behind to its own paper. */
+#together-line.told::before { content: ""; position: absolute; z-index: -1; inset: -1.8em -100vw -30vh; background: linear-gradient(transparent, var(--behind, rgb(4 6 13 / .74)) 2.6em); }
 #together-line[data-at="high"] { inset: max(84px, 12vh) max(7vw, 24px) auto; }
 #together-line[data-at="middle"] { inset: 46% max(7vw, 24px) auto; }
 
@@ -65,6 +68,8 @@ button { border: 0; background: none; color: inherit; font: inherit; cursor: poi
 }
 #together-sound:hover, #together-sound:focus-visible { opacity: 1; }
 #together-sound svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#together-sound[data-tap] { opacity: 1; }
+#together-sound[data-tap]::after { content: attr(data-tap); position: absolute; left: 46px; font: 500 15px/1.2 var(--text, system-ui, sans-serif); white-space: nowrap; }
 #together-sound[aria-pressed="false"] .waves { display: none; }
 #together-sound[aria-pressed="true"] .off { display: none; }
 
@@ -118,3 +123,30 @@ button { border: 0; background: none; color: inherit; font: inherit; cursor: poi
 #together-truth button { min-height: 48px; margin: 12px 0 0 -14px; padding: 8px 14px; color: var(--gold); font-size: 19px; }
 
 @media (prefers-reduced-motion: reduce) { #together-line { translate: none; transition: opacity .6s; } }
+
+/* The steps of how it works, on top of the picture. */
+#together-steps {
+  position: fixed;
+  z-index: 20;
+  top: max(20px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: clamp(14px, 2.6vw, 40px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: clamp(14px, 1.35vw, 19px);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .6s;
+  pointer-events: none;
+}
+#together-steps.shown { opacity: 1; }
+#together-steps li { counter-increment: step; display: flex; align-items: center; gap: .55em; opacity: .42; transition: opacity .5s; text-shadow: 0 0 10px rgb(2 4 12); }
+#together-steps li::before { content: counter(step); display: grid; place-items: center; width: 1.8em; height: 1.8em; border: 1px solid currentColor; border-radius: 50%; }
+#together-steps li.done { opacity: .75; }
+#together-steps li[aria-current] { opacity: 1; }
+#together-steps li[aria-current]::before { background: #ffcf82; border-color: #ffcf82; color: #0a0d18; }
+@media (max-aspect-ratio: 95/100) { #together-steps { flex-direction: column; gap: 7px; left: 20px; translate: none; } }

@@ -1,17 +1,20 @@
 {
   "name": "sand",
-  "title": { "en": "Written in Sand", "de": "In Sand geschrieben" },
+  "title": {
+    "en": "Written in Sand",
+    "de": "In Sand geschrieben"
+  },
   "summary": {
-    "en": "Write something on a beach, then pull the sea over it. What happens next, nobody on this beach was expecting.",
-    "de": "Schreib was in den Sand und zieh dann das Meer darüber. Mit dem, was danach kommt, hat an diesem Strand keiner gerechnet."
+    "en": "Who looks after what you wrote online ten years ago? A short film about words, the tide, and a small computer at home that keeps a copy.",
+    "de": "Wer passt auf das auf, was du vor zehn Jahren ins Netz geschrieben hast? Ein kurzer Film über Worte, die Flut und eine Kopie, die dir gehört."
   },
   "description": {
-    "en": "A beach in the late afternoon. Somebody has already been here, a retired postman is drinking his tea, and there is a stick in the sand. Write what you like. The furrows are deep, and the water finds every one of them.\n\nThen somebody comes who takes a different view of what should happen to your words.\n\nA short film for one hand. Whoever leaves it alone can simply watch. Best with sound.",
-    "de": "Ein Strand am späten Nachmittag. Jemand war schon da, ein Postbote in Rente trinkt seinen Tee, und im Sand steckt ein Stock. Schreib, was du magst. Die Rillen sind tief, und das Wasser findet jede einzelne.\n\nDann kommt jemand, der ganz andere Pläne mit deinen Worten hat.\n\nEin kurzer Film für eine Hand. Wer nichts tut, schaut einfach zu. Am schönsten mit Ton."
+    "en": "Services close, companies change their minds, and what you wrote there is gone with them. This film shows on a beach why that happens and what helps against it: a relay of your own, which is a small computer at home that keeps a copy of whatever you post.\n\nYou see in three steps how it works: where it stands, how it gets its copy, and how your words get out again if they disappear out there. You need to know nothing beforehand. Every word that sounds technical is explained when it comes.\n\nYou may write a word of your own in the sand with a finger. Whoever would rather watch simply watches. Best with sound.",
+    "de": "Dienste machen zu, Firmen überlegen es sich anders, und was du dort geschrieben hast, ist mit weg. Dieser Film zeigt an einem Strand, warum das so ist und was dagegen hilft: ein eigenes Relay, also ein kleiner Rechner zu Hause, der von allem, was du postest, eine Kopie behält.\n\nIn drei Schritten siehst du, wie das geht: wo er steht, wie er an seine Kopie kommt und wie deine Worte wieder hinausgehen, wenn sie draußen verschwinden. Vorher wissen musst du nichts. Jedes Wort, das nach Technik klingt, wird erklärt, wenn es kommt.\n\nWenn du magst, schreibst du mit dem Finger ein eigenes Wort in den Sand. Wer lieber zuschaut, schaut einfach zu. Am schönsten mit Ton."
   },
   "kind": "story",
   "place": ["Technology", "Nostr"],
-  "tags": ["beacon", "beach", "tide", "lighthouse", "sea", "cat"],
+  "tags": ["beacon", "relay", "backup", "beach", "tide", "lighthouse"],
   "languages": ["en", "de"],
   "preview": "preview.webp",
   "minutes": 3,

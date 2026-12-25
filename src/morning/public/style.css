@@ -1,57 +1,111 @@
-#valley { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
-#valley.held { cursor: grabbing; }
-/* The day has come: at the end of this one film it stays bright. */
+#valley { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 /* The star has waited while the valley was made, and does not go out before it flies. */
 body.lit #together-star { opacity: 1 !important; visibility: visible !important; }
+/* The day has come: at the end of this one film it stays bright. */
 body.day #together-night { display: none; }
 body.day #together-end button { opacity: 1; text-shadow: 0 0 22px rgb(20 16 22 / .95), 0 1px 6px rgb(20 16 22 / .85); }
 :root { --line-glow: 0 0 36px rgb(14 12 24 / .9), 0 1px 12px rgb(14 12 24 / .8), 0 0 3px rgb(14 12 24 / .5); }
 
-#caption {
+/* The three steps can be read before white mountains, too. */
+#together-steps::before { content: ""; position: absolute; z-index: -1; inset: -30px -100vw auto; height: 130px; background: linear-gradient(rgb(16 14 34 / .62), transparent); pointer-events: none; }
+
+/* What a thing is called, right beside it: the question, and then the tool. */
+.label {
   position: fixed;
-  z-index: 19;
+  z-index: 10;
   left: 0;
   top: 0;
-  margin: 0;
+  box-sizing: border-box;
   width: max-content;
-  max-width: min(78vw, 460px);
+  max-width: min(86vw, 460px);
+  margin: 0;
+  padding: 6px 15px 8px;
+  border-radius: 13px;
+  background: rgb(17 18 32 / .76);
+  color: #f4ecdc;
+  font-size: clamp(18px, 1.65vw, 25px);
+  line-height: 1.22;
   text-align: center;
-  text-wrap: balance;
   pointer-events: none;
   opacity: 0;
-  transition: opacity .5s;
-  text-shadow: var(--line-glow);
+  transition: opacity .4s;
 }
-#caption.shown { opacity: 1; }
-#caption span { display: block; font-size: clamp(23px, 2.35vw, 34px); font-weight: 420; line-height: 1.16; font-variation-settings: "opsz" 60; letter-spacing: -.01em; }
-#caption small { display: block; margin-top: 7px; font-size: clamp(16px, 1.35vw, 19px); color: #ffdf9c; font-weight: 440; }
-#caption small:empty { display: none; }
+.label.shown { opacity: 1; }
+.label b { font-weight: 500; }
+.label small { display: block; font-size: .8em; color: #d9d2c8; }
+.label.gold b, .label.pair b { color: #ffd68e; }
+/* The answer opens beside the question. */
+.label.pair b { display: inline-block; max-width: 0; overflow: hidden; vertical-align: bottom; white-space: nowrap; font-weight: 560; opacity: 0; transition: max-width .6s cubic-bezier(.3, .7, .3, 1), opacity .5s; }
+.label.pair i { font-style: normal; font-weight: 400; margin: 0 .08em 0 .3em; }
+.label.answered b { max-width: 9em; opacity: 1; }
+.label.pair small { display: none; }
+.label.answered small { display: block; }
+.label.small { padding: 3px 11px 5px; font-size: clamp(17px, 1.4vw, 21px); }
 
-#spots button, #sun, #here { position: fixed; left: 0; top: 0; z-index: 12; border-radius: 50%; pointer-events: none; }
-#sun { width: 96px; height: 96px; }
-#here { width: 64px; height: 64px; }
-
-#mend {
+#contract {
   position: fixed;
-  z-index: 25;
-  inset: auto 0 max(11vh, 78px);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: 16px;
-  padding: 0 20px;
+  z-index: 11;
+  left: 73%;
+  top: 35%;
+  width: clamp(230px, 21vw, 310px);
+  box-sizing: border-box;
+  padding: 16px 20px 14px;
+  border-radius: 5px;
+  background: #f6efdf;
+  color: #262b3a;
+  box-shadow: 0 18px 50px rgb(8 8 18 / .5);
   opacity: 0;
-  transition: opacity .8s;
+  transform: translateY(24px) rotate(1.6deg);
+  transition: opacity .35s, transform .6s cubic-bezier(.2, .8, .2, 1);
+  pointer-events: none;
 }
-#mend[hidden] { display: none; }
-#mend.shown { opacity: 1; }
-#chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; max-width: 900px; }
-#chips button { min-height: 46px; padding: 6px 4px; font-size: 20px; text-shadow: var(--line-glow); border-bottom: 1px solid rgb(255 226 170 / .55); transition: color .25s, border-color .25s; }
-#chips button:hover, #chips button:focus-visible, #chips button.chosen { color: #ffd98e; border-color: #ffd98e; }
-#own { display: flex; align-items: center; gap: 8px; width: min(620px, 100%); background: rgb(22 18 30 / .58); border-radius: 30px; padding: 5px 6px 5px 24px; box-sizing: border-box; }
-#sentence { flex: 1; min-width: 0; height: 48px; border: 0; outline: 0; background: none; color: var(--light); font: 400 20px/1.2 Fraunces, Georgia, serif; user-select: text; -webkit-user-select: text; }
-#sentence::placeholder { color: rgb(244 236 220 / .62); }
-#own:focus-within { box-shadow: 0 0 0 2px var(--gold); }
-#put { min-height: 48px; padding: 6px 20px; border-radius: 26px; background: #ffd98e; color: #2a1b10; font-size: 18px; font-weight: 480; white-space: nowrap; }
-@media (max-width: 520px) { #chips button { font-size: 18px; } #put { padding: 6px 13px; font-size: 16px; } #sentence { font-size: 18px; } #own { padding-left: 18px; } }
-@media (max-height: 500px) { #mend { bottom: 58px; gap: 8px; } }
+#contract.shown { opacity: 1; transform: rotate(1.6deg); }
+#contract small { display: block; font-size: 15px; color: #6b6a68; }
+#contract b { display: block; margin: 3px 0 4px; font-size: clamp(18px, 1.5vw, 21px); font-weight: 540; line-height: 1.2; }
+#contract p { margin: 0; border-top: 1px solid rgb(38 43 58 / .22); }
+#contract p + p { margin-top: 6px; }
+#contract span { display: block; font-size: 15px; color: #4c5160; }
+#contract svg { display: block; width: 62%; height: 38px; fill: none; stroke: #1d4488; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#contract path { stroke-dasharray: 1 2; stroke-dashoffset: 1.02; transition: stroke-dashoffset .7s .45s cubic-bezier(.4, 0, .4, 1); }
+#contract p + p path { transition-delay: 1.1s; }
+#contract.shown path { stroke-dashoffset: 0; }
+
+#sum {
+  position: fixed;
+  z-index: 11;
+  inset: 13% 4vw auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px 16px;
+  text-align: center;
+  color: #fff8ea;
+  text-shadow: 0 0 3px rgb(20 20 40 / .7), 0 0 14px rgb(20 20 40 / .85), 0 0 34px rgb(20 20 40 / .8);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .7s;
+}
+#sum.shown { opacity: 1; }
+#sum h1 { grid-column: 1 / -1; margin: 0; font-size: clamp(50px, 7vw, 104px); font-weight: 460; letter-spacing: -.028em; line-height: 1; font-variation-settings: "opsz" 144; }
+#sum p { justify-self: center; box-sizing: border-box; margin: 0; padding: 8px 20px 11px; border-radius: 13px; background: rgb(17 18 32 / .74); text-shadow: none; opacity: 0; translate: 0 10px; transition: opacity .6s, translate .8s; }
+#sum p.shown { opacity: 1; translate: 0 0; }
+#sum span { display: block; font-size: clamp(19px, 1.7vw, 25px); }
+#sum b { display: block; margin-top: 2px; font-size: clamp(20px, 1.9vw, 28px); font-weight: 540; color: #ffe0a0; }
+
+@media (max-aspect-ratio: 95/100) {
+  #contract { left: 50%; top: 25%; width: 216px; margin-left: -108px; padding: 10px 16px 9px; }
+  #contract svg { height: 28px; }
+  #contract b { font-size: 17px; }
+  #sum { grid-template-columns: 1fr; gap: 14px; inset: 17% 20px auto; }
+}
+@media (max-height: 500px) and (min-aspect-ratio: 95/100) {
+  .label { font-size: 17px; padding: 3px 12px 5px; }
+  .label.small { font-size: 16px; padding: 2px 10px 3px; }
+  #contract { top: 17%; left: 71%; padding: 9px 16px; width: 220px; }
+  #contract svg { height: 25px; }
+  #contract b { font-size: 17px; }
+  #sum { inset: 9% 3vw auto; gap: 15px 8px; }
+  #sum p { padding: 5px 12px 8px; }
+  #sum b { font-size: 17px; white-space: nowrap; }
+  #sum h1 { font-size: 46px; }
+}
+@media (prefers-reduced-motion: reduce) { #contract, #sum p { transition-duration: .3s; translate: none; } #contract { transform: rotate(1.6deg); } }

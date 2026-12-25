@@ -1,4 +1,4 @@
-// The sky: clouds with a moon behind them, painted once per picture for eye and lake, and stars that turn when somebody pulls.
+// The sky: clouds with a moon behind them, painted once per picture for eye and lake, and stars that turn when time runs.
 import * as THREE from "three";
 import { AIR, before, isSmall, pass, scene, size, VERTEX, world } from "./stage.js";
 
@@ -93,8 +93,8 @@ dome.renderOrder = -10;
 scene.add(dome);
 
 // Stars, brighter ones much rarer, and more of them along the Milky Way.
-const COUNT = isSmall ? 6000 : 11000;
-const TRAILS = isSmall ? 14 : 22;
+const COUNT = isSmall ? 4500 : 7000;
+const TRAILS = isSmall ? 10 : 14;
 const [still, starry] = [new THREE.BufferGeometry(), new THREE.InstancedBufferGeometry()];
 let trails;
 {
@@ -138,7 +138,7 @@ void main(){
   c = look.rgb * bright * (late > 0. ? .5 : 1.25); if (bright < .004 || (late > 0. && trail < .002)) gl_Position = vec4(2., 2., 2., 1.); }`,
     fragmentShader: "varying vec3 c; void main(){ float r = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(c * exp(-r * r * 3.2) * 1.5, 1.); }",
   });
-  // Drawn out only while somebody pulls.
+  // Drawn out only while time runs.
   still.setAttribute("position", new THREE.BufferAttribute(places, 3));
   still.setAttribute("look", new THREE.BufferAttribute(looks, 4));
   still.setAttribute("late", new THREE.BufferAttribute(new Float32Array(COUNT), 1));

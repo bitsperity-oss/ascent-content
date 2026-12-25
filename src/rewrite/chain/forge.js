@@ -29,7 +29,7 @@ function work() {
       }
     }
   }
-  postMessage({ tries, last: search.hash, best, found, speed: ((tries - before) / (performance.now() - from)) * 1000 });
+  postMessage({ tries, nonce, last: search.hash, best, found, speed: ((tries - before) / (performance.now() - from)) * 1000 });
   if (found) isOn = false;
   // A pause lets the message to stop come in, and the machine breathe.
   setTimeout(work, 12);

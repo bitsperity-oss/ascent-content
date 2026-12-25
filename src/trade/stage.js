@@ -33,8 +33,8 @@ const noise = (() => {
   return texture;
 })();
 
-export const PEOPLE = 10;
-const SHADOW = isSmall ? 1536 : 2560;
+export const PEOPLE = 10, HEAVY = 14;
+const SHADOW = isSmall ? 1536 : 2048;
 const sunMap = new THREE.WebGLRenderTarget(SHADOW, SHADOW, { depthTexture: new THREE.DepthTexture(SHADOW, SHADOW, THREE.FloatType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
 sunMap.depthTexture.minFilter = sunMap.depthTexture.magFilter = THREE.NearestFilter;
 
@@ -50,7 +50,7 @@ export const world = {
   /** Where everybody of the square stands, and how glad each one is: every light belongs to one person. */
   folk: { value: Array.from({ length: PEOPLE }, () => new THREE.Vector4(0, -50, 0, 0)) },
   /** Things that stand on the ground and darken it: x, z, how wide, how much. */
-  heavy: { value: Array.from({ length: 24 }, () => new THREE.Vector4(0, 0, 0.01, 0)) },
+  heavy: { value: Array.from({ length: HEAVY }, () => new THREE.Vector4(0, 0, 0.01, 0)) },
   sunMap: { value: sunMap.depthTexture },
   sunFrom: { value: new THREE.Matrix4() },
   sunSize: { value: 1 },
@@ -61,7 +61,7 @@ export const LIGHT = `
 uniform float time, evening, sunSize, cloud;
 uniform sampler2D noise, sunMap;
 uniform vec3 eye, sunTo, sunIs, skyIs;
-uniform vec4 folk[${PEOPLE}], heavy[24];
+uniform vec4 folk[${PEOPLE}], heavy[${HEAVY}];
 uniform mat4 sunFrom;
 const vec3 GLOW = vec3(1., .56, .16);
 float n2(vec2 p){ return texture2D(noise, p).r; }
@@ -85,7 +85,7 @@ float sunOn(vec3 p, vec3 n){
   float spin = hash(gl_FragCoord.xy) * 6.283;
   float near = 0., many = 0.;
   for (int i = 0; i < 6; i++) {
-    float r = sqrt((float(i) + .5) / 6.), a = float(i) * 2.4 + spin;
+    float r = sqrt(float(i) / 6.), a = float(i) * 2.4 + spin; // the first one looks straight ahead, or thin shadows get bright speckles
     float z = texture2D(sunMap, s.xy + vec2(cos(a), sin(a)) * r * .55 / sunSize).r;
     if (z < s.z - .0004) { near += z; many++; }
   }
@@ -97,7 +97,7 @@ float sunOn(vec3 p, vec3 n){
     open += step(s.z - .0005, texture2D(sunMap, s.xy + vec2(cos(a), sin(a)) * r * wide).r);
   }
   return open / float(TAPS);
-}`.replace("SUNDEEP", "120.").replaceAll("TAPS", isSmall ? "9" : "15");
+}`.replace("SUNDEEP", "120.").replaceAll("TAPS", isSmall ? "9" : "12");
 
 const VERTEX = `
 attribute vec4 paint; attribute vec4 more;
@@ -198,7 +198,7 @@ void main(){
   // Where nobody is glad the colours lie under dust. They come back around each person who is.
 #ifndef CROWD
   float near = life, warm = 0.;
-  for (int i = 0; i < ${PEOPLE}; i++) {
+  if (dot(at.xz, at.xz) < 900.) for (int i = 0; i < ${PEOPLE}; i++) {
     vec3 d = folk[i].xyz - at; float far = dot(d, d);
     near = max(near, folk[i].w * smoothstep(7.5, .6, far));
     warm += folk[i].w * folk[i].w * (.35 + .65 * max(dot(n, d) / sqrt(far + .01), 0.)) / (1. + far * 2.6);
@@ -213,8 +213,9 @@ void main(){
   c = max(mix(mix(vec3(grey), c, .46) * vec3(.97,.95,.93) * .84, mix(vec3(grey), c, 1.16) * 1.06, smoothstep(0., .8, life)), 0.);
 
   float dark = 1.;
-  if (n.y > .5 && at.y < .3 && at.y > -.2) {
-    for (int i = 0; i < 24; i++) { vec4 h = heavy[i]; vec2 d = at.xz - h.xy; dark *= 1. - h.w * exp(-dot(d, d) / (h.z * h.z)); }
+  float middle = dot(at.xz, at.xz);
+  if (n.y > .5 && at.y < .3 && at.y > -.2 && middle < 80.) {
+    for (int i = 0; i < ${HEAVY}; i++) { vec4 h = heavy[i]; vec2 d = at.xz - h.xy; dark *= 1. - h.w * exp(-dot(d, d) / (h.z * h.z)); }
   }
   shade *= dark;
   float ndl = dot(n, sunTo), soft = .10 + thin * .3;
@@ -281,14 +282,24 @@ export function paint(own = {}, { defines = {}, ground, crowd, side = THREE.Fron
     for (const [name, uniform] of Object.entries(crowd.uniforms)) uniforms[name] = uniform;
   }
   const material = new THREE.ShaderMaterial({ defines, uniforms, side, vertexShader, fragmentShader: FRAGMENT.replace("GROUND_HEAD", ground?.head ?? "").replace("GROUND_BODY", ground?.body ?? "") });
-  material.userData.shadow = new THREE.ShaderMaterial({ defines, uniforms, side: THREE.DoubleSide, vertexShader, fragmentShader: SHADOW_FRAGMENT, colorWrite: false });
+  material.userData.shadow = new THREE.ShaderMaterial({ defines, uniforms, side: THREE.DoubleSide, vertexShader: `#define SHADOW\n${vertexShader}`, fragmentShader: SHADOW_FRAGMENT, colorWrite: false });
   return material;
 }
-/** Puts a mesh on the stage and lets it throw a shadow. */
+/** Lets a mesh throw a shadow, and gives it fewer corners while it is small in the picture. */
 export function cast(mesh) {
   casters.push(mesh);
+  mesh.userData.near = mesh.geometry;
+  mesh.userData.far = mesh.geometry.userData.far ?? mesh.geometry;
   return mesh;
 }
+const here = new THREE.Vector3();
+/** How many pixels one step of the world has where a thing stands decides how many corners it gets. */
+function setCorners() {
+  const high = raw.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  for (const { userData, matrixWorld } of casters) userData.isFar = (high / here.setFromMatrixPosition(matrixWorld).distanceTo(camera.position)) * matrixWorld.getMaxScaleOnAxis() < FINE;
+}
+// Fewer pixels than this for one step of the world, and nobody sees the difference.
+const FINE = 120;
 
 const sunEye = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 121);
 /** Told before every picture what the camera and the sun can see: (frustums, where the camera is). */
@@ -316,11 +327,18 @@ function drawShadows(isWarming) {
   const hidden = [];
   scene.traverseVisible((one) => one.isMesh && !casters.includes(one) && hidden.push(one));
   for (const one of hidden) one.visible = false;
-  for (const one of casters) one.material = (one.userData.skin ??= one.material).userData.shadow;
+  for (const one of casters) {
+    one.material = (one.userData.skin ??= one.material).userData.shadow;
+    one.geometry = one.userData.far;
+  }
   renderer.setRenderTarget(sunMap);
   renderer.clear();
   renderer.render(scene, sunEye);
-  for (const one of casters) one.material = one.userData.skin;
+  if (!isWarming) setCorners();
+  for (const one of casters) {
+    one.material = one.userData.skin;
+    one.geometry = one.userData.isFar ? one.userData.far : one.userData.near;
+  }
   for (const one of hidden) one.visible = true;
 }
 
@@ -383,7 +401,7 @@ void main(){
     sum += mix(sum / all, s.rgb, m); all += 1.; edge += abs(s.a) * m;
   }
   gl_FragColor = vec4(sum / all, edge / all);
-}`.replaceAll("MOST", isSmall ? "9." : "11."), { picture: { value: half.texture }, dot_: { value: new THREE.Vector2() } });
+}`.replaceAll("MOST", isSmall ? "8." : "9.4"), { picture: { value: half.texture }, dot_: { value: new THREE.Vector2() } });
 const joinPass = pass(`uniform sampler2D picture, softer;\n${COC}
 uniform vec2 dot_;
 void main(){ vec4 s = texture2D(softer, uv_) * .28; for (int i = 0; i < 8; i++) { float a = float(i) * .7854, r = i % 2 == 0 ? 1.15 : 1.5; s += texture2D(softer, uv_ + vec2(cos(a), sin(a)) * r * dot_) * .09; } float c = max(abs(cocAt(uv_)), s.a * .9); gl_FragColor = vec4(mix(texture2D(picture, uv_).rgb, s.rgb, smoothstep(.045, .20, c)), 1.); }`, { ...lens, near, far, high, depth: { value: raw.depthTexture }, picture: { value: sky.texture }, softer: { value: soft.texture }, dot_: softPass.uniforms.dot_ });
@@ -408,12 +426,12 @@ export function fit({ W, H, ratio }) {
   const w = Math.round(W * ratio), h = Math.round(H * ratio);
   for (const one of [raw, sky, sharp]) one.setSize(w, h);
   // The soft picture has always about the same height, so the softness does not depend on the pixels.
-  const k = Math.min(0.5, 460 / h);
+  const k = Math.min(0.5, 390 / h);
   const [a, b] = [Math.round(w * k), Math.round(h * k)];
   half.setSize(a, b);
   soft.setSize(a, b);
   softPass.uniforms.dot_.value.set(1 / a, 1 / b);
-  bloom.setSize(w, h);
+  bloom.setSize(w >> 1, h >> 1);
   high.value = h;
   shape.value = W / H;
   camera.aspect = W / H;
@@ -424,8 +442,7 @@ const run = (material, to) => {
   renderer.render(quad, flat);
 };
 /**
- * Gets everything ready for the card before it is seen, in small bites: first every kind of paint, one after the other and without waiting
- * for it in one go, then every thing is drawn once, a few in each picture. In one go this holds the page up for seconds.
+ * Gets everything ready for the card before it is seen, in small bites: first every kind of paint, then every thing is drawn once, a few in each picture. In one go this holds the page up for seconds.
  */
 export async function warm(rest) {
   const things = [], all = [], known = new Set();
@@ -439,27 +456,30 @@ export async function warm(rest) {
     do await rest(true); while (fence && !gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED);
     gl.deleteSync(fence);
   };
-  const mix = async (one, material, eye) => {
+  // The card mixes all paints side by side.
+  const mixing = [];
+  const mix = (one, material, eye) => {
     const paint = one.material;
     one.material = material;
-    const ready = renderer.compileAsync(one, eye, scene);
+    mixing.push(renderer.compileAsync(one, eye, scene));
     one.material = paint;
-    await ready;
-    await settled();
   };
   const fresh = things.map((one) => [one.material, casters.includes(one) && one.material.userData.shadow].map((material) => {
     const name = material && kind(material) + Boolean(one.isInstancedMesh);
     return material && !known.has(name) && known.add(name) ? material : undefined;
   }));
-  for (const [i, one] of things.entries()) for (const material of fresh[i]) if (material) await mix(one, material, camera);
-  for (const material of [skyPass, cocPass, softPass, joinPass, printPass, bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]) await mix(quad, material, flat);
-  // The first ones of every kind go alone, the others follow in handfuls.
+  for (const [i, one] of things.entries()) for (const material of fresh[i]) if (material) mix(one, material, camera);
+  for (const material of [skyPass, cocPass, softPass, joinPass, printPass, bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]) mix(quad, material, flat);
+  await Promise.all(mixing);
+  // The first ones of every kind go in small handfuls, the others in big ones.
   const firsts = things.filter((_, i) => fresh[i].some(Boolean)), others = things.filter((one) => !firsts.includes(one));
-  const bites = firsts.map((one) => [one]);
-  for (let i = 0; i < others.length; i += 12) bites.push(others.slice(i, i + 12));
+  const bites = [];
+  for (let i = 0; i < firsts.length; i += 5) bites.push(firsts.slice(i, i + 5));
+  for (let i = 0; i < others.length; i += 30) bites.push(others.slice(i, i + 30));
   for (const [one] of all) (one.visible = !things.includes(one)), (one.frustumCulled = false);
   // It is about having been drawn, so a few pixels will do.
   for (const one of [sunMap, raw]) one.viewport.set(0, 0, 16, 16);
+  
   for (const bite of bites) {
     for (const one of bite) one.visible = true;
     drawShadows(true);

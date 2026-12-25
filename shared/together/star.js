@@ -39,6 +39,8 @@ const between = (from, to, k, bend) => {
  * `to` is a point { x, y, size } or a function that gives one, asked in every step, so it can follow something that moves.
  */
 export async function opening(film, { to = home, hold = 1.0, seconds = 1.7, bend = 0.6, stays = false } = {}) {
+  // Whoever had to wait for the film has seen the star long enough.
+  if (performance.now() > 3500) hold *= 0.3;
   const target = () => (typeof to === "function" ? to() : to);
   await film.during(0.5, (k) => place({ ...home(), light: k, turn: 0, size: home().size * mix(0.86, 1, smoother(k)) }));
   await film.during(hold, (k) => place({ ...home(), light: 1, size: home().size * (1 + Math.sin(k * Math.PI) * (isCalm ? 0 : 0.05)) }));

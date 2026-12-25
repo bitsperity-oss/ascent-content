@@ -1,10 +1,17 @@
-// The office: a counter under a warm lamp, envelopes, wax, the seal, the book, and later the slips.
-import { guest, lampsFor, live } from "./folk.js";
-import { isPhone, newSet, renderer, THREE, time } from "./lens.js";
+// The table under a warm lamp: the bank statement, the envelope and its layers, wax, the seal, the slips, the phone. And the mint behind its hatch.
+import { guest, lampsFor, live, mitten, wool } from "./folk.js";
+import { isPhone, isPlain, newSet, renderer, THREE, time } from "./lens.js";
 
 export const SEAL = 0.47;
 export const WAX = { x: 0, z: 0.1 };
 const WALL = -4.3;
+/** The lines of the bank statement, from above, as parts of its height. */
+export const STATEMENT = [0.36, 0.51, 0.66, 0.81];
+/** Slip and carbon paper lie so that the seal comes down exactly over the place for the mark. */
+export const SLIP_SIZE = SEAL / 0.255;
+export const SLIP_X = -0.205 * SLIP_SIZE;
+export const CARBON_X = -0.35;
+const CARBON_AT = (-CARBON_X).toFixed(3);
 const LAMP = new THREE.Vector4(-1.75, 3.7, -1.5, 1);
 const lathe = (points, round = 64, steps = 0) => {
   const list = points.map(([x, y]) => new THREE.Vector2(x, y));
@@ -87,17 +94,17 @@ vec3 paper(vec2 q, vec3 tone, inout vec3 n){
   return tone * (.80 + .26 * cloud + .10 * tooth + fine * .035 - hair * .17);
 }`;
 /** A slip: its number in ink, and the seal, pressed through carbon paper: blue, and a little raised. */
-export const SLIP = [PAPER, "uniform sampler2D ink, relief; uniform vec2 cell; uniform float own, bend, lit, back;"];
+export const SLIP = [PAPER, "uniform sampler2D ink, relief; uniform vec2 cell, cells; uniform float own, bend, lit, back, printed;"];
 export const SLIP_SHAPE = "p.y += bend * (sin(position.x * 3.1 + own) * .6 + cos(position.z * 4. + own * 2.) * .5) + .10 * bend * position.x * position.x;";
 export const SLIP_SURFACE = `
 vec2 u = vec2(L.x / 1.0 + .5, .5 - L.z / .75); vec2 q = (vec2(L.x, L.z) - vec2(.205, 0.)) / .255;
 s.color = paper(L.xz * 2.2 + own * 3.1, vec3(.79,.73,.62), s.n);
 vec2 e = abs(L.xz) / vec2(.5, .375); s.color *= 1. - .12 * smoothstep(.93, 1., max(e.x, e.y));
-vec4 t = texture(ink, (cell + u) / vec2(4., 3.)); t.a = smoothstep(.05, .75, t.a); s.color = mix(s.color, t.rgb * t.rgb * .6, t.a * .9);
+vec4 t = texture(ink, (cell + u) / cells); t.a = smoothstep(.05, .75, t.a); s.color = mix(s.color, t.rgb * t.rgb * .6, t.a * .9);
 vec2 r_ = q * .5 + .5; float in_ = smoothstep(1.02, .98, length(q)); float k = .012;
 vec3 f = texture(relief, r_).rgb; vec2 g = vec2(texture(relief, r_ + vec2(k, 0.)).r - texture(relief, r_ - vec2(k, 0.)).r, texture(relief, r_ + vec2(0., k)).r - texture(relief, r_ - vec2(0., k)).r) / (4. * k * .255) * .010;
-s.n = normalize(s.n + vec3(-g.x, 0., -g.y) * in_);
-float carbon = in_ * smoothstep(.02, .5, f.r + f.g * .35) * (.62 + .5 * n1(L.xz * 5.2 + own)) * (.62 + .7 * n1(L.xz * 13. + own));
+s.n = normalize(s.n + vec3(-g.x, 0., -g.y) * in_ * printed);
+float carbon = in_ * smoothstep(.02, .5, f.r + f.g * .35) * (.62 + .5 * n1(L.xz * 5.2 + own)) * (.62 + .7 * n1(L.xz * 13. + own)) * printed;
 s.color = mix(s.color, vec3(.018,.050,.27), clamp(carbon, 0., .93));
 s.rough = .85; s.soft = vec3(.38,.27,.16) * .5;
 s.glow = vec3(.10,.30,1.) * in_ * f.g * lit * 1.5 + vec3(.05,.12,.35) * exp(-length(q) * 1.4) * lit * .5;
@@ -120,7 +127,7 @@ float waxHigh(vec2 q, float fine){
 }`;
 
 export function makeDesk({ backdrop }) {
-  const lamp = new THREE.PerspectiveCamera(84, 1, 0.7, 11);
+  const lamp = new THREE.PerspectiveCamera(84, 1, 0.7, 14);
   const aim = new THREE.Vector3(0.35, 0, 0.35);
   const desk = newSet({
     key: {
@@ -204,18 +211,20 @@ s.color += vec3(.35,.22,.08) * smoothstep(.006, .003, abs(d - .16)) * .5;`,
 
   // An envelope: four flaps, a dent where it was pressed, its own number at the lower right.
   const SIZE = [2.75, 1.8];
-  const envelopeShape = new THREE.PlaneGeometry(SIZE[0], SIZE[1], 72, 48).rotateX(-Math.PI / 2);
+  const envelopeShape = (isFine) => new THREE.PlaneGeometry(SIZE[0], SIZE[1], ...(isFine ? [72, 48] : [24, 16])).rotateX(-Math.PI / 2);
+  const envelopeShapes = [envelopeShape(false), envelopeShape(true)];
   const flaps = `
 float flapTop(vec2 q){ return q.y + ${SIZE[1] / 2} - (1. - sqrt(q.x * q.x + .012) / ${SIZE[0] / 2}) * 1.18 ; }
 float flapLow(vec2 q){ return ${SIZE[1] / 2} - q.y - (1. - sqrt(q.x * q.x + .02) / ${SIZE[0] / 2}) * .93; }
 float foldHigh(vec2 q){ return smoothstep(.012, -.012, flapTop(q)) * .030 + smoothstep(.012, -.012, flapLow(q)) * .014; }`;
-  function newEnvelope() {
+  /** `isFine`: the one that is seen from near. */
+  function newEnvelope(isFine) {
     const ink = sheet(880, 576);
-    const own = { ink: { value: ink.texture }, tone: { value: new THREE.Vector3(0.74, 0.65, 0.51) }, dent: { value: 0 }, waxed: { value: 0 }, relief: { value: relief }, glowing: { value: 0 } };
+    const own = { ink: { value: ink.texture }, tone: { value: new THREE.Vector3(0.74, 0.65, 0.51) }, dent: { value: 0 }, waxed: { value: 0 }, relief: { value: relief } };
     const material = stuff({
       uniforms: own,
       side: THREE.DoubleSide,
-      more: [PAPER, flaps, "uniform sampler2D ink; uniform vec3 tone; uniform float dent, waxed, glowing;"],
+      more: [PAPER, flaps, "uniform sampler2D ink; uniform vec3 tone; uniform float dent, waxed;"],
       shape: `vec2 e = abs(position.xz) / vec2(${SIZE[0] / 2}, ${SIZE[1] / 2}); float d = max(e.x, e.y);
 p.y = .012 + .075 * (1. - pow(d, 7.)) * (.75 + .25 * cos(position.x * 1.1) * cos(position.z * 1.4)) + foldHigh(position.xz) * .5;
 float w = length(position.xz - vec2(${WAX.x}, ${WAX.z})); p.y -= dent * .045 * smoothstep(.95, .3, w); p.y += dent * .02 * smoothstep(.3, .0, abs(w - 1.05));`,
@@ -233,22 +242,17 @@ s.color *= mix(vec3(1.), vec3(.72,.42,.33), waxed * smoothstep(.80, .60, w) * .5
 s.ao *= 1. - waxed * .55 * smoothstep(.76, .62, w);
 vec4 t = texture(ink, vec2(q.x / ${SIZE[0]} + .5, .5 - q.y / ${SIZE[1]}));
 s.color = mix(s.color, t.rgb * t.rgb, t.a * .88);
-s.rough = .82; s.soft = vec3(.40,.28,.16) * .6;
-vec2 i_ = q - vec2(.05, .06); float ca = cos(.05), sa = sin(.05); i_ = mat2(ca, -sa, sa, ca) * i_;
-float slip_ = smoothstep(.03, -.01, max(abs(i_.x) - .78, abs(i_.y) - .50)), blue_ = smoothstep(.03, -.01, max(abs(i_.x + .05) - .92, abs(i_.y + .02) - .60));
-vec3 thru = vec3(1.,.56,.22) * (.8 + .5 * n1(q * .8) - .35 * abs(n1(q * 3.) - .5)); thru = mix(thru, vec3(.10,.16,.50) * .55, blue_ * .80); thru = mix(thru, thru * .42, slip_);
-s.glow = thru * glowing * .75; s.color *= 1. - .55 * glowing;`,
+s.rough = .82; s.soft = vec3(.40,.28,.16) * .6;`,
     });
-    const mesh = thing(envelopeShape, material, { at: [0, 0.075, 0.14] });
-    const wax = newWax();
+    const mesh = thing(envelopeShapes[Number(isFine)], material, { at: [0, 0.075, 0.14] });
+    const wax = newWax(isFine);
     wax.position.set(WAX.x, 0.079, WAX.z);
     mesh.add(wax);
     return Object.assign(mesh, { own, wax, ink });
   }
 
   // Wax: a dome while it runs, then what the seal leaves of it.
-  const waxShape = (() => {
-    const [rings, round] = [64, 160];
+  const waxShapes = [[20, 64], [64, 160]].map(([rings, round]) => {
     const at = [];
     const faces = [];
     for (let i = 0; i <= rings; i++) for (let j = 0; j <= round; j++) at.push(Math.sin((j / round) * Math.PI * 2) * (i / rings), 0, Math.cos((j / round) * Math.PI * 2) * (i / rings));
@@ -259,8 +263,8 @@ s.glow = thru * glowing * .75; s.color *= 1. - .55 * glowing;`,
     shape.setAttribute("uv", new THREE.Float32BufferAttribute(new Array((at.length / 3) * 2).fill(0), 2));
     shape.setIndex(faces);
     return shape;
-  })();
-  function newWax() {
+  });
+  function newWax(isFine) {
     const own = { amount: { value: 0 }, press: { value: 0 }, seed: { value: 1 }, heat: { value: 1 }, relief: { value: relief } };
     const material = stuff({
       uniforms: own,
@@ -288,7 +292,7 @@ s.n = normalize(s.n + (hash3(floor(q * 150.)) - .5) * .02 * (1. - heat));
 s.glow = vec3(.9,.10,.02) * heat * .035;`,
     });
     material.userData.dark.uniforms = material.uniforms;
-    const mesh = new THREE.Mesh(waxShape, material);
+    const mesh = new THREE.Mesh(waxShapes[Number(isFine)], material);
     mesh.frustumCulled = false;
     desk.casts(mesh);
     mesh.visible = false;
@@ -339,6 +343,7 @@ s.n = normalize(vec3(g.x, -1., g.y)); s.color = vec3(.95,.62,.25) * (.45 + .55 *
   thing(new THREE.CylinderGeometry(0.035, 0.035, 4, 12), brass, { in: hood, at: [0, 2.6, 0], shadow: false });
   desk.scene.add(hood);
   // Its light in the air.
+  let isLampSeen = true;
   const beam = thing(new THREE.PlaneGeometry(1, 1), paint({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { on: desk.uniforms.warm }, more: "uniform float on;",
@@ -347,7 +352,15 @@ s.n = normalize(vec3(g.x, -1., g.y)); s.color = vec3(.95,.62,.25) * (.45 + .55 *
   }), { at: [LAMP.x, LAMP.y - 0.05, LAMP.z], shadow: false, order: 20 });
   beam.frustumCulled = false;
   /** On a standing screen the lamp would hang in the picture: there only its light is seen. */
-  desk.lampIsSeen = (isSeen) => (hood.visible = beam.visible = isSeen);
+  desk.lampIsSeen = (isSeen) => (hood.visible = beam.visible = isLampSeen = isSeen);
+  /** For things that hover high over the table the lamp goes up, k from 0 to 1, and burns stronger, so that the table stays as bright. */
+  desk.raiseLamp = (k) => {
+    LAMP.y = 3.7 + 5.8 * k;
+    LAMP.z = -1.5 + 2.6 * k;
+    desk.key.is.set(1.0, 0.63, 0.32).multiplyScalar(15.5 * (1 + 2.9 * k * (0.4 + 0.6 * k)));
+    hood.position.set(LAMP.x, LAMP.y - 0.1, LAMP.z);
+    beam.position.set(LAMP.x, LAMP.y - 0.05, LAMP.z);
+  };
 
   // The hatch: a thick frame, a sill with snow on it, and the night behind.
   const plank = stuff({ more: WOOD, surface: "float g; float n_ = floor((P.x + 20.) / .82); float e = abs(fract((P.x + 20.) / .82) - .5); s.color = wood(vec2(P.y + n_ * 2.3, P.x * .8), vec3(.040,.017,.009), vec3(.150,.070,.032), g) * (.75 + .5 * hash(vec2(n_, 5.))); s.color *= .2 + .8 * smoothstep(.5, .48, e); s.rough = .6; s.ao = .8;" });
@@ -374,11 +387,11 @@ s.n = normalize(vec3(g.x, -1., g.y)); s.color = vec3(.95,.62,.25) * (.45 + .55 *
   const bowl = stuff({ more: WOOD, side: THREE.DoubleSide, surface: "float g; s.color = wood(L.xz * vec2(1.4, 1.) + L.y, vec3(.10,.040,.016), vec3(.34,.165,.066), g); s.rough = .38; s.coat = .5; s.ao = .55 + .45 * smoothstep(.0, .3, length(L.xz) - .2 + L.y);" });
   desk.bowl = thing(lathe([[0.001, 0.02], [0.42, 0.02], [0.66, 0.1], [0.78, 0.28], [0.8, 0.33], [0.76, 0.34], [0.72, 0.29], [0.6, 0.14], [0.36, 0.08], [0.001, 0.075]], 72, 70), bowl, { at: TRAY.toArray() });
   const coinShape = lathe([[0.001, 0.026], [0.132, 0.026], [0.136, 0.034], [0.158, 0.034], [0.164, 0.026], [0.164, -0.026], [0.158, -0.034], [0.136, -0.034], [0.132, -0.026], [0.001, -0.026]], 48);
-  const gold = stuff({ surface: "s.color = vec3(1.,.66,.24) * (.7 + .4 * n1(L.xz * 3.)); s.metal = 1.; s.rough = .26; float a = atan(L.x, L.z); if (abs(N.y) < .3) s.n = normalize(s.n + vec3(cos(a), 0., -sin(a)) * sin(a * 90.) * .5); float h = length(L.xz); s.n = normalize(s.n + vec3(sin(L.x * 60. + sin(L.z * 38.) * 2.), 0., 0.) * .12 * smoothstep(.12, .1, h));" });
+  const gold = stuff({ surface: "s.color = vec3(1.,.66,.24) * (.7 + .4 * n1(L.xz * 3.)); s.metal = 1.; s.rough = .26; float a = atan(L.x, L.z); if (abs(N.y) < .3) s.n = normalize(s.n + vec3(cos(a), 0., -sin(a)) * sin(a * 90.) * .5); float h = length(L.xz); s.n = normalize(s.n + vec3(sin(L.x * 60. + sin(L.z * 38.) * 2.), 0., 0.) * .12 * smoothstep(.12, .1, h)); s.glow = vec3(.20,.105,.022) + vec3(.24,.13,.03) * max(N.y, 0.);" });
   const coins = [];
-  /** Away with the bowl while somebody reads. */
-  desk.clear = (isClear) => {
-    desk.uniforms.gleam.value = isClear ? 0.12 : 1;
+  /** With or without the bowl. While somebody reads, the wood does not shine. */
+  desk.clear = (isClear, isRead = false) => {
+    desk.uniforms.gleam.value = isRead ? 0.12 : 1;
     for (const one of [desk.bowl, ...coins]) one.visible = !isClear;
   };
   desk.newCoin = () => {
@@ -393,29 +406,80 @@ s.n = normalize(vec3(g.x, -1., g.y)); s.color = vec3(.95,.62,.25) * (.45 + .55 *
     return { x: TRAY.x + Math.cos(a) * r, y: 0.115 + Math.floor(i / 5) * 0.052 + (i % 3) * 0.012, z: TRAY.z + Math.sin(a) * r, tilt: 0.12 * Math.sin(i * 3.1), roll: 0.12 * Math.cos(i * 1.7) };
   };
 
-  // The book. Its page is written while the film runs.
-  const page = sheet(1024, 1024);
-  desk.page = page;
-  const BOOK = [2.5, 2.5];
-  const bookOwn = { ink: { value: page.texture } };
-  const leaf = new THREE.PlaneGeometry(BOOK[0], BOOK[1], 50, 30).rotateX(-Math.PI / 2);
-  const book = new THREE.Group();
-  book.position.set(-3.0, 0, 0.35);
-  book.rotation.y = 0.16;
-  desk.book = book;
-  desk.scene.add(book);
-  const curl = "float e = (position.x + 1.25) / 2.5; p.y = .16 + .10 * sin(min(e * 2.2, 1.) * 1.57) * (1. - e * .7) - .12 * exp(-e * 16.);";
-  thing(leaf, stuff({ uniforms: bookOwn, side: THREE.DoubleSide, more: [PAPER, "uniform sampler2D ink;"], shape: curl, surface: `
-vec2 q = L.xz; float k = .02; s.n = normalize(cross(dFdy(P), dFdx(P))); if (s.n.y < 0.) s.n = -s.n;
-s.color = paper(q * 1.2 + 5., vec3(.83,.73,.55), s.n);
-float e = (L.x + 1.25) / 2.5; s.ao = .45 + .55 * smoothstep(0., .14, e); s.color *= .7 + .3 * smoothstep(0., .10, e);
-vec4 t = texture(ink, vec2(e, .5 - q.y / 2.5)); s.color = mix(s.color, t.rgb * t.rgb * .6, smoothstep(.05, .75, t.a) * .92); s.rough = .85; s.soft = vec3(.3,.2,.1) * .5;` }), { in: book });
-  const edges = stuff({ surface: "s.color = vec3(.62,.52,.36) * (.6 + .4 * sin(P.y * 300.)); s.rough = .9;" });
-  thing(new THREE.BoxGeometry(2.47, 0.13, 2.47), edges, { at: [0, 0.085, 0], in: book });
-  thing(new THREE.BoxGeometry(0.62, 0.17, 2.47), edges, { at: [-1.62, 0.1, 0], in: book });
-  thing(new THREE.BoxGeometry(3.35, 0.05, 2.66), stuff({ surface: "s.color = vec3(.09,.012,.010); s.rough = .45; s.coat = .3;" }), { at: [-0.34, 0.025, 0], in: book });
-  // A ribbon in it.
-  thing(new THREE.PlaneGeometry(0.11, 1.0, 2, 24).rotateX(-Math.PI / 2), stuff({ side: THREE.DoubleSide, shape: "p.y = .02 + .13 * smoothstep(.0, -.35, position.z) + .02 * sin(position.z * 9.); p.x += .05 * sin(position.z * 5.);", surface: "s.color = vec3(.30,.02,.025); s.rough = .4; s.soft = vec3(.2,.01,.01); s.n = normalize(s.n + vec3(sin(L.x * 400.) * .1, 0., 0.));" }), { at: [-1.05, 0, 1.6], in: book });
+  // The bank statement: smoother and whiter paper than all the other. A marker runs over the lines that say too much.
+  const statementInk = sheet(1024, 1024);
+  desk.statementInk = statementInk;
+  const seen = { value: new THREE.Vector3() };
+  desk.statement = thing(new THREE.PlaneGeometry(2.9, 2.9, 40, 40).rotateX(-Math.PI / 2), stuff({
+    uniforms: { ink: { value: statementInk.texture }, seen, rows: { value: new THREE.Vector3(STATEMENT[1], STATEMENT[2], STATEMENT[3]) } }, side: THREE.DoubleSide,
+    more: [PAPER, "uniform sampler2D ink; uniform vec3 seen, rows;"],
+    shape: "p.y += .012 + .035 * pow(abs(position.x) / 1.45, 4.) + .02 * sin(position.z * 1.6 + 1.) + .02;",
+    surface: `
+vec2 u = vec2(L.x / 2.9 + .5, .5 - L.z / 2.9);
+s.color = mix(paper(L.xz * 1.3 + 2., vec3(.80,.80,.77), s.n), vec3(.70,.70,.67), .4);
+for (int i = 0; i < 3; i++) { float x = (u.x - .035) / .93, w = smoothstep(.047, .042, abs(1. - u.y - rows[i] + .012 + .004 * sin(u.x * 21.))) * step(0., x) * smoothstep(seen[i] + .004, seen[i] - .004, x); s.color *= mix(vec3(1.), vec3(1.10,.74,.16), w * .85); }
+vec4 t = texture(ink, u); s.color = mix(s.color, t.rgb * t.rgb * .6, smoothstep(.05, .75, t.a) * .94); s.rough = .7; s.soft = vec3(.2,.2,.2);` }));
+  desk.seen = seen;
+
+  // What lies in an envelope: the slip, over it the carbon paper. And the back of the envelope under both.
+  desk.inside = thing(new THREE.PlaneGeometry(SIZE[0], SIZE[1], 20, 14).rotateX(-Math.PI / 2), stuff({
+    side: THREE.DoubleSide, more: PAPER, shape: `vec2 e = abs(position.xz) / vec2(${SIZE[0] / 2}, ${SIZE[1] / 2}); p.y += .03 * pow(max(e.x, e.y), 10.);`,
+    surface: `s.color = paper(L.xz * 1.4 + 9., vec3(.70,.60,.46), s.n); vec2 h = vec2(${SIZE[0] / 2}, ${SIZE[1] / 2}) - abs(L.xz); float d = min(h.x, h.y); s.color *= 1. - .25 * smoothstep(.10, .085, d) * smoothstep(.07, .085, d); s.rough = .85; s.soft = vec3(.3,.2,.12);` }));
+  const carbonOwn = { relief: { value: relief }, dent: { value: 0 }, lit: { value: 0 } };
+  desk.carbon = Object.assign(thing(new THREE.PlaneGeometry(2.0, 1.5, 30, 22).rotateX(-Math.PI / 2), stuff({
+    uniforms: carbonOwn, side: THREE.DoubleSide, more: "uniform sampler2D relief; uniform float dent, lit;",
+    shape: "p.y += .035 * sin(position.x * 2.3 + 1.) + .03 * cos(position.z * 3.);",
+    surface: `
+vec2 q = (L.xz - vec2(${CARBON_AT}, 0.)) / ${SEAL}, r_ = q * .5 + .5; float in_ = smoothstep(1.02, .98, length(q)), k = .012; vec3 f = texture(relief, r_).rgb;
+vec2 g = vec2(texture(relief, r_ + vec2(k, 0.)).r - texture(relief, r_ - vec2(k, 0.)).r, texture(relief, r_ + vec2(0., k)).r - texture(relief, r_ - vec2(0., k)).r) / (4. * k);
+s.color = mix(vec3(.014,.020,.070), vec3(.030,.045,.140), n1(L.xz * .5) * .7 + n1(L.xz * 4.) * .3); s.rough = .38; s.coat = .35; s.soft = vec3(.01,.02,.08);
+s.n = normalize(s.n + vec3(n1(L.xz * 1.1) - .5, 0., n1(L.xz * 1.1 + 3.) - .5) * .12 + vec3(g.x, 0., g.y) * in_ * dent * .16);
+s.glow = vec3(.10,.30,1.) * in_ * smoothstep(.02, .5, f.r + f.g * .35) * (lit + dent * .10);` })), { own: carbonOwn });
+  // The stamp on its way through the layers: a ring of blue light that sinks, and leaves a soft trail.
+  const wayOwn = { sunk: { value: 0 }, strong: { value: 0 } };
+  desk.way = Object.assign(thing(new THREE.CylinderGeometry(SEAL, SEAL, 1, 64, 1, true).translate(0, -0.5, 0), paint({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: wayOwn, more: "uniform float sunk, strong;",
+    paint: "float y = 1. - U.y, d = sunk - y; float trail = step(0., d) * (.10 + .55 * exp(-d * 7.)); float head = exp(-pow(d / .018, 2.)); c = vec3(.12,.34,1.) * (trail * (.7 + .3 * sin(U.x * 6.2832 * 24.)) + head * 1.8) * strong;" }), { shadow: false, order: 15 }), { own: wayOwn });
+  desk.way.visible = false;
+
+  // Ida's hands in mittens, and her pencil.
+  const wear = { yarn: "#e9dcc4", cloth: "#7a2f4c", over: true };
+  desk.hands = [1, -1].map((side) => {
+    const hand = mitten(desk, side, wear);
+    hand.scale.setScalar(2.1);
+    desk.scene.add(hand);
+    return hand;
+  });
+  const pencil = new THREE.Group();
+  thing(new THREE.CylinderGeometry(0.055, 0.055, 1.5, 6).translate(0, 1.0, 0), stuff({ surface: "s.color = vec3(.62,.30,.035); s.rough = .3; s.coat = .8;" }), { in: pencil });
+  thing(new THREE.CylinderGeometry(0.055, 0.012, 0.2, 24).translate(0, 0.15, 0), stuff({ surface: "s.color = vec3(.62,.42,.24); s.rough = .7;" }), { in: pencil });
+  thing(new THREE.CylinderGeometry(0.013, 0.003, 0.05, 12).translate(0, 0.025, 0), stuff({ surface: "s.color = vec3(.03); s.rough = .4;" }), { in: pencil });
+  desk.scene.add(pencil);
+  desk.pencil = pencil;
+
+  // The spike on which a mint puts every slip that has been used.
+  const spike = new THREE.Group();
+  thing(lathe([[0.001, 0.09], [0.12, 0.09], [0.34, 0.06], [0.38, 0.03], [0.38, 0], [0.001, 0]], 48), gold, { in: spike });
+  thing(new THREE.CylinderGeometry(0.006, 0.036, 1.25, 16).translate(0, 0.7, 0), gold, { in: spike });
+  desk.scene.add(spike);
+  desk.spike = spike;
+
+  // A telephone. What stands on it is drawn while the film runs, and it shines by itself.
+  const rounded = (w, h, r) => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-w / 2 + r, -h / 2);
+    for (const [x, y, from] of [[1, -1, -0.5], [1, 1, 0], [-1, 1, 0.5], [-1, -1, 1]]) shape.absarc(x * (w / 2 - r), y * (h / 2 - r), r, from * Math.PI, (from + 0.5) * Math.PI);
+    return shape;
+  };
+  const phone = new THREE.Group();
+  const phoneInk = sheet(560, 1160);
+  thing(new THREE.ExtrudeGeometry(rounded(1.24, 2.5, 0.17), { depth: 0.07, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 4, curveSegments: 14 }).rotateX(-Math.PI / 2), stuff({ surface: "s.color = vec3(.012,.014,.022); s.rough = .22; s.coat = 1.2;" }), { at: [0, 0.03, 0], in: phone });
+  const front = new THREE.ShapeGeometry(rounded(1.14, 2.36, 0.13), 14);
+  const spots = front.attributes.position;
+  for (let i = 0; i < spots.count; i++) front.attributes.uv.setXY(i, spots.getX(i) / 1.14 + 0.5, spots.getY(i) / 2.36 + 0.5);
+  thing(front.rotateX(-Math.PI / 2), paint({ uniforms: { ink: { value: phoneInk.texture } }, more: "uniform sampler2D ink;", paint: "vec3 t = texture(ink, U).rgb; c = t * t * .95;" }), { at: [0, 0.129, 0], in: phone, shadow: false });
+  desk.scene.add(phone);
+  Object.assign(desk, { phone, phoneInk });
 
   // Breath and flakes behind the hatch.
   const puffs = Array.from({ length: 8 }, () => {
@@ -468,14 +532,20 @@ near_ = 1. / (.5 + dot(at - vec3(${LAMP.x},${LAMP.y},${LAMP.z}), at - vec3(${LAM
   desk.SLIP = [1.0, 0.75];
   const slipShape = new THREE.PlaneGeometry(1.0, 0.75, 30, 22).rotateX(-Math.PI / 2);
   desk.slips = Array.from({ length: 12 }, (_, i) => {
-    const own = { ink: { value: slipInk.texture }, cell: { value: new THREE.Vector2(i % ATLAS[0], ATLAS[1] - 1 - Math.floor(i / ATLAS[0])) }, relief: { value: relief }, own: { value: i * 1.7 }, bend: { value: 0.016 }, lit: { value: 0 }, back: { value: 0 } };
+    const own = { ink: { value: slipInk.texture }, cell: { value: new THREE.Vector2(i % ATLAS[0], ATLAS[1] - 1 - Math.floor(i / ATLAS[0])) }, cells: { value: new THREE.Vector2(...ATLAS) }, printed: { value: 1 }, relief: { value: relief }, own: { value: i * 1.7 }, bend: { value: 0.016 }, lit: { value: 0 }, back: { value: 0 } };
     const slip = thing(slipShape, stuff({ uniforms: own, side: THREE.DoubleSide, more: SLIP, shape: SLIP_SHAPE, surface: SLIP_SURFACE }), { at: [0, -9, 0] });
     slip.visible = false;
     return Object.assign(slip, { own });
   });
 
+  // Her slip. Its number is there, and nobody can read it, on purpose.
+  const ticketInk = sheet(1024, 768);
+  desk.ticketInk = ticketInk;
+  const ticketOwn = { ink: { value: ticketInk.texture }, cell: { value: new THREE.Vector2() }, cells: { value: new THREE.Vector2(1, 1) }, printed: { value: 0 }, relief: { value: relief }, own: { value: 2.2 }, bend: { value: 0.016 }, lit: { value: 0 }, back: { value: 0 } };
+  desk.ticket = Object.assign(thing(slipShape, stuff({ uniforms: ticketOwn, side: THREE.DoubleSide, more: SLIP, shape: SLIP_SHAPE, surface: SLIP_SURFACE }), { size: SLIP_SIZE }), { own: ticketOwn });
+
   // The glass to read with: brass, a walnut handle, and in the middle the same table, closer.
-  const inGlass = new THREE.WebGLRenderTarget(isPhone ? 512 : 768, isPhone ? 512 : 768, { type: THREE.HalfFloatType, samples: 4 });
+  const inGlass = new THREE.WebGLRenderTarget(isPhone || isPlain ? 512 : 768, isPhone || isPlain ? 512 : 768, { type: THREE.HalfFloatType, samples: 4 });
   const near = new THREE.PerspectiveCamera(10, 1, 0.3, 60);
   const loupe = new THREE.Group();
   const RIM = 0.62;
@@ -513,7 +583,8 @@ vec3 n2_ = normalize(vec3(-q.x * .6, 1., -q.y * .6)); c += mirror(P, reflect(-v,
     beam.visible = false;
     renderer.setRenderTarget(inGlass);
     renderer.render(desk.scene, near);
-    loupe.visible = beam.visible = true;
+    loupe.visible = true;
+    beam.visible = isLampSeen;
   };
 
   desk.newEnvelope = newEnvelope;

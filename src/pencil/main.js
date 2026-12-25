@@ -1,24 +1,28 @@
-// Nobody Can Make This. A pencil on paper, and the whole world that is in it.
+// Who Planned This? A pencil comes apart into all who had a hand in it, and a chair in the middle stays empty.
 import * as THREE from "three";
 import { clamp, createFilm, isCalm, mix, outCubic, smooth, smoother } from "../../shared/together/film.js";
 import { opening } from "../../shared/together/star.js";
+import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
+import { cast, come, dark, hireCast, leave, light, stepCast, wanted, ways } from "./cast.js";
 import { ask, coarse, expect, hire, isMade, muster } from "./crew.js";
 import { makeCrowd } from "./crowd.js";
-import { market } from "./economy.js";
-import { TRAIL } from "./graph.js";
-import { clean, rub, settle, sketch } from "./graphite.js";
+import { rub, settle, sketch } from "./graphite.js";
+import { market } from "./market.js";
 import { music, sound } from "./music.js";
-import { isRipe, language, nodes, open, parts, rename, state, stepNodes, tug, under } from "./nodes.js";
+import { bring, language, nodes, parts, state, stepNodes } from "./nodes.js";
 import { page } from "./paper.js";
 import { printOn } from "./pencil.js";
 import { LIES, along, glint, pencil, stepPencil } from "./rig.js";
-import { GLOBE, aim, canvas, draw, fine, fit, isSmall, lens, onPaper, onScreen, renderer, view, world } from "./stage.js";
-import { SPOKEN } from "./words.js";
+import { sign, stepSign, write } from "./sign.js";
+import { GLOBE, aim, draw, fine, fit, isSmall, lens, onScreen, renderer, view, world } from "./stage.js";
+import { layTags, quiet, quietAll, refill, retag, tag } from "./tags.js";
+import times from "./voice.json";
+import { spoken } from "./words.js";
 
 // ---- the camera: it goes where the goal is, with some weight ----
 const goal = { x: 0.2, y: 0, z: 0.4, far: 36, down: 0.86, round: 0, open: 0.05 };
-const cam = { speed: 2 };
+const cam = { speed: 2, cut: 0 };
 const slow = { ...goal };
 const high = Math.tan((view.wide * Math.PI) / 360);
 /** How far away the camera has to stand to see so much to the sides and in depth. */
@@ -26,7 +30,6 @@ const farFor = (halfWide, halfDeep, down = goal.down) => Math.max(halfWide / (hi
 /** On a phone it lies across the paper. */
 const lies = () => (film.isTall ? 0.98 : 0.17);
 const nearPen = () => (film.isTall ? farFor(6.1, 8.4) : farFor(9.4, 4));
-const look = (next, speed = cam.speed) => (Object.assign(goal, next), (cam.speed = speed));
 function stepCamera(dt) {
   // Two followers in a row, so that it starts as softly as it stops.
   const k = 1 - Math.exp(-dt * cam.speed * 2);
@@ -38,30 +41,53 @@ function stepCamera(dt) {
   view.far = Math.exp(Math.log(view.far) + (Math.log(slow.far) - Math.log(view.far)) * k);
 }
 const place = (next) => (Object.assign(goal, next), Object.assign(slow, goal), Object.assign(view, goal));
-/** For somebody who asked for less motion: a cut through bright paper instead of a flight. */
-async function cut(next) {
-  await film.during(0.5, (k) => (lens.pale.value = smooth(k)));
+/** Sends the camera somewhere. For somebody who asked for less motion it is a cut through bright paper instead of a flight. */
+async function look(next, speed = cam.speed) {
+  if (!isCalm) return void (Object.assign(goal, next), (cam.speed = speed));
+  const mine = ++cam.cut;
+  const from = lens.pale.value;
+  await film.during(0.35, (k) => mine === cam.cut && (lens.pale.value = mix(from, 1, smooth(k))));
+  if (mine !== cam.cut) return;
   place(next);
-  await film.during(0.6, (k) => (lens.pale.value = 1 - smooth(k)));
+  await film.during(0.5, (k) => mine === cam.cut && (lens.pale.value = 1 - smooth(k)));
 }
+/** The part of the window that is free: the steps stand above it, the words of the narrator below. In parts of the height and the half width. */
+const free = () => (film.isTall ? { side: 0.86, top: 0.165, foot: 0.6 } : film.H < 500 ? { side: 0.84, top: 0.17, foot: 0.62 } : { side: 0.86, top: 0.12, foot: 0.64 });
+/** From where all these points [x, y, z] can be seen in the free part of the window. */
+function seeing(points, { down = 0.62, round = 0, open = 0.016, least = 24 } = {}) {
+  const [cr, sr, cd, sd] = [Math.cos(round), Math.sin(round), Math.cos(down), Math.sin(down)];
+  const { side, top, foot } = free();
+  const [wide, up] = [high * (film.W / film.H), high];
+  const [head, feet] = [1 - top * 2, 1 - foot * 2];
+  let [x, z, far] = [points.reduce((sum, p) => sum + p[0], 0) / points.length, points.reduce((sum, p) => sum + p[2], 0) / points.length, 50];
+  for (let i = 0; i < 40; i++) {
+    let [l, r, b, t] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const [px, py, pz] of points) {
+      const [dx, dz] = [px - x, pz - z];
+      const deep = far - (dx * sr * cd + py * sd + dz * cr * cd);
+      const [u, v] = [(dx * cr - dz * sr) / (deep * wide), (py * cd - (dx * sr + dz * cr) * sd) / (deep * up) - view.shiftY];
+      [l, r, b, t] = [Math.min(l, u), Math.max(r, u), Math.min(b, v), Math.max(t, v)];
+    }
+    far = Math.max(least, far * clamp(Math.max((r - l) / (side * 2), (t - b) / (head - feet)), 0.6, 1.6));
+    const [mx, my] = [((l + r) / 2) * far * wide, (((b + t) / 2 - (head + feet) / 2) * far * up) / sd];
+    x += (mx * cr - my * sr) * 0.8;
+    z += (-mx * sr - my * cr) * 0.8;
+  }
+  return { x, y: 0, z, far, down, round, open };
+}
+/** The points of somebody who stands on the paper, for `seeing`. */
+const whole = (one, tall = 3.4, wide = 1.6) => [[one.x - wide, 0, one.z + 1], [one.x + wide, 0, one.z + 1], [one.x, tall, one.z]];
 
 // ---- the state of the film ----
 let act = "start";
-let last; // the one that came apart last
-let pulls = 0;
-let chairTurn = 0.5;
-let chairSpin = 0;
-let chairSize = 0;
-let held;
-let wantsPencil = false;
-let trade;
-let squeeze = 0;
-let peek = 0;
-let isByHand = false;
+let shop;
 const chair = { model: "chair", hue: "#ffffff" };
-expect([...nodes.filter(({ depth }) => depth > 1), chair]);
+const boss = { turn: 0.5, spin: 0, size: 0, goal: 0 };
+const evening = { to: 0 };
+expect([...nodes.filter(({ depth }) => depth > 1), chair, ...wanted]);
 nodes.forEach((one) => one.depth > 1 && (one.set = hire(one, one.seed)));
 const setChair = hire(chair, 0.31);
+hireCast();
 
 // How much this machine can draw. On a screen with single pixels a fast one draws finer than the screen, which looks like a photograph.
 const TIERS = [{ boost: 1.4, k: 1 }, { boost: 1, k: 0.7 }, { boost: 1, k: 0.36 }, { boost: 0.75, k: 0.3 }, { boost: 0.55, k: 0.3 }];
@@ -97,530 +123,443 @@ function sees(x, z) {
   const more = at.unit * 5;
   return at.deep > 0 && at.x > -more && at.x < film.W + more && at.y > -more && at.y < film.H + more;
 }
+let tick = 0;
 const film = createFilm({
   step(dt, time) {
     world.time.value = time;
     stepCamera(dt);
     stepNodes(dt);
+    stepCast(dt, time);
+    stepSign(dt);
+    stepShop(dt);
+    boss.turn += boss.spin * dt;
+    boss.spin *= Math.exp(-dt * 0.6);
+    boss.size += (boss.goal - boss.size) * (1 - Math.exp(-dt * 7));
+    setChair(0, 0, 0, boss.turn, boss.size < 0.01 ? 0 : boss.size * 0.95);
+    world.dusk.value += (evening.to - world.dusk.value) * (1 - Math.exp(-dt * 2.6));
     stepPencil(time);
-    chairTurn += chairSpin * dt;
-    chairSpin *= Math.exp(-dt * 0.75);
-    setChair(0, 0, 0, chairTurn, chairSize * 0.95);
-    trade?.step(dt, news);
-    stepHand(dt);
     stepLead(dt);
     aim();
-coarse(view.far > (tier > 1 ? 70 : 110) || (world.gather.value > 0.05 && (tier > 0 || view.far > 60)));
-    muster(sees);
-    if ((tick = (tick + 1) % 12) === 0) names();
+    coarse(view.far > (tier > 1 ? 70 : 110) || (world.gather.value > 0.05 && (tier > 0 || view.far > 60)));
+    if (!film.isBlind || ++tick % 8 === 0) muster(sees);
   },
   draw(dt) {
+    if (film.isBlind) return;
     settle();
     measure();
     draw(dt);
+    layTags(film.W);
+    layMine();
   },
-  resize: (next) => ((shape = next), size()),
+  resize(next) {
+    shape = next;
+    // What it looks at stands a little above the middle, because the narrator's words stand below.
+    view.shiftY = film.isTall ? -0.23 : -0.2;
+    size();
+  },
 });
-let tick = 0;
-const words = createWords(film, sound, SPOKEN, (name) => {
+const button = document.querySelector("#mine");
+const words = createWords(film, sound, spoken, (name, lines) => {
   language(name);
-  if (act !== "start") names();
+  refill();
+  const [what, how] = lines.mine;
+  button.querySelector(".tag span").replaceChildren(Object.assign(document.createElement("b"), { textContent: what }), Object.assign(document.createElement("small"), { textContent: how }));
 });
-const label = (one) => one[words.language];
-
-// ---- the hand ----
-const hand = { x: 0, y: 0, isDown: false, from: { x: 0, y: 0 }, moved: 0, kind: undefined };
-const fingers = new Map();
-let pinch;
-const REACH = 96;
-const isPlay = () => act === "pencil" || act === "world";
-
-canvas.addEventListener("pointerdown", (event) => {
-  fingers.set(event.pointerId, event);
-  canvas.setPointerCapture(event.pointerId);
-  if (fingers.size === 2) {
-    letGo();
-    const [a, b] = [...fingers.values()];
-    pinch = { long: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), far: goal.far };
-    return;
-  }
-  Object.assign(hand, { x: event.clientX, y: event.clientY, isDown: true, moved: 0, from: { x: event.clientX, y: event.clientY }, at: film.time, press: event.pressure || 0.5 });
-  if (act === "pencil") {
-    if (nearPencil(hand.x, hand.y)) grabPencil();
-  } else if (act === "world") {
-    const one = under(hand.x, hand.y);
-    if (one) grab(one);
-    else hand.kind = "paper";
-  } else if (act === "chair") {
-    const at = onScreen(0, 1.6, 0);
-    if (Math.hypot(at.x - hand.x, at.y - hand.y) < 40 + at.unit * 1.6) turnChair();
-  } else if (act === "mine") {
-    const one = under(hand.x, hand.y, ({ id }) => id === "graphite", 60);
-    if (one) closeMine();
-  } else if (act === "globe") {
-    hand.kind = "globe";
-    music.touch(hand.x);
-  } else if (act === "draw") startLine();
-});
-canvas.addEventListener("pointermove", (event) => {
-  if (fingers.has(event.pointerId)) fingers.set(event.pointerId, event);
-  if (pinch && fingers.size === 2) {
-    const [a, b] = [...fingers.values()];
-    goal.far = clamp((pinch.far * pinch.long) / Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), 22, 90);
-    return;
-  }
-  const [dx, dy] = [event.clientX - hand.x, event.clientY - hand.y];
-  hand.x = event.clientX;
-  hand.y = event.clientY;
-  hand.isMouse = event.pointerType === "mouse";
-  if (event.pointerType === "pen") hand.press = event.pressure;
-  if (!hand.isDown) return;
-  hand.moved += Math.hypot(dx, dy);
-  if (hand.kind === "paper" && act === "world") {
-    const [a, b] = [onPaper(hand.x - dx, hand.y - dy), onPaper(hand.x, hand.y)];
-    goal.x = slow.x = view.x = clamp(view.x + a.x - b.x, -170, 170);
-    goal.z = slow.z = view.z = clamp(view.z + a.z - b.z, -170, 170);
-  }
-});
-const up = (event) => {
-  fingers.delete(event.pointerId);
-  if (fingers.size < 2) pinch = undefined;
-  if (!hand.isDown || fingers.size > 0) return;
-  const isTap = hand.moved < 9;
-  if (held === pencil) {
-    if (isTap) wantsPencil = true;
-    else if (pencil.pull < 1) music.notch(0, hand.x);
-  } else if (held) {
-    if (isTap) isRipe(held) ? void pullApart(held) : greet(held);
-  }
-  letGo();
+const teller = createTeller(film, sound, words, times);
+const { tell } = teller;
+const STEPS = ["s1", "s2", "s3"];
+/** Waits until the narrator comes to a word of the line that begins now. */
+const cue = (line, name) => {
+  const text = words.of(line);
+  const from = text.indexOf(words.of("cues")[name]);
+  if (from < 0) throw new Error(`${line} does not say ${name}`);
+  return film.wait(0.3 + (from / text.length) * times[words.language][line]);
 };
-canvas.addEventListener("pointerup", up);
-canvas.addEventListener("pointercancel", up);
-canvas.addEventListener("wheel", (event) => {
-  event.preventDefault();
-  if (act === "world") goal.far = clamp(goal.far * Math.exp(event.deltaY * 0.0012), 22, 90);
-}, { passive: false });
+/** Several words of one line, each with what happens at it. */
+const cues = (line, what) => Promise.all(Object.entries(what).map(([name, then]) => cue(line, name).then(then)));
 
-function letGo() {
-  if (held && held !== pencil) {
-    held.isHeld = false;
-    held.pulled = 0;
-  }
-  held = undefined;
-  hand.isDown = false;
-  hand.kind = undefined;
-  hand.line = undefined;
-  music.strain(0, hand.x);
-  canvas.classList.remove("holds");
-}
-function nearPencil(x, y) {
-  const [a, b] = [along(-8), along(8)];
-  const [dx, dy] = [b.x - a.x, b.y - a.y];
-  const t = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy));
-  return Math.hypot(a.x + dx * t - x, a.y + dy * t - y) < Math.max(38, a.unit * 0.9);
-}
-function grabPencil() {
-  held = pencil;
-  hand.kind = "pull";
-  hand.start = pencil.pull;
-  music.touch(hand.x);
-  canvas.classList.add("holds");
-}
-function grab(one) {
-  held = one;
-  one.isHeld = true;
-  hand.kind = "pull";
-  hand.from = { x: hand.x, y: hand.y };
-  hand.at = film.time;
-  music.touch(hand.x);
-  canvas.classList.add("holds");
-}
-function greet(one) {
-  one.hot = 0.8;
-  one.v += one.isPerson ? 1.2 : 0.7;
-  music.hello(hand.x);
-}
-/** What the hand does with what it holds, in every step. */
-function stepHand(dt) {
-  for (const one of nodes) one.isOver = false;
-  if (act === "world" && !hand.isDown && hand.isMouse && film.idle < 4) {
-    const one = under(hand.x, hand.y);
-    if (one) one.isOver = true;
-    canvas.style.cursor = one ? "grab" : "";
-  }
-  if (held === pencil && act === "pencil") {
-    const far = Math.hypot(hand.x - hand.from.x, hand.y - hand.from.y);
-    const k = Math.min(1.02, hand.start + (far / (REACH * 1.9)) ** 0.85);
-    const before = Math.floor(pencil.pull * 5);
-    pencil.pull += (k - pencil.pull) * (1 - Math.exp(-dt * 22));
-    const now = Math.floor(pencil.pull * 5);
-    if (now !== before) music.notch(now, hand.x);
-    if (now > 1) words.hush();
-    music.strain(clamp(pencil.pull) * 0.8, hand.x);
-    if (pencil.pull > 0.985) wantsPencil = true;
-  } else if (act === "pencil" && !wantsPencil) {
-    peek = Math.max(0, peek - dt * 1.7);
-    if (peek > 0) return void (pencil.pull = Math.max(pencil.pull, 0) + (0.17 * Math.sin((1 - peek) * Math.PI) - pencil.pull) * Math.min(1, dt * 20));
-    // Let go too early: it slides together again, click, click, click.
-    const before = Math.floor(pencil.pull * 5);
-    pencil.pull = Math.max(0, pencil.pull - dt * (0.6 + pencil.pull * 3.4));
-    if (Math.floor(pencil.pull * 5) !== before) music.notch(before - 1, along(0).x);
-  } else if (held && act === "world") {
-    const [a, b] = [onPaper(hand.from.x, hand.from.y), onPaper(hand.x, hand.y)];
-    const [dx, dz] = [b.x - a.x, b.z - a.z];
-    const far = Math.hypot(hand.x - hand.from.x, hand.y - hand.from.y);
-    const k = clamp(far / REACH);
-    const give = 0.42 / (1 + k * 0.8);
-    tug(held, isRipe(held) ? k : k * 0.3, dx * give, dz * give);
-    if (isRipe(held)) music.strain(k, hand.x);
-    if (k >= 1 && isRipe(held)) {
-      const one = held;
-      one.pulled = 0;
-      one.isHeld = false;
-      held = undefined;
-      music.strain(0, hand.x);
-      comeApart(one, hand.x);
-      hand.kind = "next";
-      hand.at = film.time;
-    }
-  } else if (hand.kind === "next" && hand.isDown && film.time - hand.at > 0.45) {
-    // The finger is still down: it takes the next one along the way, and can go on pulling.
-    const one = under(hand.x, hand.y, isRipe, 110);
-    if (one) grab(one);
-  }
+// ---- labels ----
+/** Under the feet of somebody on the paper, or over the head. */
+const under = (one, dz = 1.1) => () => { const { x, y } = onScreen(one.px ?? one.x, 0, (one.pz ?? one.z) + dz); return { x, y }; };
+const text = (key) => () => [words.of(key)].flat();
+const partTag = (one) => tag(() => { const { x, y } = onScreen(one.px + (one.id === "core" ? 2.6 : 0), 0, one.pz + 1.5); return { x, y }; }, () => [words.of("parts")[one.id]]);
+const penTag = (key) => tag(() => { const { x, y } = film.isTall ? along(1.6) : along(3.4); const off = film.isTall ? 84 : film.H < 500 ? 34 : 62; return { x: x + (film.isTall ? 44 : 0), y: y + off }; }, text(key), { kind: "file" });
+
+// ---- the mine that can be closed ----
+let isAsked = false;
+function layMine() {
+  if (!isAsked) return;
+  const { mine } = cast;
+  const { x, y, unit } = onScreen(mine.x, 2, mine.z);
+  const [wide, tall] = [Math.max(120, unit * 6.4), Math.max(110, unit * 6)];
+  Object.assign(button.style, { width: `${wide}px`, height: `${tall}px`, transform: `translate(${(x - wide / 2).toFixed(1)}px, ${(y - tall / 2).toFixed(1)}px)` });
 }
 
-// ---- coming apart ----
-/** So that one and all its children can be seen, with the one before it at the edge. */
-function frame(one) {
-  const all = [one, ...one.children];
-  const down = film.isTall ? 0.86 : 0.74;
-  let best;
-  // The camera walks around to where all of them fit best. On a phone it may walk far.
-  const most = film.isTall ? 1.5 : 0.36;
-  for (let round = -most; round <= most + 0.001; round += most / 9) {
-    const [c, s] = [Math.cos(round), Math.sin(round)];
-    const across = all.map(({ x, z }) => x * c - z * s);
-    const deep = all.map(({ x, z }) => x * s + z * c);
-    const [l, r, t, b] = [Math.min(...across), Math.max(...across), Math.min(...deep), Math.max(...deep)];
-    const far = farFor((r - l) / 2 + 3.2, (b - t) / 2 + 2.8, down);
-    const cost = far * (1 + 0.16 * Math.abs(round - view.round) + 0.05 * Math.abs(round));
-    if (best && cost >= best.cost) continue;
-    const [u, v] = [(l + r) / 2, (t + b) / 2 + 1.2];
-    best = { cost, look: { x: u * c + v * s, y: 0, z: v * c - u * s, down, round, far: clamp(far, 25, film.isTall ? 120 : 84), open: far > 60 ? 0.035 : 0.05 } };
-  }
-  return best.look;
-}
-function comeApart(one, x) {
-  if (!open(one)) return;
-  pulls++;
-  last = one;
-  music.apart(one.children.length, x, one.children.some(({ isPerson }) => isPerson));
-  look(frame(one), 1.7);
-}
-/** The film, or a tap, does the pulling. */
-async function pullApart(one) {
-  if (one.isOpen || one.isBusy) return;
-  one.isBusy = true;
-  const from = one.parent ?? { x: 0, z: 0 };
-  const long = Math.hypot(one.x - from.x, one.z - from.z) || 1;
-  one.isHeld = true;
-  const at = () => onScreen(one.px, one.up, one.pz).x;
-  await film.during(isCalm ? 0.25 : 0.62, (k) => {
-    const e = k * k * (3 - 2 * k);
-    tug(one, e, ((one.x - from.x) / long) * e * 1.5, ((one.z - from.z) / long) * e * 1.5);
-    music.strain(e, at());
-  });
-  one.pulled = 0;
-  one.isHeld = false;
-  music.strain(0, 0);
-  comeApart(one, at());
-}
-/** Where the film goes by itself: on the way that leads to the soup, or on from where the hand was last. */
-function next() {
-  const isTrail = (one) => { for (let up = one; up; up = up.parent) if (TRAIL[up.depth - 1] !== up.id) return false; return true; };
-  if (!last) return parts.find(({ id }) => id === "wood");
-  const open = last.children.filter(isRipe);
-  return open.find(isTrail) ?? open.find(({ isPerson }) => isPerson) ?? open[0] ?? nodes.filter(isRipe).sort((a, b) => Math.hypot(a.x - view.x, a.z - view.z) - Math.hypot(b.x - view.x, b.z - view.z))[0];
-}
-
-// ---- names for the keyboard and for ears ----
-const hands = document.querySelector("#hands");
-const buttons = new Map();
-function names() {
-  const wanted = new Map();
-  const mid = (x, y) => ({ x, y });
-  if (act === "pencil") wanted.set("pencil", [`${words.of("apart")}: ${words.of("pencil")}`, along(0), () => (wantsPencil = true)]);
-  if (act === "world") for (const one of nodes) {
-    if (one.p < 0.7 || !isRipe(one)) continue;
-    const at = onScreen(one.px, one.up + 1, one.pz);
-    if (at.x > 20 && at.x < film.W - 20 && at.y > 20 && at.y < film.H - 20) wanted.set(one.i, [`${words.of("apart")}: ${label(one)}`, at, () => pullApart(one)]);
-  }
-  if (act === "chair") wanted.set("chair", [words.of("chair"), onScreen(0, 1.5, 0), turnChair]);
-  if (act === "mine" && !trade) wanted.set("mine", [words.of("mine"), onScreen(mine.px, 1.2, mine.pz), closeMine]);
-  if (act === "globe") wanted.set("globe", [words.of("gather"), mid(film.W / 2, film.H / 2), () => (squeeze = 1)]);
-  if (act === "draw") wanted.set("line", [words.of("line"), mid(film.W / 2, film.H / 2), () => (lead.wants = true)]);
-  for (const [key, button] of buttons) if (!wanted.has(key)) (button.remove(), buttons.delete(key));
-  for (const [key, [text, at, click]] of wanted) {
-    let button = buttons.get(key);
-    if (!button) {
-      button = Object.assign(document.createElement("button"), { type: "button" });
-      buttons.set(key, button);
-      hands.append(button);
-    }
-    if (button.textContent !== text) button.textContent = text;
-    button.onclick = click;
-    button.style.transform = `translate(${at.x}px, ${at.y}px)`;
-  }
+// ---- the price of graphite ----
+let shownPrice;
+let shownAt = 0;
+function stepShop(dt) {
+  if (!shop) return;
+  shop.step(dt);
+  cast.heap.share = clamp(0.62 + shop.plenty * 1.2 + (shop.isClosed && !shop.isFarOpen ? -0.12 : 0), 0.26, 1);
+  if (sign.p < 0.02 || film.time - shownAt < 0.08) return;
+  const price = words.of("price")(shop.price);
+  if (price !== shownPrice && shownPrice && shop.pace > 0) music.price(shop.way);
+  shownPrice = price;
+  shownAt = film.time;
+  write({ thing: words.of("graphite"), much: words.of("kilo"), price, way: shop.pace > 0 ? shop.way : 0 });
 }
 
 // ---- the acts ----
-const mine = nodes.find(({ id }) => id === "graphite");
 const crowdStands = makeCrowd(nodes, ask);
 let areThere = false;
 crowdStands.then(() => (areThere = true));
+const named = (id, from) => nodes.find((one) => one.id === id && one.parent?.id === from);
+const byId = Object.fromEntries(parts.map((one) => [one.id, one]));
 
+/** Something that costs nothing, and a question about it. */
 async function pencilAct() {
   act = "pencil";
-  names();
-  look({ x: 0.2, z: film.isTall ? 0.2 : 1.1, far: nearPen() }, 0.7);
+  look({ x: 0.2, z: film.isTall ? 0.2 : 1.1, far: nearPen() * 1.04, down: 0.86 }, 0.5);
   sound.mood("open", { loud: 0.28, open: 520, seconds: 3 });
   music.quietRoom();
-  void film.wait(0.7).then(() => act === "pencil" && words.say("make"));
-  // It opens a crack by itself and closes again, as if it had something to show.
-  let peeks = 0;
-  void film.during(60, () => {
-    if (act !== "pencil" || wantsPencil || held) return;
-    if (film.idle > 2.6 + peeks * 2.4 && peeks < 2) (peeks++, (peek = 1), music.notch(0, along(0).x));
+  teller.ready("pencil", "apart", "who");
+  let file;
+  const said = tell("pencil", { rest: 0.3 });
+  void cue("pencil", "costs").then(() => {
+    file = penTag("file");
+    sound.note("wood", 69, { loud: 0.14, wet: 0.3 });
   });
-  await film.until(() => wantsPencil || (film.idle > 7.5 && film.time > 9));
-  isByHand = wantsPencil;
-  wantsPencil = true;
-  words.hush();
-  // The rest of the way it goes by itself.
-  while (pencil.pull < 0.98) await film.during(0.016, () => {
+  await cue("pencil", "inside");
+  quiet(file);
+  // It slides apart by itself, notch by notch.
+  look({ far: nearPen() * 1.3 }, 0.6);
+  await film.during(isCalm ? 1 : 2.4, (k) => {
     const before = Math.floor(pencil.pull * 5);
-    pencil.pull = Math.min(1, pencil.pull + (isCalm ? 0.04 : 0.02) * (0.6 + pencil.pull));
+    pencil.pull = smoother(k);
     if (Math.floor(pencil.pull * 5) !== before) music.notch(before + 1, along(0).x);
-    music.strain(pencil.pull * 0.8, 0);
   });
-  words.hush();
-  letGo();
+  await said;
+}
+
+/** Each part, and behind each part somebody. */
+async function apartAct() {
+  act = "apart";
   await film.until(() => parts.every(({ children }) => children.every(isMade)), 9);
-  act = "world";
-  pencil.isApart = true;
-  parts.forEach((one, i) => Object.assign(one, { goal: 1, v: 1.5, wait: i * 0.06 }));
+  parts.forEach((one, i) => Object.assign(one, { goal: 1, v: 1.5, wait: i * 0.1, nameless: true }));
   music.apart(5, film.W / 2, true);
-  sound.note("bell", 50, { loud: 0.12, wet: 0.9 });
   sound.mood("warm", { loud: 0.34, open: 700, seconds: 2 });
-  look({ x: 0, y: 0, z: 2.2, far: farFor(film.isTall ? 21 : 24, 16.5, 0.95), down: 0.95, open: 0.035 }, 1.6);
+  look(seeing(parts.flatMap((one) => [[one.x - one.long / 2, 0, one.z + 2], [one.x + one.long / 2, 0, one.z - 1.5]]), { down: 0.8, open: 0.02 }), 1.6);
+  await film.wait(0.7);
+  const partTags = parts.map(partTag);
+  await film.wait(1.7);
+  const [feller, gluemaker, cedar, miner, pit, saw, ship] = [named("feller", "wood"), named("gluemaker", "wood"), named("cedar", "wood"), named("miner", "core"), named("graphite", "core"), named("saw", "wood"), named("ship", "core")];
+  const coffee = named("coffee", "ship");
+  pit.nameless = true;
+  /** Somebody springs out of a part and gets a label. */
+  const meet = (one, key, others = [], up = false) => {
+    one.nameless = true;
+    bring(one);
+    others.forEach((other, i) => bring(other, 0.18 + i * 0.1));
+    music.apart(1 + others.length, onScreen(one.x, 0, one.z).x, one.isPerson);
+    void film.wait(0.3).then(() => (met[key] = tag(up ? () => onScreen(one.px, 2.6, one.pz) : under(one, one.isPerson ? 0.7 : 1.5), text(key), { up })));
+  };
+  const met = {};
+  const said = tell("apart", { rest: 0.4 });
+  quiet(partTags[2], partTags[3], partTags[4]);
+  meet(feller, "feller", [cedar]);
+  const [wood, core] = [byId.wood, byId.core];
+  look(seeing([...whole(feller, 4), ...whole(cedar, 5, 2.4), [wood.x + 3, 0, wood.z + 2]], { down: 0.66 }), 1.5);
+  await cues("apart", {
+    graphite() {
+      quiet(partTags[0]);
+      meet(miner, "miner", [pit]);
+      look(seeing([...whole(miner, 4), ...whole(pit, 5, 2.4), ...whole(feller), [core.x + 3, 0, core.z + 1]], { down: 0.68 }), 1.4);
+    },
+    glue() {
+      quiet(partTags[1], met.miner);
+      meet(gluemaker, "gluemaker");
+      look(seeing([...whole(miner), ...whole(gluemaker), ...whole(feller), [wood.x, 0, wood.z + 1]], { down: 0.68 }), 1.1);
+    },
+    saw() {
+      meet(saw, "saw", [named("sawsmith", "saw")]);
+      // The others have somebody behind them, too.
+      for (const [id, from] of [["painter", "lacquer"], ["pressman", "ferrule"], ["mixer", "rubber"]]) bring(named(id, from), 0.3);
+      look(seeing([...whole(saw), ...whole(cedar, 4), ...whole(ship, 4, 4), ...whole(coffee, 5)], { down: 0.7, open: 0.016 }), 1.2);
+    },
+    ship() {
+      quiet(met.feller, met.gluemaker);
+      meet(ship, "ship", [named("captain", "ship")]);
+    },
+    coffee: () => meet(coffee, "coffee", [named("farmer", "coffee")], true),
+  });
+  await said;
+  quietAll();
 }
 
-async function worldAct() {
-  const started = film.time;
-  let own = 0;
-  let wait = isByHand ? 5.5 : 3.6;
-  let isSaid = false;
-  film.idle = Math.min(film.idle, 0.5);
-  while (act === "world") {
-    await film.until(() => film.idle > wait && !hand.isDown, 0.6);
-    if (film.idle > 1.2 && film.idle < 1.9 && wait > 1 && !hand.isDown) {
-      const one = next();
-      if (one && one.hot === 0) (one.hot = 0.6), (one.v += 0.8);
-    }
-    if (!isSaid && pulls > 0 && last.children.some(({ isPerson, p }) => isPerson && p > 0.9)) {
-      isSaid = true;
-      if (pulls > 1) void words.say("somebody", { seconds: 3 });
-      else isSaid = false;
-    }
-    if (film.idle > wait && !hand.isDown) {
-      const one = next();
-      if (own >= 8 || !one) break;
-      const idle = film.idle;
-      await pullApart(one);
-      own++;
-      await film.wait(Math.max(0.9, 2.9 - own * 0.28));
-      // Nobody touched it: the film stays in the lead and gets faster.
-      wait = film.idle > idle ? 0.1 : 4.5;
-    } else if (film.idle < 1) wait = 4.5;
-    if (pulls >= 24 && !hand.isDown && film.idle > 1.2) break;
-    if (film.time - started > 100 && film.idle > 1.5) break;
-  }
-}
-
-async function growAct() {
+/** One, two, four, eight, until nobody can count them any more. Then the place in the middle, and it is empty. */
+async function whoAct() {
   act = "grow";
-  letGo();
-  names();
-  void words.say("on", { seconds: 3.4 });
+  teller.ready("nobody", "stepOne");
   sound.mood("lift", { loud: 0.4, open: 900, seconds: 2 });
   await film.until(() => nodes.every((one) => one.depth === 1 || isMade(one)) && areThere, 14);
-  const [cx, cz] = [last?.x ?? 0, last?.z ?? 0];
-  const rest = nodes.filter((one) => !one.isOpen && one.children.length);
-  const all = rest.length;
+  const rest = nodes.filter((one) => one.goal === 0);
+  const { x: cx, z: cz } = byId.core;
+  rest.sort((a, b) => a.depth - b.depth || Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz));
   const far = farFor(film.isTall ? 78 : 150, 128, 0.82);
-  if (isCalm) void cut({ x: 0, y: 0, z: 4, far, down: 0.82, round: 0, open: 0.012 });
-  else look({ x: cx * 0.6, y: 0, z: cz * 0.6, far: 74, down: 0.72, round: goal.round, open: 0.035 }, 0.55);
+  look({ x: 0, y: 0, z: 4, far, down: 0.82, round: 0, open: 0.012 }, isCalm ? 1 : 0.5);
   let done = 0;
-  await film.during(10, (k, t) => {
-    // One, two, four, eight.
-    const wanted = Math.floor(all * ((2 ** (k * 7) - 1) / 127));
-    while (done < wanted) {
-      const one = rest.filter(({ isOpen, p }) => !isOpen && p > 0.3).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
-      if (!one) break;
-      open(one);
-      done++;
-      if (done < 40 || done % 3 === 0) music.many(done, all);
+  const growing = film.during(5.2, (k) => {
+    const wanted = Math.floor(rest.length * ((2 ** (k * 6) - 1) / 63));
+    for (; done < wanted; done++) {
+      bring(rest[done]);
+      if (done < 40 || done % 4 === 0) music.many(done, rest.length);
     }
-    // The camera falls back just as fast as the world grows.
-    if (!isCalm && t > 1.2) {
-      const [l, r, u, d] = nodes.reduce((b, { p, x, z }) => (p > 0.4 ? [Math.min(b[0], x), Math.max(b[1], x), Math.min(b[2], z), Math.max(b[3], z)] : b), [0, 0, 0, 0]);
-      const fits = clamp(farFor(((r - l) / 2) * (film.isTall ? 0.6 : 0.78), ((d - u) / 2) * 0.78, 0.82), 70, far);
-      const near_ = smooth((t - 1.2) / 6);
-      look({ x: mix(cx, (l + r) / 2, near_), y: 0, z: mix(cz, (u + d) / 2 + 3, near_), far: fits, down: 0.82, round: 0, open: mix(0.035, 0.012, near_) }, 0.9);
-    }
+    world.front.value = mix(60, 330, smooth((k - 0.45) / 0.55) ** 1.5);
   });
-  for (let i = 0; i < 12; i++) rest.forEach((one) => one.p > 0.2 && open(one));
-  chairSize = 1;
-  look({ x: 0, y: 0, z: 4, far, down: 0.82, round: 0, open: 0.012 }, 0.6);
-  await film.during(3.4, (k) => (world.front.value = mix(60, 330, k * k)));
-  for (const one of rest) open(one);
-}
-
-function turnChair() {
-  chairSpin += 5.5 * (chairSpin < 0 ? -1 : 1);
-  music.chair();
-}
-async function chairAct() {
-  await words.say("boss", { seconds: 3.2 });
+  await film.wait(2.6);
+  boss.goal = 1;
+  const said = tell("who", { rest: 0.4 });
+  void growing;
+  await cue("who", "so");
   act = "chair";
-  sound.mood("alone", { loud: 0.3, open: 380, seconds: 2.5 });
-  const close = { x: 0, y: 1.25, z: 0, far: farFor(film.isTall ? 3.1 : 5.2, 4.6, 0.42), down: film.isTall ? 0.56 : 0.42, round: -0.16, open: 0.05 };
-  if (isCalm) await cut(close);
-  else look(close, 0.62);
+  sound.mood("alone", { loud: 0.3, open: 380, seconds: 2 });
   state.names = 0;
-  film.idle = 0;
-  await film.wait(isCalm ? 1 : 4.4);
-  names();
-  sound.hush(1.2);
-  const before = chairSpin;
-  if (before === 0) turnChair();
-  await film.wait(4.6);
-  await film.until(() => film.idle > 1.5, 8);
+  for (const one of parts) one.nameless = false;
+  look({ ...seeing([[-2.4, 0, 1.6], [2.4, 0, 1.6], [0, 4.6, 0]], { down: film.isTall ? 0.56 : 0.44, round: -0.16, open: 0.035, least: 13 }) }, isCalm ? 1 : 1.0);
+  boss.spin = 3.4;
+  await film.wait(1.7);
+  music.chair();
+  const sheet = tag(() => { const { x, y } = onScreen(0, 3.3, 0); return { x, y }; }, text("boss"), { kind: "ask", up: true });
+  await said;
+  sound.hush(1);
+  // Nobody comes.
+  await film.wait(1.5);
+  void cue("nobody", "boss").then(() => {
+    boss.goal = 0;
+    boss.spin += 7;
+    music.chair();
+    retag(sheet, text("noBoss"), "ask no");
+  });
+  await tell("nobody", { rest: 0.7 });
+  quiet(sheet);
 }
 
-function closeMine() {
-  if (trade || act !== "mine") return;
-  trade = market(nodes);
-  trade.close(mine.i, 0.15);
-  rename(mine, words.of("closed"));
-  Object.assign(mine, { isRenamed: true, isCut: true, size: mine.size * 0.86 });
-  music.closed();
-  mine.hot = 0;
+/** Where everybody stands in the case. The graphite lies in the middle, where the chair was. */
+function setTheCase() {
+  const at = film.isTall
+    ? { heap: [0, -3.4], mine: [-5, 2.6], miner: [-2.2, 4.4], pencilmaker: [3.9, 7.6], hers: [6.4, 6.4], feller: [-3.7, -11.4], gluemaker: [3.7, -6.2], farmer: [0, 0], farMine: [4.4, -23], finder: [-0.2, -21] }
+    : { heap: [0, -1], mine: [-14.2, -2.2], miner: [-9.6, 1.2], pencilmaker: [10.2, 1.2], hers: [13.4, 0.4], feller: [-5, -6], gluemaker: [5.2, -6], farmer: [0, 1.6], farMine: [22.5, -15], finder: [17, -12.4] };
+  for (const [name, [x, z]] of Object.entries(at)) Object.assign(cast[name], { x, z });
+  Object.assign(sign, { x: cast.heap.x, z: cast.heap.z - 1.5, full: film.isTall ? 1.12 : 1 });
+  Object.assign(ways.near, { from: cast.heap, to: cast.mine });
+  Object.assign(ways.hers, { from: cast.heap, to: cast.hers });
+  Object.assign(ways.far, { from: cast.heap, to: cast.farMine });
+}
+
+/** Everybody stands in a small light of their own and sees no farther. */
+async function pieceAct() {
+  act = "piece";
+  setTheCase();
+  teller.ready("stepTwo", "stepThree");
+  evening.to = 1;
+  document.body.classList.add("evening");
+  sound.mood("night", { loud: 0.36, open: 480, seconds: 2 });
+  // The whole world goes back to where it came from, and only a few stay.
+  world.front.value = 0;
+  nodes.forEach((one) => Object.assign(one, { goal: 0, wait: one.depth * 0.03 }));
+  void film.during(0.7, (k) => (pencil.away = smooth(k)));
+  const some = [cast.miner, cast.feller, ...(film.isTall ? [] : [cast.farmer]), cast.gluemaker, cast.pencilmaker]; // a phone is too narrow for five
+  look(seeing(some.flatMap((one) => whole(one, 3.6)), { down: film.isTall ? 0.7 : 0.6 }), 1.3);
+  await film.wait(0.8);
+  teller.steps(STEPS, 1);
+  const said = tell("stepOne", { rest: 1 });
+  const tags = some.map((one, i) => {
+    come(one, i * 0.22);
+    void film.wait(i * 0.22).then(() => (light(one, { wide: film.isTall ? 4.4 : 5 }), sound.note("pluck", [62, 66, 69, 74, 78][i], { loud: 0.2, wet: 0.8, pan: (i - 2) * 0.25 })));
+    return film.wait(i * 0.22 + 0.35).then(() => tag(under(one, 0.6), () => words.of("knows")[one.id]));
+  });
+  await said;
+  quiet(...(await Promise.all(tags)));
+  for (const one of [cast.feller, cast.farmer, cast.gluemaker]) leave(one, 0.15), dark(one);
+  await film.wait(0.4);
+}
+
+/** One mine less. */
+async function scarceAct() {
+  act = "case";
+  const { mine, miner, heap, pencilmaker, hers } = cast;
+  shop = market();
+  evening.to = 0.98;
+  teller.steps(STEPS, 2);
+  const stage = () => seeing([...whole(mine, 6, 3), ...whole(miner), ...whole(pencilmaker), ...whole(hers, 1, 1), [heap.x, 7.2 * sign.full, sign.z]], { down: film.isTall ? 0.66 : 0.52 });
+  look(stage(), 1.2);
+  come(mine);
+  come(heap, 0.25);
+  come(hers, 0.5);
+  light(mine, { wide: 7 });
+  light(heap, { wide: 7.5 });
+  sign.goal = 1;
+  sign.swing = 1;
+  ways.near.goal = ways.hers.goal = 1;
+  ways.near.flow = ways.hers.flow = 1;
+  music.apart(2, film.W * 0.3, false);
+  await film.wait(0.9);
+  const maker = tag(under(pencilmaker, 0.6), text("maker"));
+  await film.wait(0.5);
+  // The one thing to touch.
+  let isClosed = false;
+  button.hidden = false;
+  isAsked = true;
+  button.onclick = () => (isClosed = true);
+  void button.offsetWidth;
+  button.classList.add("shown");
+  film.idle = 0;
+  film.asks = "mine";
+  await film.until(() => isClosed || film.idle > 5.5, 12);
+  film.asks = undefined;
+  isAsked = false;
+  button.classList.remove("shown");
+  void film.wait(0.5).then(() => (button.hidden = true));
+  act = "scarce";
+  shop.isClosed = true;
+  ways.near.flow = 0;
+  dark(mine, 0.1);
+  dark(miner, 0.35);
+  mine.share = 0.9;
   mine.v -= 5;
-  words.hush();
-}
-let newsCount = 0;
-const done = new Set();
-const small = () => words.of("small");
-function news(one) {
-  if (one === mine) return;
-  Object.assign(one, { hot: 1.15, cools: 0.32 });
-  one.v += 0.9;
-  if (one !== mine && small()[one.id] && !done.has(one.id)) done.add(one.id), rename(one, small()[one.id]), (one.isRenamed = true);
-  if (newsCount++ < 40 || newsCount % 5 === 0) music.news(newsCount);
-}
-async function mineAct() {
-  const view_ = { x: mine.x, y: 0, z: mine.z + 1.2, far: farFor(11, 9, 0.7), down: 0.7, round: 0.05, open: 0.045 };
-  if (isCalm) await cut(view_);
-  else look(view_, 0.8);
-  state.names = 1;
-  sound.mood("open", { loud: 0.34, open: 620, seconds: 2 });
-  await film.wait(isCalm ? 0.6 : 2.6);
-  act = "mine";
-  names();
-  film.idle = 0;
-  void words.say("close", { seconds: 5.5 });
-  const beat = film.time;
-  while (!trade) {
-    await film.until(() => trade || film.idle > 6.5, 1.2);
-    if (!trade) mine.hot = Math.max(mine.hot, 0.45);
-    if (film.idle > 6.5 || film.time - beat > 25) closeMine();
-  }
-  names();
+  music.closed();
   sound.mood("tense", { loud: 0.36, open: 520, seconds: 1.2 });
-  await film.wait(1.2);
-  const wide = { x: mine.x, y: 0, z: mine.z + 2, far: film.isTall ? 74 : 60, down: 0.7, round: 0, open: 0.04 };
-  if (isCalm) await cut(wide);
-  else look(wide, 0.55);
-  await film.wait(5.6);
-  trade.pace = 50;
-  if (!isCalm) look({ x: 0, y: 0, z: 4, far: farFor(film.isTall ? 60 : 110, 90, 0.8), down: 0.8, round: 0, open: 0.015 }, 0.4);
-  world.front.value = Math.max(world.front.value, 330);
-  await film.until(() => trade.told > 260, 3.5);
-  void film.during(5, (k) => (world.ripple.value = k < 1 ? 90 + 400 * k : 0));
-  await film.until(() => trade.healed > 0.84, 6);
-  sound.mood("home", { loud: 0.42, open: 900, seconds: 2 });
-  sound.note("piano", 62, { loud: 0.16, wet: 0.8 });
-  sound.note("piano", 69, { loud: 0.12, late: 0.3, wet: 0.8 });
-  await words.say("nobody", { seconds: 3.4 });
+  const closed = tag(under(mine, 3), text("closed"), { kind: "no" });
+  await film.wait(0.7);
+  ways.near.goal = 0;
+  const said = tell("stepTwo", { rest: 1 });
+  await cues("stepTwo", {
+    scarce() {
+      quiet(maker);
+      shop.pace = 0.25;
+      look(seeing([[heap.x - 4.6, 0, heap.z + 2.6], [heap.x + 4.6, 0, heap.z + 2.6], [heap.x, 6.8 * sign.full, sign.z]], { down: film.isTall ? 0.6 : 0.5, open: 0.026 }), 1.1);
+    },
+    up() {
+      shop.pace = 0.7;
+      sign.speed += 7;
+    },
+  });
+  await film.until(() => shop.price > 1.8, 4);
+  shop.pace = 0.02;
+  await said;
+  quiet(closed);
 }
 
-async function globeAct() {
+/** Everybody sees the same number, and each does something small. */
+async function adaptAct() {
+  act = "adapt";
+  const { mine, heap, pencilmaker, hers, finder, farMine } = cast;
+  teller.steps(STEPS, 3);
+  teller.ready("prices", "take");
+  const said = tell("stepThree", { rest: 0.6 });
+  look(seeing([...whole(pencilmaker), ...whole(hers, 1, 1.6), [heap.x - 3.2, 0, heap.z + 2], [heap.x, 7.2 * sign.full, sign.z]], { down: film.isTall ? 0.64 : 0.52 }), 1.2);
+  ways.hers.hot = 1.6;
+  music.news(1);
+  let maker;
+  let other;
+  await cues("stepThree", {
+    less() {
+      hers.share = 0.6;
+      ways.hers.flow = 0.4;
+      pencilmaker.hot = 0.9;
+      maker = tag(under(pencilmaker, 0.6), text("less"), { kind: "news" });
+      sound.note("pluck", 69, { loud: 0.2, wet: 0.7 });
+    },
+    more() {
+      // Far away the same number is worth getting up for.
+      ways.far.goal = 1;
+      ways.far.hot = 1.8;
+      shop.pace = 0.6;
+      come(finder);
+      come(farMine, 0.35);
+      light(finder, { wide: 5 });
+      light(farMine, { wide: 8 });
+      ways.far.flow = 1;
+      look(seeing([...whole(finder), ...whole(farMine, 6, 3), ...whole(pencilmaker), [heap.x, 7 * sign.full, sign.z], [heap.x, 0, heap.z + 2]], { down: film.isTall ? 0.66 : 0.52 }), 1.25);
+      music.apart(3, film.W * 0.7, true);
+      sound.mood("lift", { loud: 0.36, open: 800, seconds: 1.5 });
+      void film.wait(0.5).then(() => (other = tag(under(finder, 0.6), text("other"), { kind: "news" })));
+    },
+    why() {
+      act = "falls";
+      shop.pace = 1.5;
+      dark(cast.miner, 0.8);
+      look(seeing([...whole(mine, 5, 2), ...whole(cast.miner), ...whole(pencilmaker), ...whole(hers, 1, 1), ...whole(finder), ...whole(farMine, 6, 3), [heap.x, 7 * sign.full, sign.z]], { down: film.isTall ? 0.68 : 0.56, open: 0.016 }), 1);
+    },
+  });
+  await said;
+  sound.mood("warm", { loud: 0.4, open: 800, seconds: 2 });
+  await film.until(() => shop.price < 1.42 && shop.isFarOpen, 6);
+  await film.wait(0.5);
+  teller.noSteps();
+  quiet(maker, other);
+}
+
+/** The number goes out to everybody, all around the world. */
+async function pricesAct() {
+  act = "message";
+  shop.pace = 0.3;
+  const said = tell("prices", { rest: 0.2 });
+  void film.during(1.6, (k) => (sign.glow.value = Math.sin(k * Math.PI) * 0.9));
+  sign.speed += 5;
+  for (const [i, route] of [ways.near, ways.hers, ways.far].entries()) (route.goal = 1), (route.hot = 1.5 + i * 0.1);
+  [62, 69, 74].forEach((note, i) => sound.note("pluck", note, { loud: 0.2, wet: 0.8, late: i * 0.12 }));
+  for (const one of [cast.miner, cast.pencilmaker, cast.finder]) void film.wait(0.9).then(() => (one.hot = 1));
+  await cue("prices", "reaches");
   act = "rise";
-  sound.mood("hope", { loud: 0.5, open: 1100, seconds: 4 });
+  evening.to = 0;
+  document.body.classList.remove("evening");
+  sound.mood("hope", { loud: 0.5, open: 1100, seconds: 3 });
+  nodes.forEach((one) => Object.assign(one, { goal: 1, wait: one.depth * 0.09 }));
+  void film.during(0.8, (k) => (pencil.away = 1 - smooth(k)));
+  shop.pace = 0;
+  for (const one of Object.values(cast)) leave(one), dark(one);
+  dark(sign);
+  for (const route of Object.values(ways)) Object.assign(route, { goal: 0, flow: 0 });
+  void film.wait(1.4).then(() => (sign.goal = 0));
+  const start = film.time;
+  const ringing = film.until(() => {
+    // News runs through the threads all the time: that is how it breathes.
+    world.ripple.value = isCalm ? 0 : 10 + (24 + 330 * Math.min(1, (film.time - start) / 6) ** 2) * ((film.time - start) % 3.2);
+    const ring = world.ripple.value;
+    if (ring < 200) for (const one of nodes) if (Math.abs(Math.hypot(one.x, one.z) - ring) < 7) one.hot = Math.max(one.hot, 0.8);
+    return act === "fall";
+  }).then(() => (world.ripple.value = 0));
   const there = overGlobe();
-  const { far } = there;
-  let note = 0;
   if (isCalm) {
+    await film.wait(1);
     await film.during(0.5, (k) => (lens.pale.value = smooth(k)));
     world.front.value = 1500;
     world.curl.value = 1;
     place(there);
     await film.during(0.8, (k) => (lens.pale.value = 1 - smooth(k)));
-    await film.wait(2);
+    await film.wait(3);
   } else {
     const from = { ...view };
-    await film.during(13, (k) => {
+    await film.during(9.5, (k) => {
       const e = smoother(k);
-      const far_ = Math.exp(mix(Math.log(from.far), Math.log(far), e));
-      const curl = smoother((k - 0.3) / 0.62);
-      world.curl.value = curl;
-      world.front.value = Math.max(330, mix(330, 1500, smooth(k * 1.15) ** 2.2));
-      place({ x: mix(from.x, 0, e), z: mix(from.z, 0, e), y: mix(0, there.y, smoother((k - 0.35) / 0.6)), far: far_, down: mix(from.down, there.down, e), round: mix(from.round, there.round, e), open: mix(from.open, 0, smooth(k * 3)) });
-      while (note < k * 54) music.many(note++ * 5, 270);
+      world.curl.value = smoother((k - 0.3) / 0.62);
+      world.front.value = k < 0.2 ? mix(40, 330, smooth(k * 5)) : mix(330, 1500, smooth(k * 1.15) ** 2.2);
+      place({ x: mix(from.x, 0, e), z: mix(from.z, 0, e), y: mix(0, there.y, smoother((k - 0.35) / 0.6)), far: Math.exp(mix(Math.log(from.far), Math.log(there.far), e)), down: mix(from.down, there.down, e), round: mix(from.round, there.round, e), open: mix(from.open, 0, smooth(k * 3)) });
     });
   }
   act = "globe";
-  names();
-  film.idle = 0;
-  sound.mood("home", { loud: 0.55, open: 1500, seconds: 2 });
-  await words.say("met", { seconds: 3.6 });
-  void words.say("back", { seconds: 9 });
-  const turned = film.time;
-  const turning = film.during(60, () => {
-    // News runs through the threads all the time: that is how it breathes.
-    world.ripple.value = act === "globe" && !isCalm ? 30 + ((film.time - turned) * 430) % 1400 : 0;
-    if (act !== "globe") return;
-    if (!isCalm) goal.round += 0.0004;
-    const isPulling = hand.isDown && hand.kind === "globe";
-    const aimed = isPulling ? Math.min(1, 0.35 + (film.time - hand.at) * 0.9 + hand.moved / 260) : 0;
-    squeeze += (Math.max(aimed, squeeze >= 1 ? 1 : 0) - squeeze) * 0.12;
-    if (isPulling) music.strain(squeeze, hand.x);
-    world.gather.value = squeeze * 0.055;
-  });
-  await film.until(() => squeeze > 0.93 || film.idle > 8.5);
-  act = "fall";
-  world.ripple.value = 0;
-  void turning;
+  await said;
+  sound.theme("pluck", { beat: 0.5, loud: 0.4 });
+  if (!isCalm) void film.until(() => ((goal.round += 0.0004), act !== "globe"));
+  await film.wait(2.6);
+  void ringing;
 }
 
+/** And all of it falls back into one pencil. */
 async function fallAct() {
-  names();
-  words.hush();
-  music.strain(0, 0);
-  letGo();
+  act = "fall";
   sound.hush(0.4);
   const start = world.gather.value;
   // It holds its breath.
@@ -698,52 +637,18 @@ async function fallAct() {
       music.roll(i + 1);
     }
   }
-  chairSize = 0;
   nodes.forEach((one) => one.set?.(0, 0, 0, 0, 0));
   world.front.value = 0;
 }
 
-// ---- the pencil in the hand ----
-const lead = { x: -3, z: 2, press: 0, wants: false, isMine: false, speed: 0, up: 1, drawn: 0, last: undefined };
+
+// ---- the pencil at work ----
+const lead = { x: -3, z: 2, press: 0, up: 1, grip: 0 };
 const STANCE = { yaw: -0.62, pitch: 0.86 };
-function startLine() {
-  hand.kind = "draw";
-  lead.isMine = true;
-  const at = onPaper(hand.x, hand.y);
-  lead.last = undefined;
-  lead.x = at.x;
-  lead.z = at.z;
-  lead.up = 0;
-}
+const tip = new THREE.Vector3();
 /** Holds the pencil so that its tip is at the point where it draws. */
 function stepLead(dt) {
-  if (act !== "draw" && act !== "sketch") return;
-  if (act === "draw") {
-    const isDown = hand.isDown && hand.kind === "draw";
-    if (isDown || (hand.isMouse && film.idle < 3)) {
-      const at = onPaper(hand.x, hand.y);
-      if (isDown) {
-        const long = Math.hypot(at.x - lead.x, at.z - lead.z);
-        lead.speed = mix(lead.speed, long / Math.max(dt, 0.004), 0.4);
-        if (long > 0.015) {
-          const quick = clamp(lead.speed / 60);
-          const press = hand.press !== 0.5 ? 0.25 + hand.press : mix(1, 0.5, quick);
-          rub(lead.x, lead.z, at.x, at.z, press, mix(0.12, 0.085, quick));
-          lead.drawn += long;
-        }
-        music.scratch(lead.speed, 1);
-        lead.up = 0;
-      } else {
-        lead.up += (0.55 - lead.up) * (1 - Math.exp(-dt * 10));
-        music.scratch(0, 0);
-      }
-      lead.x = at.x;
-      lead.z = at.z;
-    } else {
-      lead.up += (0.55 - lead.up) * (1 - Math.exp(-dt * 6));
-      music.scratch(0, 0);
-    }
-  }
+  if (act !== "draw") return;
   const turned = clamp((lead.x - view.x) * 0.012, -0.14, 0.14);
   const k = 1 - Math.exp(-dt * 12);
   pencil.yaw += (STANCE.yaw + turned - pencil.yaw) * k * lead.grip;
@@ -752,16 +657,9 @@ function stepLead(dt) {
   tip.set(lead.x + Math.cos(pencil.yaw) * c * 7.98, lead.up + s * 7.98, lead.z - Math.sin(pencil.yaw) * c * 7.98);
   pencil.at.lerp(tip, lead.grip >= 1 ? 1 : lead.grip * 0.25);
 }
-const tip = new THREE.Vector3();
-lead.grip = 0;
-
-/** Goes on only while nobody has jumped to another act, so that two hands never hold the same pencil. */
-const onlyIn = (mine_) => (mine_ === run ? undefined : new Promise(() => {}));
 /** The film draws: strokes one after the other, at the speed of a hand that has drawn this a hundred times. */
 async function drawStrokes(strokes, speed) {
-  const mine_ = run;
   for (const { points, press, wide } of strokes) {
-    await onlyIn(mine_);
     const [x, z] = [lead.x, lead.z];
     const [nx, nz] = points[0];
     const hop = Math.hypot(nx - x, nz - z);
@@ -776,7 +674,6 @@ async function drawStrokes(strokes, speed) {
     let i = 0;
     let gone = 0;
     await film.during(long / speed, (k) => {
-      if (mine_ !== run) return;
       const at = k * long;
       while (i < lengths.length) {
         const part = clamp((at - gone) / (lengths[i] || 1));
@@ -792,140 +689,96 @@ async function drawStrokes(strokes, speed) {
   }
   music.scratch(0, 0);
 }
-async function drawAct() {
-  const mine_ = run;
-  act = "sketch";
+
+/** The one pencil again, and what one takes home. */
+async function takeAct() {
+  act = "take";
+  sound.mood("home", { loud: 0.34, open: 700, seconds: 3 });
+  teller.ready("take", "next");
+  await film.wait(0.5);
+  const file = penTag("solved");
+  if (!isCalm) look({ far: nearPen() * 0.93, round: 0.05 }, 0.16);
+  await tell("take", { rest: 1.2 });
+  quiet(file);
+}
+/** An idea of one's own: the footbridge that the next film begins with. */
+async function ideaAct() {
+  act = "draw";
   page.at.value.set(0, 1.4);
   page.shown.value = 1;
-  const over = { x: 0, y: 0, z: film.isTall ? 2.6 : 1.9, far: farFor(film.isTall ? 9.4 : 13.2, 7.2, 1.16), down: 1.16, round: 0, open: 0.022 };
-  look(over, 0.9);
-  lead.x = -2.2;
-  lead.z = 1.4;
-  lead.up = 2.2;
-  sound.mood("open", { loud: 0.36, open: 800, seconds: 2 });
-  await film.during(1.7, (k) => {
+  look(seeing([[-12.6, 0, -2.6], [12.6, 0, -2.6], [-8, 0, 7.6], [8, 0, 7.6]], { down: 1.12 }), 1);
+  Object.assign(lead, { x: -2.2, z: 1.4, up: 2.2 });
+  sound.mood("warm", { loud: 0.42, open: 900, seconds: 2 });
+  await film.during(1.3, (k) => {
     lead.grip = smooth(k) ** 2;
     lead.up = mix(2.2, 0.55, smooth(k));
   });
-  await onlyIn(mine_);
   lead.grip = 1;
-  act = "draw";
-  names();
-  canvas.classList.add("draws");
-  film.idle = 0;
-  void words.say("draw", { seconds: 4.2, at: "high" });
-  const started = film.time;
-  await film.until(() => (lead.drawn > 0 ? film.idle > 3.4 && !hand.isDown : film.idle > 6) || lead.wants || film.time - started > 90);
-  await onlyIn(mine_);
-  act = "sketch";
-  names();
-  canvas.classList.remove("draws");
-  sound.mood("warm", { loud: 0.42, open: 900, seconds: 2 });
   const strokes = sketch();
-  // The first line of the bridge goes on from where the hand stopped.
-  if (lead.isMine) strokes.unshift({ points: [[lead.x, lead.z], [mix(lead.x, -9, 0.5), mix(lead.z, 0, 0.5) + 0.3], [-12.2, -0.3]], press: 0.3, wide: 0.07 });
   let bars = 0;
-  const playing = film.during(9, (k) => { while (bars < k * 20) sound.note("pluck", [50, 57, 62, 66, 64, 57, 59, 66][bars++ % 8] + (bars > 12 ? 12 : 0), { loud: 0.12, wet: 0.6, pan: Math.sin(bars) * 0.4 }); });
-  const quick = strokes.length > 60 ? 34 : 26;
-  await drawStrokes(strokes.slice(0, 8), quick);
-  await drawStrokes(strokes.slice(8), quick * 1.7);
-  void playing;
-  await onlyIn(mine_);
+  void film.during(7, (k) => { while (bars < k * 16) sound.note("pluck", [50, 57, 62, 66, 64, 57, 59, 66][bars++ % 8] + (bars > 12 ? 12 : 0), { loud: 0.1, wet: 0.6, pan: Math.sin(bars) * 0.4 }); });
+  const drawing = drawStrokes(strokes.slice(0, 8), 40).then(() => drawStrokes(strokes.slice(8), 110));
+  let mine;
+  void film.wait(2.4).then(() => (mine = tag(() => { const { x, y } = onScreen(0, 0, 2.2); return { x, y }; }, text("idea"))));
+  await tell("next", { rest: 0.6 });
+  await drawing;
   // It is put down next to the drawing.
   const [at, yaw, pitch, roll] = [pencil.at.clone(), pencil.yaw, pencil.pitch, pencil.roll];
   act = "end";
   const flat = Math.round(roll / (Math.PI / 3)) * (Math.PI / 3);
-  await film.during(1.5, (k) => {
+  await film.during(1.3, (k) => {
     const e = smoother(k);
-    pencil.at.set(mix(at.x, 1.2, e), mix(at.y, LIES, e) + Math.sin(e * Math.PI) * 1.4, mix(at.z, film.isTall ? 11.4 : 9.1, e));
+    pencil.at.set(mix(at.x, 1.2, e), mix(at.y, LIES, e) + Math.sin(e * Math.PI) * 1.4, mix(at.z, film.isTall ? 11.4 : 9.6, e));
     pencil.yaw = mix(yaw, 0.1, e);
     pencil.pitch = mix(pitch, 0, e);
     pencil.roll = mix(roll, flat, e);
   });
   music.roll(0);
-  look({ x: 0, y: 0, z: film.isTall ? 4 : 3.4, far: farFor(film.isTall ? 9.4 : 13.2, 8.4, 1.2), down: 1.2, open: 0.02 }, 0.8);
+  await film.wait(1.4);
+  quiet(mine);
   sound.mood("home", { loud: 0.46, open: 900, seconds: 2 });
-  await film.wait(4.2);
 }
 
-/** Everything as it stands at the beginning of an act, for the tour and for the preview. */
-const ACTS = { pencil: pencilAct, world: worldAct, grow: growAct, chair: chairAct, mine: mineAct, globe: globeAct, fall: fallAct, whole: wholeAct, draw: drawAct };
-let run = 0;
-async function play(from = "pencil") {
-  const mine_ = ++run;
-  const names_ = Object.keys(ACTS);
-  for (const name of names_.slice(names_.indexOf(from))) {
-    if (mine_ !== run) return;
-    await ACTS[name]();
-  }
-  if (mine_ !== run) return;
-  await words.end({ from: glint });
-  act = "over";
-}
-function jump(to) {
-  words.hush();
-  const late = Object.keys(ACTS).indexOf(to);
-  const isWide = late >= 3 && late <= 6;
-  if (late >= 2 && late <= 6) {
-    pencil.isApart = true;
-    pencil.pull = 1;
-    act = "world";
-    const wanted = (one) => one.depth === 1 || isWide || TRAIL.includes(one.parent.id);
-    for (const one of nodes) {
-      Object.assign(one, { goal: wanted(one) ? 1 : 0, p: wanted(one) ? 0.98 : 0, v: 0 });
-      if (one.depth > 1 && wanted(one)) one.parent.isOpen = true;
-    }
-    last = nodes.findLast(({ isOpen, id }) => isOpen && TRAIL.includes(id));
-  }
-  if (isWide) world.front.value = 330;
-  if (isWide) chairSize = 1;
-  if (isWide) place({ x: 0, y: 0, z: 4, far: farFor(film.isTall ? 78 : 150, 128, 0.82), down: 0.82, round: 0, open: 0.012 });
-  if (to === "fall") {
-    world.front.value = 1500;
-    world.curl.value = 1;
-    place(overGlobe());
-  }
-  if (late >= 7) place({ x: 0.2, y: 0, z: 0.6, far: nearPen(), down: 0.72, round: 0, open: 0.05 });
-  if (to === "draw") {
-    settle();
-    clean();
-    Object.assign(lead, { drawn: 0, isMine: false, wants: false });
-  }
-  void play(to);
-}
-const overGlobe = () => ({ x: 0, y: -GLOBE - (film.H < 500 ? 118 : 64), z: 0, far: (840 * 0.5) / (high * (film.W > film.H ? (film.H < 500 ? 0.66 : 0.77) : Math.min(0.86, (film.W / film.H) * 0.92))), down: 0.86, round: 0.12, open: 0 });
-async function wholeAct() {
-  act = "whole";
-  await film.wait(0.7);
-  sound.theme("pluck", { beat: 0.66, loud: 0.42 });
-  sound.mood("home", { loud: 0.3, open: 600, seconds: 4 });
-  await film.wait(1.6);
-  await words.say("coffee", { seconds: 3 });
-  await words.say("you", { seconds: 4.2 });
-}
+const overGlobe = () => ({ x: 0, y: -GLOBE + (film.H < 500 ? -20 : 8), z: 0, far: (840 * 0.5) / (high * (film.W > film.H ? (film.H < 500 ? 0.66 : 0.77) : Math.min(0.86, (film.W / film.H) * 0.92))), down: 0.86, round: 0.12, open: 0 });
 
 await Promise.race([document.fonts.load("500 20px Fraunces"), new Promise((done) => setTimeout(done, 2500))]);
 printOn();
 language(words.language);
-film.start();
+film.start(renderer);
 place({ x: 0.2, y: 0, z: 0.4, far: nearPen(), down: 0.62, round: -0.05, open: 0.055 });
 goal.down = 0.86;
 pencil.yaw = lies();
-void opening(film, { to: glint }).then(() => run === 0 && play());
 
 globalThis.film = Object.defineProperties(film, Object.getOwnPropertyDescriptors({
-  jump,
   /** For the tour: always the same, whatever the machine. */
   tier: (to) => ((isFixed = true), setTier(to)),
-  graphics,
-  view, world, lens, nodes, lead, pencil, place, look, goal,
-  isReady: () => areThere && nodes.every((one) => one.depth === 1 || isMade(one)),
+  /** For the tour: runs until something is so, without drawing on the way. */
+  async to(test, most = 60) {
+    film.isBlind = true;
+    let isFound = false;
+    for (let t = 0; t < most && !(isFound = Boolean(test())); t += 0.05) await film.run(0.05, 0.05);
+    film.isBlind = false;
+    return isFound;
+  },
+  graphics, view, world, lens, nodes, pencil, cast, ways, sign, words,
+  isReady: () => areThere && nodes.every((one) => one.depth === 1 || isMade(one)) && wanted.every(isMade),
   get act() { return act; },
-  get pulls() { return pulls; },
-  get trade() { return trade; },
-  get state() { return { act, pulls, held: held?.id ?? held?.home, kind: hand.kind, isDown: hand.isDown, last: last?.id, idle: film.idle, x: hand.x, y: hand.y, from: hand.from }; },
+  get shop() { return shop; },
   get isOver() { return words.isOver; },
-  /** Where one of them is on the screen, by its name. */
-  find: (id) => { const one = nodes.find((node) => node.id === id && node.p > 0.5); return one && { ...onScreen(one.px, one.up + 0.9, one.pz), isOpen: one.isOpen, isRipe: isRipe(one) }; },
-  along,
+  get line() { return document.getElementById("together-line").textContent; },
 }));
+
+await opening(film, { to: glint });
+await pencilAct();
+await apartAct();
+await whoAct();
+await pieceAct();
+await scarceAct();
+await adaptAct();
+await pricesAct();
+await fallAct();
+await takeAct();
+await ideaAct();
+quietAll();
+await words.end({ from: glint });
+act = "over";

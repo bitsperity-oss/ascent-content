@@ -1,16 +1,18 @@
-// Don't Read This. A page is torn open word by word, asks a question, stands up and is a mountain.
+// Reach In. A schoolbook page is torn open, asks a question, stands up and is a mountain of works.
 import { clamp, createFilm, follow, isCalm, mix, smooth, smoother } from "../../shared/together/film.js";
 import { opening, place as placeStar, skip } from "../../shared/together/star.js";
+import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
 import { createClimb, PLACES } from "./film/climb.js";
 import { createLoose } from "./film/loose.js";
 import { ASK, createMountain, mountain, writeLine, writeMountain } from "./film/mountain.js";
 import { createPage, layout, paper } from "./film/page.js";
 import { along, bake, EM, heightAt, WAYS } from "./film/shape.js";
-import { camera, fit, print, samples, show, THREE, world } from "./film/stage.js";
+import { camera, fit, print, renderer, samples, show, THREE, world } from "./film/stage.js";
 import { known, page as pages, spoken } from "./film/text.js";
 import { cut, widthOf } from "./film/type.js";
 import { sound, voice } from "./film/voice.js";
+import times from "./voice.json";
 import { createHeart } from "./film/worlds/heart.js";
 import { createPlanet } from "./film/worlds/planet.js";
 import { createSea } from "./film/worlds/sea.js";
@@ -28,7 +30,6 @@ const caret = document.querySelector("#caret");
 
 let isTall;
 let HALF;
-const DWELL = [13, 9.5, 13, 12.5, 10, 9.5];
 
 const film = createFilm({
   step,
@@ -42,7 +43,7 @@ const film = createFilm({
     if (climb) climb.sky.pixel.value = ratio * clamp(H / 800, 0.7, 1.4);
     if (climb) climb.sky.shape.value = W / H;
     if (state.act === "page" && state.isTurned) toTheBlank();
-    else if (state.act === "page" && state.focus < 0) overview(next());
+    else if (state.act === "page" && state.focus < 0) overview(-1);
     else if (state.act === "page") closeTo(state.focus);
   },
 });
@@ -57,6 +58,8 @@ const words = await new Promise((done) => {
   });
 });
 const { ask } = pages[language];
+const teller = createTeller(film, sound, words, times);
+const { tell } = teller;
 
 // ----------------------------------------------------------------------------------------------- the page
 const scene = new THREE.Scene();
@@ -159,7 +162,7 @@ function compose() {
 }
 
 // --------------------------------------------------------------------------------------------- the state
-const state = { act: "page", at: -1, focus: -1, since: 0, torn: 0, isTurned: false, goal: 0, typed: 0, answer: "", isLit: false, isReady: false };
+const state = { act: "page", at: -1, focus: -1, since: 0, torn: 0, isTurned: false, isSettled: false, goal: 0, typed: 0, answer: "", isLit: false, isReady: false };
 const tears = [0, 1, 2, 3, 4, 5].map(() => ({ open: 0, goal: 0, since: 0, crack: 0 }));
 const eye = { at: new THREE.Vector3(0, 0, 100), to: new THREE.Vector3(), calm: 0 };
 const goal = { to: new THREE.Vector3(), far: 100, lean: 0, speed: 1.6 };
@@ -170,11 +173,12 @@ const panOf = (x) => clamp(x / 26, -0.8, 0.8);
 
 /** The whole page, or as much of it as can still be read. */
 function overview(i) {
-  const tall = -sheet.low + 7;
+  const tall = -sheet.low + 13;
   const aspect = film.W / film.H;
   const whole = Math.max(tall, (sheet.column + 3.2) / aspect);
   const view = Math.min(whole, film.H / 10.5);
-  let y = (sheet.low + 1) / 2;
+  // Below the page the narrator needs a little room.
+  let y = (sheet.low + 1) / 2 - 2.6;
   if (view < tall) y = clamp((i >= 0 ? keys[i].y : 0) - 2, sheet.low - 3 + view / 2, 4 - view / 2);
   goal.to.set(0, y, 0);
   goal.far = view / 2 / HALF;
@@ -183,7 +187,7 @@ function closeTo(i) {
   const { x, y, radius } = keys[i];
   const aspect = film.W / film.H;
   const view = Math.max(radius * (i === 2 || i === 3 ? 3.7 : 3.0), (radius * (i === 3 ? 3.5 : 3.0)) / aspect);
-  goal.to.set(x * (aspect > 1 ? 0.86 : 1), y - (i === 0 ? radius * 0.35 : i === 3 ? -radius * 0.2 : 0), 0);
+  goal.to.set(x * (aspect > 1 ? 0.86 : 1), y - (i === 0 ? radius * 0.35 : i === 2 ? radius * 0.45 : i === 3 ? -radius * 0.2 : 0), 0);
   goal.far = view / 2 / HALF;
 }
 /** The empty paper under the page, where something is asked. */
@@ -191,22 +195,17 @@ function toTheBlank() {
   goal.to.set(0, blank, 0);
   goal.far = askFar * EM;
 }
-const next = () => tears.findIndex(({ goal }) => goal < 1);
 
-/** Begins to tear a word, or tears it all the way. */
-function tear(i, isAll = true) {
+/** Tears a word open. `isNear`: the camera goes there. */
+function tear(i, isNear = true) {
   const one = tears[i];
-  if (state.act !== "page" || !state.isReady || one.goal >= 1) return;
-  if (one.goal === 0) {
-    words.hush();
-    voice.tear(0.5, panOf(keys[i].x));
-    one.goal = 0.2;
-    const n = state.torn++;
-    const [chord, loud] = [["night", 0.3], ["open", 0.34], ["warm", 0.38], ["night", 0.42], ["lift", 0.46], ["hope", 0.5]][Math.min(n, 5)];
-    sound.mood(chord, { loud, open: 500 + n * 130, seconds: 1.4 });
-  }
-  if (!isAll) return;
+  if (state.act !== "page" || one.goal >= 1) return;
+  voice.tear(0.5, panOf(keys[i].x));
   one.goal = 1;
+  const n = state.torn++;
+  const [chord, loud] = [["open", 0.34], ["warm", 0.38], ["night", 0.4], ["warm", 0.42], ["lift", 0.46], ["hope", 0.5]][Math.min(n, 5)];
+  sound.mood(chord, { loud, open: 500 + n * 130, seconds: 1.4 });
+  if (!isNear) return;
   state.focus = i;
   state.since = 0;
   closeTo(i);
@@ -252,7 +251,6 @@ function stepPage(dt, time) {
     paper.glow.value[i].set(...worlds[i].light, 0);
   });
   const isNear = (i) => state.focus === i;
-  const upNext = next();
   // The sea
   if (tears[0].open > 0) {
     const s = tears[0].since;
@@ -269,14 +267,14 @@ function stepPage(dt, time) {
   lure.strong = follow(lure.strong, isNear(2) && hand.moved < 1.2 ? 0.75 : 0, dt, 3);
   lure.x = clamp(hand.page.x, -24, 24);
   lure.y = hand.page.y;
-  const isHome = tears[2].since > 11.5 || (tears[2].since > 7.5 && !isNear(2));
+  const isHome = state.isSettled;
   worlds[2].tick(dt, tears[2].open, isHome ? 1 : 0);
   voice.wings.set({ loud: tears[2].open > 0.3 && !worlds[2].isOver ? (isNear(2) ? 0.07 : 0.02) * (isHome ? 0.6 : 1) : 0, frequency: 2200 + 900 * Math.sin(time * 1.3), pan: panOf(keys[2].x) }, 0.4);
   // The planet
   worlds[3].push.value = follow(worlds[3].push.value, isNear(3) && hand.isDown ? 3 : 0, dt, 1.2);
   worlds[3].tick(dt, tears[3].open, 0);
   // The star shines through before it comes.
-  before = follow(before, tears[4].open > 0 ? 0.4 : upNext === 4 && state.since > 5 ? 1 : 0, dt, 0.8);
+  before = follow(before, tears[4].open > 0 ? 0.4 : 0, dt, 0.8);
   hot = follow(hot, tears[4].open > 0.3 ? (isNear(4) ? 1 : 0.34) : 0, dt, 1.4);
   worlds[4].tick(dt, tears[4].open, before, hot);
   voice.glow.set({ loud: 0.10 * hot, frequency: 160 + 240 * hot, pan: panOf(keys[4].x) }, 0.5);
@@ -288,23 +286,10 @@ function stepPage(dt, time) {
   }
   loose.done();
 
-  // The one that is next breathes under the page, and a finger pushes.
-  const hint = upNext >= 0 && state.isReady ? keys[upNext] : undefined;
-  if (hand.isDown && hand.key < 0) paper.press.value.set(hand.page.x, hand.page.y, follow(paper.press.value.z, -0.7, dt, 14), 2.6);
-  else if (hint) paper.press.value.set(hint.x, hint.y, (isCalm ? 0.12 : 0.30) * Math.max(0, Math.sin(time * 1.9)) ** 3 * smooth((film.idle - 2) / 3), 2.4);
+  // A finger pushes the paper.
+  if (hand.isDown) paper.press.value.set(hand.page.x, hand.page.y, follow(paper.press.value.z, -0.7, dt, 14), 2.6);
   else paper.press.value.z *= 0.9;
 
-  // Who does nothing is shown.
-  const isFree = state.focus < 0 || state.since > DWELL[state.focus];
-  if (state.isReady && !hand.isDown) {
-    if (state.focus >= 0 && state.since > DWELL[state.focus] - 1.6 && upNext >= 0 && film.idle > 1.2) {
-      overview(upNext);
-      goal.lean = isCalm ? 0 : 0.09;
-      goal.speed = 1.5;
-      if (state.since > DWELL[state.focus]) state.focus = -1;
-    }
-    if (isFree && upNext >= 0 && film.idle > (state.torn === 0 ? 10 : 2.2) && state.since > (state.torn === 0 ? 0 : DWELL[lastFocus()] + 1.5)) tear(upNext);
-  }
   now.far = follow(now.far, goal.far, dt, goal.speed);
   now.lean = follow(now.lean, goal.lean, dt, goal.speed);
   eye.to.x = follow(eye.to.x, goal.to.x, dt, goal.speed);
@@ -316,8 +301,6 @@ function stepPage(dt, time) {
 let before = 0;
 let hot = 0;
 let grownAt = 0;
-let lastOne = 0;
-const lastFocus = () => (state.focus >= 0 ? (lastOne = state.focus) : lastOne);
 
 // ------------------------------------------------------------------------------------------- the camera of the night
 /** Keys of a flight: [seconds, at, to] in units. The way between them is round. */
@@ -431,7 +414,6 @@ function draw() {
     print.grain.value = 0.010 + 0.006 * paper.dim.value;
     print.mend.value = 0;
     show(scene, 0.26);
-    placeButtons();
   } else {
     mountain.eye.value.copy(camera.position);
     const dark = mountain.night.value;
@@ -466,50 +448,21 @@ const button = (label, act) => {
   hands.append(one);
   return one;
 };
-const buttons = tears.map((_, i) => button(words.of("open")(/\*(.+?)\*/.exec(pages[language].text[i])[1]), () => tear(i)));
-const step1 = button(words.of("climb"), () => up());
-step1.hidden = true;
 const lightIt = button(words.of("light"), () => (state.isLit = true));
 lightIt.hidden = true;
-let count = 0;
-function placeButtons() {
-  if (count++ % 6) return;
-  keys.forEach(({ x, y, wide }, i) => {
-    const p = onScreen(x, y, 0);
-    const em = film.H / (2 * HALF * now.far);
-    const w = Math.max(44, wide * em * 1.3);
-    buttons[i].style.cssText = `left:${p.x - w / 2}px;top:${p.y - 22}px;width:${w}px;height:44px`;
-    buttons[i].disabled = tears[i].goal >= 1 || !state.isReady;
-  });
-}
 const ray = new THREE.Raycaster();
 const ground = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
 function onPage(event) {
   ray.setFromCamera(v2.set((event.clientX / film.W) * 2 - 1, 1 - (event.clientY / film.H) * 2, 0), camera);
   ray.ray.intersectPlane(ground, hand.page);
 }
-const wordAt = ({ x, y }, reach) => {
-  let best = -1;
-  let least = reach;
-  keys.forEach((key, i) => {
-    if (tears[i].goal >= 1) return;
-    const d = Math.hypot(Math.max(0, Math.abs(x - key.x) - key.wide / 2), (y - key.y) * 1.2);
-    if (d < least) [best, least] = [i, d];
-  });
-  return best;
-};
 canvas.addEventListener("pointerdown", (event) => {
   canvas.setPointerCapture(event.pointerId);
   hand.isDown = true;
-  hand.start = { x: event.clientX, y: event.clientY, climb: state.goal, look: goal.to.y };
-  hand.key = -1;
-  if (state.act === "page" && state.isReady) {
+  if (state.act === "page") {
     onPage(event);
     hand.moved = 0;
-    // On a phone the words are small: whoever hits the paragraph means its word.
-    hand.key = wordAt(hand.page, event.pointerType === "mouse" ? 3.2 : 4.6);
-    if (hand.key >= 0) tear(hand.key, false);
-    else if (!tears.some(({ open }, i) => open > 0.3 && Math.hypot(hand.page.x - keys[i].x, hand.page.y - keys[i].y) < keys[i].radius)) voice.crumple(panOf(hand.page.x));
+    if (state.focus < 0) voice.crumple(panOf(hand.page.x));
   }
   if (state.act === "ask") answer.focus();
   if (state.act === "dark") state.isLit = true;
@@ -518,45 +471,14 @@ canvas.addEventListener("pointermove", (event) => {
   hand.x = (event.clientX / film.W) * 2 - 1;
   hand.y = 1 - (event.clientY / film.H) * 2;
   climb.sky.touch.value.set(hand.x * (film.W / film.H), hand.y, 1);
-  if (state.act === "page") {
-    onPage(event);
-    if (event.pointerType === "mouse" || hand.isDown) hand.moved = 0;
-    canvas.style.cursor = wordAt(hand.page, 1.2) >= 0 ? "grab" : "";
-  }
-  if (!hand.isDown || !hand.start) return;
-  const [dx, dy] = [event.clientX - hand.start.x, event.clientY - hand.start.y];
-  if (hand.key >= 0) {
-    // The hand pulls the tear open; the farther, the wider.
-    const far = Math.hypot(dx, dy) / (Math.min(film.W, film.H) * 0.22);
-    const one = tears[hand.key];
-    if (one.goal < 1) one.goal = Math.max(one.goal, Math.min(0.72, 0.2 + far * 0.55));
-    if (far > 0.9) tear(hand.key);
-  } else if (state.act === "page" && state.focus < 0 && Math.abs(dy) > 12) goal.to.y = clamp(hand.start.look + (dy / film.H) * goal.far * HALF * 2, sheet.low, 0);
-  if (state.act === "climb") state.goal = clamp(hand.start.climb + (dy / film.H) * 2.4, 1, 6);
+  if (state.act !== "page") return;
+  onPage(event);
+  hand.moved = 0;
 });
-const letGo = () => {
-  if (hand.key >= 0) tear(hand.key);
-  if (state.act === "climb" && hand.start && Math.abs(state.goal - hand.start.climb) < 0.06) up();
-  else if (state.act === "climb") state.goal = Math.round(state.goal + (state.goal > (hand.start?.climb ?? 0) ? 0.3 : -0.3));
-  hand.isDown = false;
-  hand.key = -1;
-};
-canvas.addEventListener("pointerup", letGo);
-canvas.addEventListener("pointercancel", letGo);
-addEventListener("wheel", (event) => {
-  if (state.act !== "climb" || Math.abs(event.deltaY) < 4 || film.time < wheelAt) return;
-  wheelAt = film.time + 0.7;
-  state.goal = clamp(Math.round(state.goal) + (event.deltaY < 0 ? 1 : -1), 1, 6);
-}, { passive: true });
-let wheelAt = 0;
+for (const kind of ["pointerup", "pointercancel"]) canvas.addEventListener(kind, () => (hand.isDown = false));
 addEventListener("keydown", (event) => {
-  if (document.activeElement === answer) return;
-  if (state.act === "climb" && ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"].includes(event.key)) state.goal = clamp(Math.round(state.goal) + (["ArrowUp", "ArrowRight"].includes(event.key) ? 1 : -1), 1, 6);
-  if (state.act === "ask" && event.key.length === 1) answer.focus();
+  if (document.activeElement !== answer && state.act === "ask" && event.key.length === 1) answer.focus();
 });
-function up() {
-  if (state.act === "climb") state.goal = Math.min(6, Math.floor(Math.max(state.goal, trip.climb + 0.35)) + 1);
-}
 answer.setAttribute("aria-label", words.of("write"));
 answer.addEventListener("input", () => (film.touched(), voice.key()));
 answer.addEventListener("keydown", (event) => {
@@ -578,10 +500,10 @@ function placeAnswer() {
 function enterNight() {
   state.act = "ask";
   samples(2);
-  document.querySelectorAll("#hands button").forEach((one, i) => i < tears.length && (one.hidden = true));
   scene.clear();
 }
 async function askIt() {
+  void tell("ask", { isShown: false });
   while (state.typed < question.reduce((sum, { many }) => sum + many, 0)) {
     type(state.typed + 1);
     if (state.typed % 2) voice.key();
@@ -613,10 +535,10 @@ async function rise() {
     voice.rustle.set({ loud: 0.03 + 0.10 * k, frequency: 2400 + 2200 * k });
   });
   await film.wait(3.4);
-  void words.say("line", { seconds: 4.2 });
+  void tell("line", { rest: 1 });
   sound.mood("tense", { loud: 0.35, open: 420, seconds: 3 });
   await film.wait(5.0);
-  words.hush();
+  teller.ready("ascent", "stepOne", "stepTwo");
   voice.rustle.set({ loud: 0 }, 0.5);
   sound.hush(0.4);
   await film.wait(1.1);
@@ -650,27 +572,29 @@ async function rise() {
 
 async function goUp() {
   state.act = "climb";
-  step1.hidden = false;
-  step1.style.cssText = "left:30%;top:20%;width:40%;height:50%";
   voice.wind.set({ loud: 0.035, frequency: 420 }, 3);
+  const to = async (light) => {
+    state.goal = light;
+    await film.until(() => Math.abs(trip.climb - light) < 0.3);
+  };
+  // The narrator starts on the way, so that the picture and the sentence arrive together.
   state.goal = 1;
-  void words.say("made", { seconds: 4 });
-  let isSaid = false;
-  for (;;) {
-    film.idle = Math.min(film.idle, 100);
-    const from = state.goal;
-    await film.until(() => Math.abs(trip.climb - state.goal) < 0.05);
-    if (trip.climb > 3.8 && !isSaid) {
-      isSaid = true;
-      void words.say("alone", { seconds: 3.6 });
-    }
-    if (state.goal >= 6 && trip.climb > 5.9) break;
-    const since = film.time;
-    await film.until(() => state.goal !== from || (film.idle > 2.6 && film.time - since > 2.3));
-    if (state.goal === from && !hand.isDown) state.goal = Math.min(6, Math.round(from) + 1);
+  await tell("ascent", { rest: 0.8 });
+  const names = ["s1", "s2", "s3"];
+  for (const [i, line] of ["stepOne", "stepTwo", "stepThree"].entries()) {
+    teller.ready(["stepTwo", "stepThree", "alone"][i]);
+    teller.steps(names, i + 1);
+    state.goal = i + 2;
+    await film.wait(0.8);
+    await tell(line, { rest: 0.7 });
+    await to(i + 2);
   }
-  await film.wait(2.6);
-  step1.hidden = true;
+  teller.noSteps();
+  state.goal = 5;
+  await film.wait(0.6);
+  await tell("alone", { rest: 0.4 });
+  await to(6);
+  await film.wait(1.6);
 }
 
 async function toTheSky() {
@@ -681,19 +605,19 @@ async function toTheSky() {
   };
   sound.mood("open", { loud: 0.6, open: 2200, seconds: 3 });
   for (let i = 0; i < 22; i++) sound.note("bell", [74, 78, 81, 83, 86, 88, 90, 93][Math.floor(Math.random() * 8)], { loud: 0.035, late: 1 + i * 0.36 + Math.random() * 0.3, pan: Math.random() * 1.8 - 0.9, wet: 1 });
-  void words.say("sky", { seconds: 4 });
+  teller.ready("sky", "dark", "yours", "take", "next");
+  void tell("sky", { rest: 1 });
   await flow(8.1, 7);
   climb.sky.hole.value.z = 0.115;
   void film.during(5, (k) => (climb.sky.hole.value.w = smooth(k * 1.4 - 0.4)));
   await flow(9.6, 7.5);
   state.act = "dark";
   lightIt.hidden = false;
-  void words.say("dark", { seconds: 4.4 });
-  await film.until(() => state.isLit, 7.5);
+  void tell("dark", { rest: 1.5 });
+  await film.until(() => state.isLit, 7);
   state.isLit = true;
   lightIt.hidden = true;
   mine.textContent = state.answer;
-  words.hush();
   voice.silence();
   await film.wait(1.5);
   // One light more
@@ -708,15 +632,18 @@ async function toTheSky() {
   // What was written is up there now.
   mine.classList.add("shown");
   await film.wait(state.answer ? 3 : 1.2);
-  await words.say("name", { seconds: 3.4 });
-  await words.say("yours", { seconds: 4 });
+  await tell("yours", { rest: 1.4 });
+  await tell("take", { rest: 1.6 });
+  await tell("next", { rest: 1 });
 }
 
 /** Goes on only as long as the page is what is shown. */
 const stay = () => (state.act === "page" ? undefined : new Promise(() => {}));
+/** Which paragraph is about the starlings. */
+const STARLINGS = 2;
 async function play() {
   document.body.classList.add("paper");
-  film.start();
+  film.start(renderer);
   overview(0);
   eye.to.copy(goal.to);
   now.far = goal.far;
@@ -725,26 +652,43 @@ async function play() {
   page.more.setY(stopAt, 0);
   page.more.needsUpdate = true;
   state.isReady = true;
-  state.since = 0;
-  film.idle = Math.min(film.idle, 0.5);
-  sound.mood("alone", { loud: 0.12, open: 300 });
-  await film.until(() => state.torn > 0, 5);
-  await stay();
-  if (state.torn === 0) void words.say("touch", { seconds: Infinity });
-  await film.until(() => state.torn > 0);
-  await film.until(() => state.focus >= 0);
-  await film.wait(5);
-  await stay();
-  if (state.focus >= 0 && state.torn < 3) await words.say("meant", { seconds: 3.4 });
-  await film.until(() => tears[5].goal >= 1 && next() < 0 && state.since > DWELL[lastFocus()] - 1);
+  sound.mood("alone", { loud: 0.2, open: 340 });
+  teller.ready("page", "forget", "word", "flock", "reach");
+  await tell("page", { rest: 0.7 });
+  await tell("forget", { rest: 1 });
+  // One word is torn open, and the same birds are there.
+  const said = tell("word");
+  await film.wait(1.1);
+  tear(STARLINGS);
+  await said;
+  await film.until(() => tears[STARLINGS].open > 0.95, 5);
+  await film.wait(0.8);
+  await tell("flock", { rest: 0.6 });
+  hand.moved = 9;
+  teller.ready("better", "more", "nowhere");
+  await tell("reach", { rest: 5 });
+  await tell("better", { rest: 0.3 });
+  // And now all the others, one after the other, with the whole page in the picture.
+  state.isSettled = true;
+  state.focus = -1;
+  overview(-1);
+  goal.lean = isCalm ? 0 : 0.12;
+  goal.speed = 1.1;
+  void (async () => {
+    for (const i of [0, 1, 3, 4, 5]) {
+      tear(i, false);
+      await film.wait(1.7);
+    }
+  })();
+  await tell("more", { rest: 0.7 });
+  await tell("nowhere", { rest: 0.8 });
   // The whole page once more, before it is turned
   state.focus = -1;
-  overview(keys.length - 1);
   goal.speed = 0.9;
   goal.lean = isCalm ? 0 : 0.16;
   sound.mood("home", { loud: 0.6, open: 1500, seconds: 2 });
-  await film.until(() => worlds[5].grown.value >= worlds[5].long - 1, 9);
-  await film.wait(4.2);
+  teller.ready("ask", "line");
+  await film.wait(1.2);
   voice.silence();
   state.isTurned = true;
   toTheBlank();

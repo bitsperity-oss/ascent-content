@@ -1,0 +1,30 @@
+{
+ "en": {
+  "statement": 4.9,
+  "cash": 5.18,
+  "idea": 5.47,
+  "stepOne": 13.59,
+  "stepTwo": 7.46,
+  "stepThree": 8.8,
+  "try": 6.08,
+  "cannot": 3.05,
+  "name": 4.99,
+  "honest": 6.29,
+  "take": 3.89,
+  "next": 7.39
+ },
+ "de": {
+  "statement": 4.86,
+  "cash": 4.23,
+  "idea": 5.83,
+  "stepOne": 11.38,
+  "stepTwo": 7.35,
+  "stepThree": 9.25,
+  "try": 6.31,
+  "cannot": 2.75,
+  "name": 4.9,
+  "honest": 6.56,
+  "take": 3.74,
+  "next": 6.17
+ }
+}

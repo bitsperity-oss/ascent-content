@@ -157,7 +157,7 @@ addBoat(-3.2, -0.95, 0.5, 0);
 
 /** Boats out in the bay, with people who came to see the lights. */
 export const others = [
-  [15.2, -26.5, -0.5, [["ida", -0.9, 1], [{ child: true, seed: 5 }, 0.55, -1]]],
+  [15.2, -26.5, -0.5, [["ida", 0.35, 1], [{ child: true, seed: 5 }, -0.75, 1]]],
   [2.5, -21, 0.7, [["tomas", 0, 1]]],
   [27, -34, 0.2, [["amara", 0.1, 1]]],
   [9, -45, 2.6, [["nora", -0.8, 1], ["elif", 0.8, -1]]],
@@ -211,8 +211,8 @@ export function growReeds(patches) {
       geometry,
       new THREE.ShaderMaterial({
         side: THREE.DoubleSide,
-        uniforms: { ...world, brush },
-        vertexShader: `attribute vec4 root; attribute float bend; uniform float time; uniform vec4 brush; varying vec3 at_, n_; varying float up_;
+        uniforms: world,
+        vertexShader: `attribute vec4 root; attribute float bend; uniform float time; varying vec3 at_, n_; varying float up_;
 void main(){
   float y = position.y, k = y * y;
   ${isHead ? "float thick = y > .80 && y < .955 ? 3.4 * smoothstep(.80, .815, y) * smoothstep(.955, .94, y) + .35 : .35;" : "float thick = pow(1. - y, .55) * (.6 + .6 * smoothstep(0., .2, y));"}
@@ -221,7 +221,6 @@ void main(){
   float c = cos(root.w), s = sin(root.w);
   p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
   vec2 lean = vec2(c, s) * bend * k * root.z * .75 + vec2(wind, wind * .4) * k * root.z;
-  vec2 away = root.xy - brush.xy; lean += normalize(away + 1e-4) * brush.z * exp(-dot(away, away) * 3.) * k;
   p.xz += lean; p.y -= dot(lean, lean) * .42 / root.z;
   at_ = vec3(root.x, 0., root.y) + p; up_ = y;
   n_ = normalize(vec3(s, .25, c) + vec3(position.x * 60. * c, 0., 0.));
@@ -246,7 +245,6 @@ void main(){
   for (const old of reeds.children.slice()) reeds.remove(old), old.geometry.dispose();
   reeds.add(make(strip(12, 0.0095), blades, false), make(strip(40, 0.0062), heads, true));
 }
-export const brush = { value: new THREE.Vector4(0, 0, 0, 0) };
 const reeds = new THREE.Group();
 scene.add(reeds);
 

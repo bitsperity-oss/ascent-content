@@ -275,7 +275,7 @@ export function scatter(isFree) {
 const lathe = (points, n = 72) => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), n);
 const OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 export const ufo = (() => {
-  const own = { shine: { value: 1 }, warm: { value: 0.3 }, blink: { value: 1 }, belly: { value: 0.4 } };
+  const own = { shine: { value: 1 }, warm: { value: 0.3 }, blink: { value: 1 }, belly: { value: 0.4 }, size: { value: 1 } };
   const vertexShader = "varying vec3 at, n, o; void main(){ vec4 p = modelMatrix * vec4(position, 1.); at = p.xyz; o = position; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * p; }";
   const hull = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
@@ -314,7 +314,7 @@ void main(){ vec3 m = normalize(n), to = normalize(eye - at); float e = pow(max(
   const star = mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     ...OVER,
     uniforms: { ...world, ...own },
-    vertexShader: "varying vec2 q; void main(){ q = position.xy * 2.; vec4 p = viewMatrix * modelMatrix * vec4(0., 0., 0., 1.); p.xy += position.xy * 2.7; p.z += .62; gl_Position = projectionMatrix * p; }",
+    vertexShader: "varying vec2 q; uniform float size; void main(){ q = position.xy * 2.; vec4 p = viewMatrix * modelMatrix * vec4(0., 0., 0., 1.); p.xy += position.xy * 2.7 * size; p.z += .62 * size; gl_Position = projectionMatrix * p; }",
     fragmentShader: `varying vec2 q; uniform float warm; ${GLSL}
 void main(){ vec2 a = abs(q) * mix(2.5, 1.7, warm); float r = length(a); float s = pow(a.x * .8 + .002, .55) + pow(a.y * .62 + .002, .55); float star = smoothstep(.86, .60, s); float halo = exp(-r * 3.6) * .42 + exp(-r * 10.) * 1.1;
   vec3 c = vec3(1.,.93,.76) * star * (.7 + 2.4 * warm) + GOLD * halo * (.16 + .8 * warm); c *= smoothstep(1.0, .6, length(q)); gl_FragColor = vec4(c, star * .8); }`,
@@ -347,21 +347,15 @@ void main(){
   star.layers.disable(1);
   all.visible = false;
   scene.add(all);
-  const state = { all, own, at: new THREE.Vector3(12, 9, -6), speed: new THREE.Vector3(), wish: new THREE.Vector3(12, 9, -6), pull: 6, drag: 2.6, tilt: new THREE.Vector2(), wobble: 1, spin: 0, lampAt: new THREE.Vector3() };
-  const push = new THREE.Vector3();
+  const state = { all, own, at: new THREE.Vector3(), size: 0.001, wobble: 0.12, spin: 0, lampAt: new THREE.Vector3() };
   return Object.assign(state, {
     step(dt, time) {
-      // It hangs on a spring, and the spring is a little too soft.
-      push.copy(state.wish).sub(state.at).multiplyScalar(state.pull).addScaledVector(state.speed, -state.drag);
-      state.speed.addScaledVector(push, dt);
-      state.at.addScaledVector(state.speed, dt);
-      const w = isCalm ? 0.3 : 1;
-      state.tilt.x = follow(state.tilt.x, clamp(push.z * 0.018 + state.speed.z * 0.03, -0.6, 0.6), dt, 6);
-      state.tilt.y = follow(state.tilt.y, clamp(-push.x * 0.018 - state.speed.x * 0.045, -0.65, 0.65), dt, 6);
-      state.spin += dt * 0.35 * state.wobble;
+      const sways = state.wobble * (isCalm ? 0.3 : 1);
+      state.spin += dt * 0.12;
+      own.size.value = state.size;
+      all.scale.setScalar(state.size);
       all.position.copy(state.at);
-      all.position.y += Math.sin(time * 1.9) * 0.09 * state.wobble * w;
-      all.rotation.set(state.tilt.x + Math.sin(time * 2.3) * 0.05 * state.wobble * w + (state.bow ?? 0), state.spin, state.tilt.y + Math.cos(time * 1.7) * 0.06 * state.wobble * w, "XZY");
+      all.rotation.set(Math.sin(time * 2.3) * 0.05 * sways, state.spin, Math.cos(time * 1.7) * 0.06 * sways, "XZY");
       all.updateMatrixWorld();
       star.getWorldPosition(state.lampAt);
       lamps.forEach((one, i) => (one.scale.setScalar(0.8 + 0.3 * Math.max(0, Math.sin(time * 4 - i * 1.257)))));

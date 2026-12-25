@@ -27,7 +27,7 @@ const stroke = material({
   float t = mix(amount * edge, taken(amount * edge * 1.05, at_.xz), close);
   vec3 graphite = vec3(.085,.082,.08), gold = vec3(.93,.53,.06);
   float golden = step(.45, fract(seed_ * 7.7)) * smoothstep(0., .12, gather);
-  c = mix(graphite, gold, max(golden * .9, hot_)) * bright; alpha = clamp(t * mark_.y * mix(1., 1.6, hot_), 0., 1.);`,
+  c = mix(graphite, gold, max(golden * .9, hot_)) * bright * mix(evening(at_.xz), vec3(1.), min(hot_, 1.)); alpha = clamp(t * mark_.y * mix(1., 1.6, hot_), 0., 1.);`,
   transparent: true,
   depthWrite: false,
   side: THREE.DoubleSide,

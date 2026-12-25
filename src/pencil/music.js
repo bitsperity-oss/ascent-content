@@ -4,40 +4,15 @@ import { clamp } from "../../shared/together/film.js";
 
 const pan = (x) => clamp((x / innerWidth) * 2 - 1, -1, 1) * 0.6;
 const high = (i) => SCALE[clamp(Math.round(i), 0, SCALE.length - 1)];
-// A small melody that the pulls walk along, so that it goes somewhere.
+// A small melody that the parts walk along, so that it goes somewhere.
 const WALK = [7, 9, 10, 8, 11, 10, 12, 9, 13, 12, 14, 11, 15, 13, 16, 14];
 let step = 0;
-let hum;
 const scratch = sound.bed({ type: "bandpass", frequency: 2400, q: 0.9, wet: 0.05 });
 const rush = sound.bed({ type: "bandpass", frequency: 400, q: 0.5, wet: 0.5 });
 const room = sound.bed({ type: "lowpass", frequency: 260, wet: 0.1 });
 
 export const music = {
   quietRoom: () => room.set({ loud: 0.012 }, 1),
-  touch(x) {
-    sound.note("wood", 74, { loud: 0.1, pan: pan(x), wet: 0.2 });
-    sound.air({ from: 3200, to: 1800, seconds: 0.05, loud: 0.03, pan: pan(x) });
-  },
-  /** The strain of something that is being pulled: k from 0 to 1. */
-  strain(k) {
-    const inside = sound.inside;
-    if (!inside) return;
-    if (!hum) {
-      const { audio, gain, dry, hall } = inside;
-      const level = gain(0, dry);
-      level.connect(gain(0.3, hall));
-      const tones = [1, 1.005, 2.01].map((times) => {
-        const tone = new OscillatorNode(audio, { type: "triangle", frequency: 110 * times });
-        tone.connect(gain(0.3 / times, level));
-        tone.start();
-        return [tone, times];
-      });
-      hum = { audio, level, tones };
-    }
-    const now = hum.audio.currentTime;
-    hum.level.gain.setTargetAtTime(k > 0 ? 0.02 + k * k * 0.16 : 0, now, k > 0 ? 0.03 : 0.05);
-    for (const [tone, times] of hum.tones) tone.frequency.setTargetAtTime(110 * times * 2 ** (k * 1.05), now, 0.03);
-  },
   /** One notch of the pencil while it slides apart. */
   notch(i, x) {
     sound.note("wood", 66 + i * 3, { loud: 0.16, pan: pan(x), wet: 0.25 });
@@ -52,9 +27,6 @@ export const music = {
     for (let i = 0; i < count; i++) sound.note("pluck", high(at + i * 2 - 2), { loud: 0.2 - i * 0.015, pan: pan(x) + (i - count / 2) * 0.12, late: 0.05 + i * 0.07, wet: 0.6 });
     if (isPerson) sound.note("glass", high(at + 5), { loud: 0.06, late: 0.3, wet: 0.9 });
   },
-  hello(x) {
-    sound.note("pluck", high(10 + Math.random() * 6), { loud: 0.14, pan: pan(x), wet: 0.6 });
-  },
   /** Many at once: n is how many have come so far. */
   many(n, all) {
     const k = n / all;
@@ -68,6 +40,11 @@ export const music = {
     sound.thump({ note: 33, loud: 0.7, seconds: 1.6 });
     sound.air({ from: 900, to: 120, seconds: 1.4, loud: 0.2, type: "lowpass", wet: 0.6 });
     sound.note("wood", 45, { loud: 0.4, wet: 0.7 });
+  },
+  /** A number turns: higher when it climbs, lower when it falls. */
+  price(way) {
+    sound.note("wood", way > 0 ? 78 : 71, { loud: 0.05, wet: 0.2 });
+    sound.note("grain", way > 0 ? 88 : 81, { loud: 0.05 });
   },
   news(i) {
     sound.note("pluck", high(17 - (i % 9)), { loud: 0.055, pan: Math.sin(i * 1.7) * 0.85, wet: 0.8 });

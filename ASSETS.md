@@ -51,6 +51,7 @@ Every file that was not made for this repository stands here, each copy in a row
 | Zen Kurenaido, a font (Latin letters only) | `works/say/hands/kurenaido.woff2` | [The Zen Kurenaido Project](https://fonts.google.com/specimen/Zen+Kurenaido), through Google Fonts | [SIL Open Font License 1.1](src/say/public/hands/OFL-kurenaido.txt) |
 | Mansalva, a font (Latin letters only) | `works/say/hands/mansalva.woff2` | [The Mansalva Project](https://fonts.google.com/specimen/Mansalva), through Google Fonts | [SIL Open Font License 1.1](src/say/public/hands/OFL-mansalva.txt) |
 
-Every sound is made by the code while the work runs, with one exception: the voices in `works/silence/song` were sung before
-by the program in `src/silence/song`, and no outside sound is in them. The previews are pictures of the works. The people in
-the pictures of the apps (`works/gravity/shots`, `works/moonstone`, `works/sand`) are made up.
+Every sound is made by the code while the work runs, with two exceptions. The voices in `works/silence/song` were sung before
+by the program in `src/silence/song`. The narrator in `works/<film>/voice` is no real person: her voice was invented and spoken
+by [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) with `shared/together/speak.py`. No outside sound is in either. The previews are pictures of the works. The people in
+the pictures of the apps (`works/gravity/shots`, `works/moonstone`, `works/sand`) and on the profile in `works/number` are made up.

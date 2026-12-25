@@ -1,7 +1,7 @@
 // The true size of it all: a small box on a shelf, somebody's books, a window, and a cat.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { clamp, follow, isCalm, mix, smooth } from "../../shared/together/film.js";
+import { clamp, isCalm, mix, smooth } from "../../shared/together/film.js";
 import { LOW, sea, SIZE } from "./beach.js";
 import { ball, egg, limb, paint, sculpt } from "./sculpt.js";
 import { GLSL, scene, world } from "./stage.js";
@@ -9,7 +9,7 @@ import { GLSL, scene, world } from "./stage.js";
 const FLOOR = -7;
 const BACK = -66;
 const RIM = 0.95;
-const own = { on: { value: 0 }, screen: { value: 0 }, eyes: { value: 0 }, bare: { value: 1 }, look: { value: new THREE.Vector2(0, -0.3) } };
+const own = { on: { value: 0 }, screen: { value: 0 }, eyes: { value: 0 }, look: { value: new THREE.Vector2(0, -0.3) } };
 /** The light in the room: the small tower, the moon in the window, a lamp in the next room. */
 const ROOM = `
 uniform float on;
@@ -89,8 +89,8 @@ add(new RoundedBoxGeometry(92, 2.6, 9, 2, 0.5), plain, -48, -5 + 1, BACK + 4.5, 
   all.add(cup);
 }
 
-// Somebody's phone, leaning on the cat. On it the real Beacon with a note that lies on three relays.
-export const phone = new THREE.Group();
+// Somebody's phone, leaning on the cat. Held on its side it shows one post as the real Beacon draws it.
+const phone = new THREE.Group();
 {
   const picture = new THREE.TextureLoader().load("beacon.webp");
   picture.anisotropy = 8;
@@ -108,12 +108,47 @@ void main(){ vec2 q = abs(u - .5) * vec2(${w.toFixed(1)}, ${h.toFixed(1)}) - vec
   phone.rotation.set(-0.27, -0.47, 0, "YXZ");
   all.add(phone);
 }
+const LEANS = { at: phone.position.clone(), turn: phone.quaternion.clone() };
+const TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.05, -0.12, Math.PI / 2 + 0.02, "YXZ"));
+const inHand = new THREE.Vector3();
+const turned = new THREE.Quaternion();
 
 // The box: a small computer below, a beach on top.
 add(new RoundedBoxGeometry(SIZE.x + 1.1, 5.4, SIZE.z + 1.1, 5, 1.0), stuff(`void main(){ vec3 m = normalize(n), to = normalize(eye - at); vec3 l = roomLight(at, m); float e = pow(max(1. - max(dot(m, to), 0.), 0.), 3.); vec3 b = vec3(.030,.036,.042);
   float slot = smoothstep(.10, .05, abs(mod(o.x, .62) - .31)) * step(abs(o.y + .5), .85) * step(5.4, o.x) * step(o.x, 10.2) * step(.9, m.z); b *= 1. - .85 * slot;
   vec3 x = b * l * 1.6 + l * e * .14 + TEAL * .05 * smoothstep(1.4, 2.7, o.y) * on; vec2 q = o.xy - vec2(-9.6, -.5); x += step(.9, m.z) * TEAL * (smoothstep(.24, .15, length(q)) * 1.7 + exp(-length(q) * 2.6) * .22) * on; gl_FragColor = vec4(x, 1.); }`), 0, FLOOR + 2.7 + 0.15, LOW.z + SIZE.z / 2);
 for (const [x, z] of [[-10, -7.4], [10, -7.4], [-10, 5.4], [10, 5.4]]) add(new THREE.CylinderGeometry(0.7, 0.7, 0.5, 16), plain, x, FLOOR + 0.2, z, [0.02, 0.02, 0.02]);
+// It needs power, like everything: a cable, a socket with a switch that glows.
+const glows = (color, power) => stuff(`void main(){ vec3 m = normalize(n), to = normalize(eye - at); gl_FragColor = vec4(vec3(${color}) * ${power} * (.55 + .6 * max(dot(m, to), 0.)) * on, 1.); }`);
+const CABLE = [0.045, 0.045, 0.05];
+const cable = (points, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((one) => new THREE.Vector3(...one))), 60, r, 10);
+/** Beside the box, or in front of it where the window is narrow. */
+export const SOCKET = { wide: [-20.5, 13], tall: [-8.5, 18] };
+const sockets = Object.entries(SOCKET).map(([shape, [x, z]]) => {
+  const from = all.children.length;
+  add(new RoundedBoxGeometry(11, 2.6, 5, 4, 0.7), plain, x, FLOOR + 1.3, z, [0.62, 0.6, 0.55]);
+  add(new RoundedBoxGeometry(2.2, 0.7, 3, 3, 0.25), glows("1.,.22,.05", "1.5"), x - 3.6, FLOOR + 2.7, z);
+  add(new THREE.CylinderGeometry(1.75, 1.9, 0.3, 32), plain, x + 1.6, FLOOR + 2.7, z, [0.3, 0.29, 0.27]);
+  add(new RoundedBoxGeometry(2.3, 3, 2.3, 4, 0.6), plain, x + 1.6, FLOOR + 4.1, z, CABLE);
+  add(cable([[x + 1.6, FLOOR + 5.4, z], [x + 2.4, FLOOR + 7.2, z - 0.6], [x + 5.6, FLOOR + 3.6, z - 2.5], ...(shape === "wide" ? [[x + 6.4, FLOOR + 0.5, z - 5], [-13.8, FLOOR + 0.5, 3.5], [-12.2, FLOOR + 1.8, 1]] : [[x + 6, FLOOR + 0.5, z - 5], [-1.5, FLOOR + 0.5, 11], [-1.5, FLOOR + 1.8, 7.4]])], 0.42), plain, 0, 0, 0, CABLE);
+  return { shape, parts: all.children.slice(from) };
+});
+/** A second small disk, for the backup. */
+const spare = new THREE.Group();
+{
+  const put = (shape, material, x, y, z, color = [1, 1, 1]) => {
+    const one = new THREE.Mesh(paint(shape, color), material);
+    one.position.set(x, y, z);
+    spare.add(one);
+  };
+  put(new RoundedBoxGeometry(8.4, 2.4, 12, 4, 0.6), plain, 0, 1.2, 0, [0.16, 0.2, 0.24]);
+  put(new RoundedBoxGeometry(6.4, 0.2, 9.6, 2, 0.1), plain, 0, 2.42, 0, [0.24, 0.29, 0.34]);
+  // It blinks while the words go over.
+  put(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 20).rotateX(Math.PI / 2), glows("1.,.62,.2", "(1.1 + 1.1 * sin(time * 11.))"), -2.4, 1.2, 6.05);
+  put(cable([[-4.2, 1.2, -2], [-6, 0.8, -2.2], [-7.6, 1.3, -2.6], [-9.4, 2.2, -3]], 0.36), plain, 0, 0, 0, CABLE);
+  spare.visible = false;
+  all.add(spare);
+}
 const BOTTOM = FLOOR + 5.5;
 const BED = `float coastAt(float x){ return -4.6 + .35 * sin(x * .42 + .6); } float bedAt(vec2 p){ return max(-2.5, .052 * (p.y - coastAt(p.x))) + .028 * sin(p.x * .5 + 1.3 * sin(p.y * .35)) * sin(p.y * .62 + .4); }`;
 const cut = stuff(`${BED}
@@ -210,21 +245,20 @@ function kneadCat() {
     const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(side * 2.4, -2.7 - i * 0.28, 7.8), new THREE.Vector3(side * 8, -1.2 - i * 0.9, 8.4), new THREE.Vector3(side * (13 - i * 0.4), -2.6 - i * 1.5, 6.4));
     hairs.push(new THREE.Mesh(paint(new THREE.TubeGeometry(curve, 14, 0.045, 4), [1.6, 1.5, 1.4]), plain));
   }
-  // The eyes are there before the cat is.
   const eyes = [-1, 1].map((side) => {
     const one = new THREE.Mesh(paint(new THREE.SphereGeometry(2.45, 48, 32), [1, 1, 1]), new THREE.ShaderMaterial({
       uniforms: { ...world, ...own, side: { value: side } },
       vertexShader: "varying vec3 o, at, n; void main(){ o = position; vec4 p = modelMatrix * vec4(position, 1.); at = p.xyz; n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * p; }",
-      fragmentShader: `varying vec3 o, at, n; uniform float eyes, bare, side; uniform vec2 look; ${GLSL} ${ROOM}
-void main(){ if (o.z < 0. || bare > .5 && eyes < .015) discard; vec2 p = vec2(o.x * side, o.y) / 2.45; p.y -= p.x * .22; float up = .90 * (1. - p.x * p.x * 1.08) * eyes, low = -.78 * (1. - p.x * p.x * 1.08) * mix(1., .9, eyes);
+      fragmentShader: `varying vec3 o, at, n; uniform float eyes, side; uniform vec2 look; ${GLSL} ${ROOM}
+void main(){ if (o.z < 0.) discard; vec2 p = vec2(o.x * side, o.y) / 2.45; p.y -= p.x * .22; float up = .90 * (1. - p.x * p.x * 1.08) * eyes, low = -.78 * (1. - p.x * p.x * 1.08) * mix(1., .9, eyes);
   float cutUp = mix(low + .02, up, eyes); float in_ = smoothstep(-.015, .03, cutUp - p.y) * smoothstep(-.015, .03, p.y - low);
-  if (bare > .5 && in_ < .02) discard; vec2 q = (vec2(o.x, o.y) / 2.45 - look * vec2(.34, .30)); float r = length(q);
+  vec2 q = (vec2(o.x, o.y) / 2.45 - look * vec2(.34, .30)); float r = length(q);
   vec3 iris = mix(vec3(.62,.80,.10), vec3(.05,.42,.20), smoothstep(.15, .85, r)); float ray = texture2D(noise, vec2(atan(q.y, q.x) * .64, r * .10)).r; iris *= .5 + .95 * ray; iris *= smoothstep(.98, .72, r);
   float slit = smoothstep(.05, .0, abs(q.x) - .23 * sqrt(max(0., 1. - q.y * q.y * 1.55))) * step(abs(q.y), .81); vec3 e = mix(iris * 1.05, vec3(.002), slit);
   e += TEAL * pow(max(1. - r, 0.), 2.) * .10; 
   // In each eye stands the small tower.
   vec2 g = q - vec2(-.24, .16); e += GOLD * exp(-length(g * vec2(1., 1.)) * 17.) * 3.2 + vec3(1.,.95,.8) * smoothstep(.06, .03, length(g)) * 2.4; vec2 t = g + vec2(0., .20); e += TEAL * smoothstep(.02, .0, abs(t.x) - .035 - max(-t.y, 0.) * .3) * smoothstep(.17, .13, abs(t.y)) * .9;
-  vec3 lid = vec3(.42,.17,.055) * roomLight(at, normalize(n)) * .9; float line_ = smoothstep(.12, .0, abs(p.y - cutUp)); lid *= 1. - .8 * line_ ; vec3 x = mix(lid, e * max(on, bare), in_); x *= mix(1., smoothstep(-.02, .22, cutUp - p.y), in_ * .75);
+  vec3 lid = vec3(.42,.17,.055) * roomLight(at, normalize(n)) * .9; float line_ = smoothstep(.12, .0, abs(p.y - cutUp)); lid *= 1. - .8 * line_ ; vec3 x = mix(lid, e * on, in_); x *= mix(1., smoothstep(-.02, .22, cutUp - p.y), in_ * .75);
   gl_FragColor = vec4(x, 1.); }`,
     }));
     one.position.set(side * 3.75, 0.75, 4.95);
@@ -235,33 +269,46 @@ void main(){ if (o.z < 0. || bare > .5 && eyes < .015) discard; vec2 p = vec2(o.
   const whole = new THREE.Group().add(skull, body, tail, ...paws);
   whole.position.copy(AT);
   scene.add(whole);
-  cat = { whole, skull, head, ears, body, tail, eyes, shut, coat: [head, ...ears, nose, ...hairs, body, tail, ...paws, ...shut], twitch: 0, next: 3, pet: 0, tilt: 0, sway: 0 };
+  cat = { whole, skull, head, ears, body, tail, eyes, shut, twitch: 0, next: 3 };
   whole.visible = false;
 }
 all.visible = false;
 scene.add(all);
 
 export const room = {
-  own, AT,
-  /** Only the eyes, in the sky. */
-  showEyes(is) { kneadCat(); cat.whole.visible = is; for (const one of cat.coat) one.visible = false; own.bare.value = 1; },
-  show(is) { kneadCat(); all.visible = is; cat.whole.visible = is; for (const one of cat.coat) one.visible = is; own.bare.value = is ? 0 : 1; },
-  stroke(x) { cat.pet = 1; cat.side = x; },
-  get isStroked() { return cat?.pet > 0.05; },
+  own,
+  show(is, shape) {
+    kneadCat();
+    all.visible = cat.whole.visible = is;
+    for (const one of sockets) for (const part of one.parts) part.visible = one.shape === shape;
+  },
+  /** Somebody comes with a small second disk and puts it beside the box, k from 0 to 1. */
+  backup(k, isTall) {
+    const [x, z, turn] = isTall ? [9.5, 15.5, -0.9] : [21.5, 1.5, -0.16];
+    spare.visible = k > 0;
+    spare.position.set(mix(60, x, k), FLOOR, mix(22, z, k));
+    spare.rotation.y = turn - (1 - k) * 0.7;
+  },
+  /** The phone comes from the shelf before the eye, k from 0 to 1, on its side and as wide as `part` of the window, at `u`, `v` of it. */
+  hold(k, eye, { u, v, part }) {
+    const high = 2 * Math.tan((eye.fov * Math.PI) / 360);
+    const far = 20.8 / (part * high * eye.aspect);
+    inHand.set((u - 0.5) * high * eye.aspect * far, (0.5 - v) * high * far, -far).applyQuaternion(eye.quaternion).add(eye.position);
+    phone.position.lerpVectors(LEANS.at, inHand, k);
+    phone.quaternion.slerpQuaternions(LEANS.turn, turned.copy(eye.quaternion).multiply(TILT), k);
+  },
   step(dt, time) {
     if (!cat?.whole.visible) return;
     const breath = Math.sin(time * 1.15);
     cat.body.breath.value = breath * 0.011;
-    cat.pet = Math.max(0, cat.pet - dt * 0.35);
-    cat.tilt = follow(cat.tilt, cat.pet > 0.3 ? clamp(cat.side ?? 0, -1, 1) : 0, dt, 3);
-    cat.skull.position.y = breath * 0.09 + cat.pet * 0.35 * Math.sin(time * 5) * 0.4;
-    cat.skull.rotation.set(0.10 + (1 - own.eyes.value) * 0.05, -0.12 + cat.tilt * 0.10, 0.05 - cat.tilt * 0.13);
+    cat.skull.position.y = breath * 0.09;
+    cat.skull.rotation.set(0.10 + (1 - own.eyes.value) * 0.05, -0.12, 0.05);
     if ((cat.next -= dt) < 0) (cat.twitch = 1), (cat.next = 3 + Math.random() * 4), (cat.which = Math.random() < 0.5 ? 0 : 1);
     cat.twitch = Math.max(0, cat.twitch - dt * 2.4);
-    cat.ears.forEach((one, i) => (one.rotation.z = -(i ? 1 : -1) * (0.2 + cat.pet * 0.3) + (i === cat.which ? Math.sin(cat.twitch * 16) * 0.2 * cat.twitch : 0)));
+    cat.ears.forEach((one, i) => (one.rotation.z = -(i ? 1 : -1) * 0.2 + (i === cat.which ? Math.sin(cat.twitch * 16) * 0.2 * cat.twitch : 0)));
     const open = own.eyes.value;
-    cat.eyes.forEach((one) => (one.position.z = own.bare.value ? 4.95 : 4.95 - 2.6 * (1 - smooth(open * 3))));
-    cat.shut.forEach((one) => ((one.visible = !own.bare.value && open < 0.2), one.scale.setScalar(1)));
+    cat.eyes.forEach((one) => (one.position.z = 4.95 - 2.6 * (1 - smooth(open * 3))));
+    cat.shut.forEach((one) => (one.visible = open < 0.2));
     cat.tail.rotation.y = Math.sin(time * 0.8) * 0.05 + Math.max(0, Math.sin(time * 0.37)) ** 6 * 0.28;
   },
 };

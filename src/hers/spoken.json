@@ -1,0 +1,102 @@
+{
+ "en": {
+  "statement": {
+   "line": "Whoever reads your bank statement knows your doctor, your worries and your plans.",
+   "seconds": 4.9
+  },
+  "cash": {
+   "line": "With cash, nobody was watching. But you can't put cash through the internet.",
+   "seconds": 5.18
+  },
+  "idea": {
+   "line": "There is a trick for that. It works like a sealed envelope with carbon paper inside.",
+   "seconds": 5.47
+  },
+  "stepOne": {
+   "line": "Ida writes a secret number on a slip and seals it in an envelope. She takes it to the mint, and pays for it with bitcoin. A mint is somebody who looks after the bitcoin, and gives out stamped slips for it.",
+   "seconds": 13.59
+  },
+  "stepTwo": {
+   "line": "The mint stamps the envelope without opening it. Inside there is carbon paper, so the stamp goes through to the slip.",
+   "seconds": 7.46
+  },
+  "stepThree": {
+   "line": "Later the baker brings the slip back. The stamp is real, so the mint accepts it, once. But whose envelope it was in, it can't know.",
+   "seconds": 8.8
+  },
+  "try": {
+   "line": "Now you be the mint. All these envelopes got your stamp. Which slip is from hers?",
+   "seconds": 6.08
+  },
+  "cannot": {
+   "line": "You can't tell. And neither can the mint.",
+   "seconds": 3.05
+  },
+  "name": {
+   "line": "This is Cashu. Cash for your phone, made of such stamped numbers.",
+   "seconds": 4.99
+  },
+  "honest": {
+   "line": "But you have to trust the mint to look after the money. So keep only as much there as you would carry in your pocket.",
+   "seconds": 6.29
+  },
+  "take": {
+   "line": "You can pay online, and the mint can't tell that it was you.",
+   "seconds": 3.89
+  },
+  "next": {
+   "line": "Now you can speak, save and pay on your own terms. But hardly anything gets built by one person alone.",
+   "seconds": 7.39
+  }
+ },
+ "de": {
+  "statement": {
+   "line": "Wer deinen Kontoauszug liest, kennt deine Ärztin, deine Sorgen und deine Pläne.",
+   "seconds": 4.86
+  },
+  "cash": {
+   "line": "Beim Bargeld hat niemand zugeschaut. Aber Bargeld passt nicht durchs Internet.",
+   "seconds": 4.23
+  },
+  "idea": {
+   "line": "Dafür gibt es einen Trick. Er funktioniert wie ein zugeklebter Umschlag, in dem Kohlepapier liegt.",
+   "seconds": 5.83
+  },
+  "stepOne": {
+   "line": "Ida schreibt eine geheime Nummer auf einen Zettel und klebt ihn in einen Umschlag ein. Den bringt sie zur Mint und bezahlt dafür mit Bitcoin. Eine Mint ist jemand, der auf die Bitcoin aufpasst und dafür gestempelte Zettel ausgibt.",
+   "seconds": 11.38
+  },
+  "stepTwo": {
+   "line": "Die Mint stempelt den Umschlag, ohne ihn aufzumachen. Drinnen liegt Kohlepapier, darum drückt sich der Stempel bis auf den Zettel durch.",
+   "seconds": 7.35
+  },
+  "stepThree": {
+   "line": "Später bringt der Bäcker den Zettel zurück. Der Stempel ist echt, also nimmt die Mint ihn an, ein einziges Mal. Aber in wessen Umschlag er steckte, kann sie nicht wissen.",
+   "seconds": 9.25
+  },
+  "try": {
+   "line": "Jetzt bist du die Mint. Alle diese Umschläge bekommen deinen Stempel. Welcher Zettel steckte in ihrem?",
+   "seconds": 6.31
+  },
+  "cannot": {
+   "line": "Du kannst es nicht erkennen. Und die Mint auch nicht.",
+   "seconds": 2.75
+  },
+  "name": {
+   "line": "Das ist Cashu. Bargeld fürs Handy, gemacht aus solchen gestempelten Nummern.",
+   "seconds": 4.9
+  },
+  "honest": {
+   "line": "Aber du musst der Mint vertrauen, dass sie gut auf das Geld aufpasst. Lass also nur so viel dort, wie du in der Hosentasche tragen würdest.",
+   "seconds": 6.56
+  },
+  "take": {
+   "line": "Du kannst im Internet bezahlen, und die Mint erkennt nicht, dass du es warst.",
+   "seconds": 3.74
+  },
+  "next": {
+   "line": "Jetzt kannst du sprechen, sparen und bezahlen, wie du es willst. Aber kaum etwas entsteht durch einen Menschen allein.",
+   "seconds": 6.17
+  }
+ }
+}

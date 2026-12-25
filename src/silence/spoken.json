@@ -1,0 +1,94 @@
+{
+ "en": {
+  "banned": {
+   "line": "If a platform deletes you, you are gone. For everybody, all at once.",
+   "seconds": 5.99
+  },
+  "why": {
+   "line": "Because everything you wrote is stored with that one company.",
+   "seconds": 3.6
+  },
+  "idea": {
+   "line": "On Nostr, your words are in many places. Each of these windows is a computer that somebody runs: a club, a company, a neighbour. It is called a relay.",
+   "seconds": 12.03
+  },
+  "stepOne": {
+   "line": "Your app sends what you write to several relays at the same time.",
+   "seconds": 3.81
+  },
+  "stepTwo": {
+   "line": "Each of them may say no. It is their house, after all.",
+   "seconds": 4.19
+  },
+  "stepThree": {
+   "line": "But your followers’ apps simply look in at another window.",
+   "seconds": 3.89
+  },
+  "try": {
+   "line": "Go on, try to silence her.",
+   "seconds": 2.71
+  },
+  "one": {
+   "line": "You can close one. You can close ten. One that stays open is enough.",
+   "seconds": 6.27
+  },
+  "anybody": {
+   "line": "And anybody can open a new one, without asking for permission. You choose which ones you listen to.",
+   "seconds": 6.93
+  },
+  "take": {
+   "line": "Each may say no. Nobody can say no for all.",
+   "seconds": 3.6
+  },
+  "next": {
+   "line": "But what if one day all of them throw your words away?",
+   "seconds": 3.76
+  }
+ },
+ "de": {
+  "banned": {
+   "line": "Löscht dich eine Plattform, bist du weg. Für alle, auf einen Schlag.",
+   "seconds": 3.81
+  },
+  "why": {
+   "line": "Denn alles, was du geschrieben hast, liegt bei dieser einen Firma.",
+   "seconds": 3.68
+  },
+  "idea": {
+   "line": "Bei Nostr liegen deine Worte an vielen Orten. Hinter jedem dieser Fenster steht ein Computer, den jemand betreibt: ein Verein, eine Firma, eine Nachbarin. So ein Computer heißt Relay.",
+   "seconds": 11.65
+  },
+  "stepOne": {
+   "line": "Was du schreibst, schickt deine App an mehrere Relays gleichzeitig.",
+   "seconds": 3.98
+  },
+  "stepTwo": {
+   "line": "Jedes davon darf Nein sagen. Es ist ja sein Haus.",
+   "seconds": 3.22
+  },
+  "stepThree": {
+   "line": "Aber die Apps deiner Follower schauen dann einfach bei einem anderen Fenster vorbei.",
+   "seconds": 3.75
+  },
+  "try": {
+   "line": "Na los, versuch mal, sie zum Schweigen zu bringen.",
+   "seconds": 2.53
+  },
+  "one": {
+   "line": "Du kannst eins zumachen. Du kannst zehn zumachen. Es genügt, wenn eins offen bleibt.",
+   "seconds": 5.05
+  },
+  "anybody": {
+   "line": "Und jeder darf ein neues aufmachen, ohne jemanden zu fragen. Bei welchen du zuhörst, suchst du dir aus.",
+   "seconds": 6.42
+  },
+  "take": {
+   "line": "Jedes darf Nein sagen. Keins kann es für alle.",
+   "seconds": 2.72
+  },
+  "next": {
+   "line": "Und wenn eines Tages alle deine Worte wegwerfen?",
+   "seconds": 2.29
+  }
+ }
+}

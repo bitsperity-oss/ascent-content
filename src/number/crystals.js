@@ -36,18 +36,16 @@ const stones = [3, 8, 21].map((seed) => {
 
 const SPIN = "vec3 spin(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }";
 const VERTEX = `
-attribute vec3 at; attribute vec4 turn; attribute vec4 about; attribute float glow;
-uniform float thin;
-varying vec3 place, stone, eyed; varying vec4 mine, turned; varying float lit;
+attribute vec3 at; attribute vec4 turn; attribute vec4 about; attribute float glow, dye;
+varying vec3 place, stone, eyed; varying vec4 mine, turned, dyed; varying float lit;
 ${SPIN}
 void main(){
   // about: size, seed, how open to the sky, how flat
   vec3 form = vec3(1., mix(1., .72, about.w), mix(1.12, .92, about.w));
-  // On the last beach the painted grains take over from these, the farthest first.
-  float left_ = 1. - smoothstep(0., .25, thin * 1.3 - fract(about.y * 7.3 + about.w * 3.1));
-  vec3 own = position * form * about.x * (thin > 0. ? left_ : 1.);
+  vec3 own = position * form * about.x;
   vec3 p = at + spin(turn, own);
   place = p; stone = position; mine = about; lit = glow; turned = turn;
+  dyed = mod(floor(dye / vec4(1., 16., 256., 4096.)), 16.) / 15.;
   vec4 v = modelViewMatrix * vec4(p, 1.);
   eyed = v.xyz;
   gl_Position = projectionMatrix * v;
@@ -58,12 +56,9 @@ export const sands = {
   shadow: { value: null },
   shadowFrom: { value: new THREE.Matrix4() },
   hasShadow: { value: 0 },
-  thin: { value: 0 }, // how many of the grains are left out
   key: { value: 1 }, // how strong the sun is
   fill_: { value: 1 },
   flame: { value: new THREE.Vector4(0, 0, 0, 0) }, // a light among the grains: where, and how strong
-  within: { value: 0 }, // in every grain a universe
-  deep: { value: null },
   eye: { value: new THREE.Vector3() },
 };
 export const SHADOWS = `
@@ -83,8 +78,8 @@ float shaded(vec3 p, float soft){
 const FRAGMENT = `
 ${GLSL}
 ${SHADOWS}
-uniform float key, fill_, within; uniform vec4 flame; uniform vec3 eye; uniform sampler2D deep;
-varying vec3 place, stone, eyed; varying vec4 mine, turned; varying float lit;
+uniform float key, fill_; uniform vec4 flame; uniform vec3 eye;
+varying vec3 place, stone, eyed; varying vec4 mine, turned, dyed; varying float lit;
 ${SPIN}
 uniform vec4 cuts[CUTS];
 // A dark room with one low, hard lamp and a long, dim window behind.
@@ -118,6 +113,7 @@ void main(){
   if (seed > .70) { tint = vec3(.98, .62, .28); milk = .2; }
   if (seed > .82) { tint = vec3(1., .96, .90); milk = .7; }
   if (seed > .95) { tint = vec3(.42, .20, .15); milk = .25; }
+  tint = mix(tint, dyed.rgb * 1.5, dyed.a); milk = mix(milk, .9, dyed.a);
   float direct = max(dot(n, sun), 0.) * s;
   float through = pow(max(dot(-v, sun) * .5 + .5, 0.), 3.) * (.25 + .75 * s);
   vec3 c = tint * LIGHT * key * (direct * (.22 + milk * 1.2) + through * .42 * open);
@@ -136,16 +132,8 @@ void main(){
     vec3 l = to / sqrt(d + .01);
     c += vec3(1., .54, .22) * flame.w * (max(dot(n, l), 0.) * .9 + .22 + pow(max(dot(-v, l) * .5 + .5, 0.), 4.) * .6) * tint / (1.0 + d * .55) * (.4 + .6 * open);
   }
-  if (within > .001) {
-    vec3 at_ = in_ * (1.4 + .4 * facing);
-    vec2 uv = vec2(hash(seed * 311.), hash(seed * 173.)) + (stone.xy + at_.xy * .8) * .085;
-    vec3 stars = texture(deep, uv).rgb * 1.5 + texture(deep, uv * 1.9 + at_.yz * .09 + .37).rgb * 1.1;
-    vec3 hue = mix(vec3(1.35, .80, .42), vec3(.36, .66, 1.55), step(.42, hash(seed * 77.))); hue = mix(hue, vec3(1.05, .42, 1.35), step(.86, hash(seed * 29.)));
-    float bright = .16 + 4.2 * pow(hash(seed * 53.), 6.);
-    vec3 u = stars * hue * bright * (.35 + .9 * facing) * (.3 + .7 * open);
-    u += hue * .022 * open * bright + room(reflect(-v, n)) * fresnel * key * .8 * sees + LIGHT * direct * .055 * key;
-    c = mix(c, u * key, within);
-  }
+  // A dyed grain keeps its colour in the shade too, so that a picture made of them can be read.
+  c = mix(c, dyed.rgb * (.30 + .55 * facing) * key + c * .35, dyed.a * .8);
   if (lit > .001) {
     float core = pow(facing, 1.6);
     vec3 inner = vec3(1., .50, .15) * (.55 + 1.3 * core) + vec3(1., .78, .46) * pow(max(dot(normalize(in_), normalize(-stone)), 0.), 7.) * 4.2 + room(out_) * vec3(.9, .5, .2) * .5;
@@ -156,21 +144,24 @@ void main(){
 const defines = { CUTS };
 const crystals = stones.map(({ cuts }) => new THREE.ShaderMaterial({ defines, uniforms: { ...sands, cuts: { value: cuts } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
 
-const PARTS = 12, BINS = 64;
+const PARTS = 13, BINS = 64;
+const four = (v) => Math.round(Math.min(1, Math.max(0, v)) * 15);
+/** A colour of its own for a grain, in one number: red, green, blue and how much of it, each from 0 to 1. */
+export const dyeOf = (r, g, b, much) => four(r) + four(g) * 16 + four(b) * 256 + four(much) * 4096;
 /** How many corners a stone needs that is so many pixels large, so that its outline is off by about half a one. Fewer
  *  corners also mean fewer pixels that two triangles share: those are painted twice. */
 const LEAST = [3.5, 14, 45, Infinity];
-/** Many grains at once, drawn from arrays: at (3), turn (4), about (4: size, seed, open, flat), glow (1).
+/** Many grains at once, drawn from arrays: at (3), turn (4), about (4: size, seed, open, flat), glow (1), dye (1).
  *  `finest`: the most corners they ever get. Before every picture `sort` picks those that can be seen. */
-export function createGrains(count, { finest = isSmall ? 2 : 3, isOne = false, isShading = false } = {}) {
-  const at = new Float32Array(count * 3), turn = new Float32Array(count * 4), about = new Float32Array(count * 4), glow = new Float32Array(count);
+export function createGrains(count, { finest = isSmall ? 2 : 3, isShading = false } = {}) {
+  const at = new Float32Array(count * 3), turn = new Float32Array(count * 4), about = new Float32Array(count * 4), glow = new Float32Array(count), dye = new Float32Array(count);
   const random = randomFrom(count);
   for (let i = 0; i < count; i++) {
     about.set([0.5, random(), 1, random()], i * 4);
     turn[i * 4 + 3] = 1;
   }
   // The first third is the first stone and so on. Every stone is there several times, with more and with fewer corners.
-  const steps = isOne ? [finest] : Array.from({ length: finest + 1 }, (_, i) => i);
+  const steps = Array.from({ length: finest + 1 }, (_, i) => i);
   const create = (levels) => {
     const group = new THREE.Group();
     const parts = levels.map((fine) => stones.map(({ shape }, k) => {
@@ -180,7 +171,7 @@ export function createGrains(count, { finest = isSmall ? 2 : 3, isOne = false, i
       geometry.setAttribute("position", places);
       const data = new THREE.InstancedInterleavedBuffer(new Float32Array((Math.floor((count * (k + 1)) / 3) - Math.floor((count * k) / 3)) * PARTS), PARTS);
       data.setUsage(THREE.StreamDrawUsage);
-      for (const [name, size, from] of [["at", 3, 0], ["turn", 4, 3], ["about", 4, 7], ["glow", 1, 11]]) geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(data, size, from));
+      for (const [name, size, from] of [["at", 3, 0], ["turn", 4, 3], ["about", 4, 7], ["glow", 1, 11], ["dye", 1, 12]]) geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(data, size, from));
       geometry.instanceCount = 0;
       const mesh = new THREE.Mesh(geometry, crystals[k]);
       mesh.frustumCulled = false;
@@ -197,7 +188,7 @@ export function createGrains(count, { finest = isSmall ? 2 : 3, isOne = false, i
     const q = i * 4;
     a[to + 3] = turn[q]; a[to + 4] = turn[q + 1]; a[to + 5] = turn[q + 2]; a[to + 6] = turn[q + 3];
     a[to + 7] = about[q]; a[to + 8] = about[q + 1]; a[to + 9] = about[q + 2]; a[to + 10] = about[q + 3];
-    a[to + 11] = glow[i];
+    a[to + 11] = glow[i]; a[to + 12] = dye[i];
   };
   const finish = (parts) => {
     for (const part of parts.flat()) {
@@ -212,7 +203,7 @@ export function createGrains(count, { finest = isSmall ? 2 : 3, isOne = false, i
   const next = new Int32Array(count), level = new Uint8Array(count), far = new Float32Array(count), first = new Int32Array(BINS);
   const shade = isShading ? create([1]) : undefined;
   return {
-    group: seen.group, at, turn, about, glow, count,
+    group: seen.group, at, turn, about, glow, dye, count,
     /** Picks the grains that `eye` sees in a picture that is `high` pixels high, the nearest first: they hide the others. */
     sort(eye, high) {
       const m = eye.matrixWorldInverse.elements, p = eye.projectionMatrix.elements;
@@ -254,19 +245,6 @@ export function createGrains(count, { finest = isSmall ? 2 : 3, isOne = false, i
       return shade.group;
     },
   };
-}
-
-/** Only the skin of grains: what mirrors at the edge. Light that is added, so that one sees what is inside. */
-export function shell(grains) {
-  const uniforms = { ...sands, shine: { value: 1 } };
-  const material = (cuts) => new THREE.ShaderMaterial({
-    defines, uniforms: { ...uniforms, cuts: { value: cuts } }, vertexShader: VERTEX, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    fragmentShader: FRAGMENT.replace("gl_FragColor = vec4(c, 1.);", `vec3 rim = vec3(.55, .70, 1.2) * pow(1. - facing, 3.) * .55 + room(reflect(-v, n)) * fresnel * .9;
-  gl_FragColor = vec4(rim * shine, 1.);`).replace("uniform float key,", "uniform float shine, key,"),
-  });
-  const group = grains.group.clone(true);
-  group.children.forEach((mesh, k) => (mesh.material = material(stones[k % 3].cuts)));
-  return { group, uniforms };
 }
 
 // The shadow of the heap: the same grains, seen by the sun.

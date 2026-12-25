@@ -1,0 +1,150 @@
+{
+ "en": {
+  "many": {
+   "line": "How many apps have a password of yours? Twenty? Fifty?",
+   "seconds": 3.82
+  },
+  "cracked": {
+   "line": "Each of them holds a way in. If one gets hacked, somebody can pretend to be you.",
+   "seconds": 6.77
+  },
+  "nostr": {
+   "line": "With Nostr, the network from the last film, you need only one single key, for every app that uses it.",
+   "seconds": 7.31
+  },
+  "both": {
+   "line": "It is your name and your signature in one. It proves: this really comes from me.",
+   "seconds": 5.66
+  },
+  "danger": {
+   "line": "So it has to be guarded better than any password. Whoever has it can write in your name, and nobody can send you a new one.",
+   "seconds": 8.45
+  },
+  "ask": {
+   "line": "And yet every app would like to have it.",
+   "seconds": 2.75
+  },
+  "need": {
+   "line": "But they don't need the key. All they need is your signature.",
+   "seconds": 3.25
+  },
+  "stepOne": {
+   "line": "The app shows you what it wants signed.",
+   "seconds": 2.63
+  },
+  "stepTwo": {
+   "line": "The first time, you read it, and say yes or no. After that, the app may do this one thing, and nothing else.",
+   "seconds": 6.68
+  },
+  "stepThree": {
+   "line": "Out comes your signature. The key stays inside.",
+   "seconds": 3.88
+  },
+  "tooMuch": {
+   "line": "And if an app wants too much?",
+   "seconds": 1.97
+  },
+  "nothing": {
+   "line": "Then it gets nothing. That is all that happens.",
+   "seconds": 3.06
+  },
+  "agent": {
+   "line": "Even an AI that works for you never gets your key. It gets one of its own, and you decide what it may do with it.",
+   "seconds": 7.25
+  },
+  "hundred": {
+   "line": "So you can use as many apps as you like. They all have your signature. None of them has your key.",
+   "seconds": 6.81
+  },
+  "name": {
+   "line": "This is what Moonstone does. It runs on a small computer in your home.",
+   "seconds": 4.65
+  },
+  "keeps": {
+   "line": "It keeps your key, and no app may use it for anything you have not allowed.",
+   "seconds": 4.58
+  },
+  "take": {
+   "line": "Apps get your signature. Never your key.",
+   "seconds": 3.37
+  },
+  "next": {
+   "line": "One question is left. Where are your posts kept, if no company keeps them?",
+   "seconds": 5.34
+  }
+ },
+ "de": {
+  "many": {
+   "line": "Wie viele Apps haben ein Passwort von dir? Zwanzig? Fünfzig?",
+   "seconds": 4.62
+  },
+  "cracked": {
+   "line": "Bei jeder liegt ein Zugang zu dir. Wird eine gehackt, kann sich jemand als du ausgeben.",
+   "seconds": 4.37
+  },
+  "nostr": {
+   "line": "Bei Nostr, dem Netz aus dem letzten Film, brauchst du nur einen einzigen Schlüssel, für jede App, die mitmacht.",
+   "seconds": 5.59
+  },
+  "both": {
+   "line": "Er ist dein Name und deine Unterschrift in einem. Er beweist: Das hier ist wirklich von mir.",
+   "seconds": 5.65
+  },
+  "danger": {
+   "line": "Darum muss man besser auf ihn aufpassen als auf jedes Passwort. Wer ihn hat, kann in deinem Namen schreiben, und einen neuen schickt dir niemand.",
+   "seconds": 7.33
+  },
+  "ask": {
+   "line": "Trotzdem hätte ihn jede App gern.",
+   "seconds": 1.68
+  },
+  "need": {
+   "line": "Dabei brauchen sie den Schlüssel gar nicht. Sie brauchen nur deine Unterschrift.",
+   "seconds": 3.81
+  },
+  "stepOne": {
+   "line": "Die App zeigt dir, was sie unterschrieben haben will.",
+   "seconds": 2.39
+  },
+  "stepTwo": {
+   "line": "Beim ersten Mal liest du es und sagst Ja oder Nein. Danach darf die App genau das, und sonst nichts.",
+   "seconds": 6.06
+  },
+  "stepThree": {
+   "line": "Heraus kommt deine Unterschrift. Der Schlüssel bleibt drin.",
+   "seconds": 3.23
+  },
+  "tooMuch": {
+   "line": "Und wenn eine App zu viel will?",
+   "seconds": 1.29
+  },
+  "nothing": {
+   "line": "Dann bekommt sie nichts. Mehr passiert nicht.",
+   "seconds": 2.74
+  },
+  "agent": {
+   "line": "Auch eine KI, die für dich arbeitet, bekommt deinen Schlüssel nie. Sie bekommt einen eigenen, und du bestimmst, was sie damit darf.",
+   "seconds": 7.41
+  },
+  "hundred": {
+   "line": "So kannst du so viele Apps benutzen, wie du willst. Alle haben deine Unterschrift. Keine hat deinen Schlüssel.",
+   "seconds": 5.56
+  },
+  "name": {
+   "line": "Genau das macht Moonstone. Es läuft auf einem kleinen Rechner bei dir zu Hause.",
+   "seconds": 4.24
+  },
+  "keeps": {
+   "line": "Es hebt deinen Schlüssel auf, und keine App darf ihn für etwas benutzen, das du nicht erlaubt hast.",
+   "seconds": 4.77
+  },
+  "take": {
+   "line": "Apps bekommen deine Unterschrift. Nie deinen Schlüssel.",
+   "seconds": 2.99
+  },
+  "next": {
+   "line": "Eine Frage bleibt. Wo liegen deine Beiträge, wenn keine Firma sie aufbewahrt?",
+   "seconds": 4.35
+  }
+ }
+}

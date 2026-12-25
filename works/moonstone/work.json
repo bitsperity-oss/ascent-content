@@ -1,20 +1,41 @@
 {
   "name": "moonstone",
-  "title": { "en": "It Never Left", "de": "Er war nie weg" },
+  "title": {
+    "en": "It Never Left",
+    "de": "Er war nie weg"
+  },
   "summary": {
-    "en": "A blue stone lies in your hand, and everybody would like to have it. Hold it to say yes. Close your hand to say no.",
-    "de": "In deiner Hand liegt ein blauer Stein, und alle hätten ihn gern. Halt ihn gedrückt für Ja. Mach die Hand zu für Nein."
+    "en": "One key for all your apps sounds dangerous. Unless none of them ever gets it.",
+    "de": "Ein Schlüssel für alle Apps klingt gefährlich. Außer, keine bekommt ihn je."
   },
   "description": {
-    "en": "Turn it first. There is a light in it that wanders under the surface, and you could watch it for a long time.\n\nThen somebody knocks. Hands come out of the dark, polite and open, with very good reasons why you should let go. What do they really need?\n\nA short film for one hand. Best with sound.",
-    "de": "Dreh ihn erst einmal. In ihm wandert ein Licht unter der Oberfläche, dem man lange zusehen kann.\n\nDann klopft es. Aus dem Dunkel kommen Hände, höflich und offen, und alle haben gute Gründe, warum du loslassen sollst. Was brauchen sie wirklich?\n\nEin kurzer Film für eine Hand. Am schönsten mit Ton."
+    "en": "How many apps have a password of yours? If one of them gets hacked, somebody can pretend to be you.\n\nThis film shows another way: one single key that stays at home. The apps only get your signature, and only if you say yes. You see step by step how that works, with a blue stone, a few polite hands and a real post that you sign yourself.\n\nFor everybody who has never heard of keys or Nostr. Three minutes, with a narrator.",
+    "de": "Wie viele Apps haben ein Passwort von dir? Wird eine davon gehackt, kann sich jemand als du ausgeben.\n\nDieser Film zeigt einen anderen Weg: einen einzigen Schlüssel, der zu Hause bleibt. Die Apps bekommen nur deine Unterschrift, und nur, wenn du Ja sagst. Du siehst Schritt für Schritt, wie das geht, mit einem blauen Stein, ein paar höflichen Händen und einem echten Beitrag, den du selbst unterschreibst.\n\nFür alle, die noch nie von Schlüsseln oder Nostr gehört haben. Drei Minuten, mit Erzählstimme."
   },
   "kind": "film",
-  "place": ["Technology", "Nostr"],
-  "tags": ["moonstone", "nostr", "keys", "signature", "consent", "privacy", "hands", "bitsperity"],
-  "languages": ["en", "de"],
+  "place": [
+    "Technology",
+    "Nostr"
+  ],
+  "tags": [
+    "moonstone",
+    "nostr",
+    "keys",
+    "signature",
+    "consent",
+    "privacy",
+    "hands",
+    "bitsperity"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
   "minutes": 3,
-  "devices": ["phone", "desktop"],
+  "devices": [
+    "phone",
+    "desktop"
+  ],
   "license": "MIT AND CC-BY-SA-4.0"
 }
