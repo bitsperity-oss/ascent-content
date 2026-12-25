@@ -1,0 +1,20 @@
+{
+  "name": "silence",
+  "title": { "en": "Silence Her", "de": "Bring sie zum Schweigen" },
+  "summary": {
+    "en": "A woman sings, and a whole valley of paper houses listens. You are the one who wants quiet. Put out the windows.",
+    "de": "Eine Frau singt, und ein ganzes Tal aus Papierhäusern hört zu. Du willst deine Ruhe. Mach die Fenster aus."
+  },
+  "description": {
+    "en": "Amara stands on a ledge in a valley cut out of card, and she sings. In every lit window somebody sings with her. Your part is simple: put them out, one after the other, until it is quiet.\n\nIt is easier than you think, and then it is not. Tap as fast as you like. The voices come from a program, no human was recorded, and everything you do becomes part of the music.\n\nTurn the sound on for this one. Headphones, if you have them.",
+    "de": "Amara steht auf einem Felsen in einem Tal aus Karton, und sie singt. In jedem hellen Fenster singt jemand mit. Deine Aufgabe ist einfach: Mach sie aus, eins nach dem anderen, bis Ruhe ist.\n\nDas geht leichter, als du denkst, und dann nicht mehr. Tipp so schnell du willst. Die Stimmen kommen aus einem Programm, kein Mensch wurde aufgenommen, und alles, was du tust, wird ein Teil der Musik.\n\nHier unbedingt den Ton anmachen. Am besten mit Kopfhörern."
+  },
+  "kind": "music",
+  "place": ["Technology", "Nostr"],
+  "tags": ["song", "choir", "drum", "paper", "voice", "nostr", "relay", "freedom", "rhythm", "valley"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 2,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0"
+}

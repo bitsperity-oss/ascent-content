@@ -1,0 +1,20 @@
+{
+  "name": "pencil",
+  "title": { "en": "Nobody Can Make This", "de": "Das kann niemand" },
+  "summary": {
+    "en": "Pull an ordinary pencil apart. Then pull at what comes out. It doesn’t stop.",
+    "de": "Zieh einen ganz normalen Bleistift auseinander. Dann zieh an dem, was herauskommt. Es hört nicht auf."
+  },
+  "description": {
+    "en": "A yellow pencil lies on a sheet of paper. You could probably make one yourself.\n\nPull it apart and see. Out of the wood comes a tree and a lorry, out of the lorry a driver, out of the driver a cup of coffee. Every thread you pull ends at somebody who got up this morning to do their work, and every one of them needs others again. Somewhere in there is an empty chair, and a mine that you can close.\n\nIn the end you get the pencil back, and you can draw with it.\n\nIf you do nothing, the film pulls by itself. Best with sound.",
+    "de": "Auf einem Blatt Papier liegt ein gelber Bleistift. So einen könntest du wahrscheinlich selbst machen.\n\nZieh ihn auseinander und schau nach. Aus dem Holz kommen ein Baum und ein Laster, aus dem Laster ein Fahrer, aus ihm eine Tasse Kaffee. Jeder Faden, an dem du ziehst, endet bei jemandem, der heute Morgen aufgestanden und arbeiten gegangen ist, und alle brauchen wieder andere. Irgendwo dazwischen stehen ein leerer Stuhl und eine Mine, die du schließen kannst.\n\nAm Ende bekommst du den Bleistift zurück und kannst mit ihm zeichnen.\n\nWenn du nichts tust, zieht der Film von allein. Am besten mit Ton."
+  },
+  "kind": "film",
+  "place": ["Economics", "Division of labour"],
+  "tags": ["pencil", "economics", "prices", "cooperation", "trade", "drawing", "hayek", "three.js"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 3,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0"
+}

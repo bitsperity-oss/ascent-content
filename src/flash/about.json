@@ -1,0 +1,21 @@
+{
+  "name": "flash",
+  "title": { "en": "The Flash Runs Back", "de": "Der Blitz läuft zurück" },
+  "summary": {
+    "en": "Pull a flash out of the clouds and look closely which way it runs. Then help Ida pay for her bread, through the hands of strangers.",
+    "de": "Zieh einen Blitz aus den Wolken und schau genau hin, wohin er läuft. Dann hilf Ida, ihr Brot zu bezahlen, durch lauter fremde Hände."
+  },
+  "description": {
+    "en": "A storm hangs over the bay. One light waits in the cloud, and it follows your finger. It feels its way down to the sea, and what happens then is the opposite of what almost everybody believes about lightning.\n\nHigh on the mountain lives Ida. She wants to pay a baker down at the water whom she has never met, and between them live only strangers. Nobody trusts anybody. It works all the same.\n\nThe flashes grow while you watch, the locks are real, and so are the ways through the huts. Best in the dark, with sound.",
+    "de": "Ein Gewitter hängt über der Bucht. In der Wolke wartet ein Licht, und es folgt deinem Finger. Es tastet sich hinunter zum Meer, und was dann kommt, ist das Gegenteil von dem, was fast alle über Blitze glauben.\n\nHoch oben am Berg wohnt Ida. Sie will einen Bäcker am Wasser bezahlen, dem sie nie begegnet ist, und dazwischen wohnen nur Fremde. Keiner vertraut dem anderen. Es geht trotzdem.\n\nDie Blitze wachsen, während du zusiehst, die Schlösser sind echt und die Wege durch die Hütten auch. Am besten im Dunkeln, mit Ton."
+  },
+  "kind": "film",
+  "place": ["Technology", "Bitcoin"],
+  "tags": ["lightning", "storm", "payments", "bitcoin", "network", "trust", "weather", "bitsperity"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 4,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0",
+  "warning": "Bright flashes of lightning, a large one at most once a second, and many small ones near the end. With reduced motion they are a slow glow."
+}

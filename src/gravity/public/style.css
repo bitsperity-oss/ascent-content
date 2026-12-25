@@ -1,0 +1,18 @@
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+#stage:active { cursor: grabbing; }
+#voices { position: fixed; inset: 0; z-index: 12; pointer-events: none; overflow: hidden; }
+#voices p {
+  position: absolute; left: 0; top: 0; margin: 0; white-space: nowrap;
+  color: #ffe1b4; font-size: clamp(16px, 1.45vw, 21px); font-weight: 380; font-style: normal; letter-spacing: .004em;
+  text-shadow: 0 0 14px rgb(8 3 0 / .95), 0 0 4px rgb(8 3 0 / .8); opacity: 0; transition: opacity .8s; will-change: transform;
+}
+#voices p.shown { opacity: .95; }
+#hand { position: fixed; z-index: 15; left: 50%; bottom: 14px; width: 180px; height: 44px; margin-left: -90px; opacity: 0; pointer-events: none; font-size: 16px; }
+#hand:focus-visible { opacity: .9; }
+.morning { --line: #fff6e6; --line-glow: 0 0 26px rgb(64 34 14 / .75), 0 1px 7px rgb(64 34 14 / .55); }
+/* Over the thousand lights the line gets a shadow of its own. */
+.busy #together-line { width: fit-content; max-width: 86vw; margin-inline: auto; box-sizing: border-box; padding: .7em 2.2em; background: radial-gradient(closest-side, rgb(5 2 0 / .84), rgb(5 2 0 / .6) 45%, transparent); }
+.busy #voices p { padding: .5em 1.4em; margin: -.5em -1.4em; background: radial-gradient(closest-side, rgb(5 2 0 / .8), rgb(5 2 0 / .5) 55%, transparent); }
+.white { --line: #3a2a1c; --line-glow: none; }
+#sharp { position: fixed; z-index: 6; object-fit: cover; object-position: top; pointer-events: none; opacity: 0; visibility: hidden; box-shadow: inset 0 0 0 1px rgb(255 170 80 / .3); transition: opacity .12s, visibility 0s .12s; }
+#sharp.shown { opacity: 1; visibility: visible; transition: opacity .25s; }

@@ -1,0 +1,20 @@
+{
+  "name": "switch",
+  "title": { "en": "One Switch", "de": "Ein Schalter" },
+  "summary": {
+    "en": "Evening in the valley. Every window hangs on one big lamp, and right in front of you hangs a cord. Pull it.",
+    "de": "Abend im Tal. Jedes Fenster hängt an einer großen Lampe, und direkt vor dir hängt eine Schnur. Zieh daran."
+  },
+  "description": {
+    "en": "Two villages by the sea, thousands of warm windows, somebody sings. All of it hangs on a single lamp on a tall mast, and its cord ends in your hand.\n\nA short film about what one hand can do, and what many hands can do. You can pull, touch and pass things on, or lean back and watch. Best in the dark, with sound.",
+    "de": "Zwei Dörfer am Meer, tausende warme Fenster, jemand singt. Alles hängt an einer einzigen Lampe hoch oben am Mast, und ihre Schnur endet in deiner Hand.\n\nEin kurzer Film darüber, was eine Hand vermag und was viele vermögen. Du kannst ziehen, antippen und weitergeben, oder dich zurücklehnen und zuschauen. Am schönsten im Dunkeln, mit Ton."
+  },
+  "kind": "story",
+  "place": ["Society", "bitsperity"],
+  "tags": ["bitsperity", "light", "night", "stars", "village", "decentralization", "people", "lantern"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 4,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0"
+}

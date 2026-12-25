@@ -1,0 +1,22 @@
+:root {
+  --line: #fffaf0;
+  --line-glow: 0 0 3px rgb(50 24 8 / .55), 0 1px 14px rgb(50 24 8 / .75), 0 0 46px rgb(50 24 8 / .7);
+}
+#table { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+#table.holds { cursor: grabbing; }
+#together-line { font-weight: 480; }
+#hands button {
+  position: fixed;
+  z-index: 10;
+  left: 0;
+  top: 0;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+#hands button:focus-visible { outline: 3px solid #fffaf0; box-shadow: 0 0 0 6px rgb(50 24 8 / .45); }
+
+/* A phone held sideways: the line goes to the very edge, under the feet of the figures. */
+@media (max-height: 500px) { #together-line:not([data-at]), #together-line[data-at="low"] { bottom: 22px; } }

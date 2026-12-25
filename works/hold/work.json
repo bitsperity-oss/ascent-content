@@ -1,0 +1,20 @@
+{
+  "name": "hold",
+  "title": { "en": "Hold This", "de": "Halt das mal" },
+  "summary": {
+    "en": "Somebody puts a coin of ice into your hand and asks you to hold it. That is all you can do here. It turns out to be a lot.",
+    "de": "Jemand legt dir eine Münze aus Eis in die Hand und bittet dich, sie zu halten. Mehr kannst du hier nicht tun. Es stellt sich heraus, dass das viel ist."
+  },
+  "description": {
+    "en": "White daylight, an open hand as large as a hill, and in it a coin of clear ice with the face of a child on it. An old woman stands at the edge of the palm. She will not be here when it is needed.\n\nThere is one gesture in this film: press and hold. While you hold, years go by. You see what that does to the ice, to the people around the hand, and to you. Then you get to do it once more, with something else.\n\nThe ice is computed while you watch: where it gives way, how it bends the light, where the sun gathers under it. How much of it goes in a year is a real number. What it stands for, and who sees it differently, is said on the last page.",
+    "de": "Weißes Tageslicht, eine offene Hand, groß wie ein Hügel, und darin eine Münze aus klarem Eis mit dem Gesicht eines Kindes. Am Rand der Hand steht eine alte Frau. Wenn die Münze gebraucht wird, ist sie nicht mehr da.\n\nIn diesem Film gibt es nur eine Geste: drücken und halten. Solange du hältst, vergehen Jahre. Du siehst, was das mit dem Eis macht, mit den Leuten rund um die Hand und mit dir. Dann darfst du es noch einmal tun, mit etwas anderem.\n\nDas Eis wird ausgerechnet, während du zusiehst: wo es nachgibt, wie es das Licht bricht, wo sich darunter die Sonne sammelt. Wie viel davon in einem Jahr verschwindet, ist eine echte Zahl. Wofür sie steht und wer es anders sieht, steht auf der letzten Seite."
+  },
+  "kind": "film",
+  "place": ["Economics", "Money"],
+  "tags": ["money", "saving", "time", "inflation", "ice", "patience", "generations", "bitsperity", "three.js"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 3,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0"
+}

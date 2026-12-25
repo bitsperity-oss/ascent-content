@@ -1,0 +1,20 @@
+{
+  "name": "say",
+  "title": { "en": "Say Something", "de": "Sag etwas" },
+  "summary": {
+    "en": "Write a sentence on a paper lantern, tie it with a golden thread and let it fly. Then try to change a single letter of it.",
+    "de": "Schreib einen Satz auf eine Papierlaterne, binde ihn mit einem goldenen Faden zu und lass sie fliegen. Dann ändere einen einzigen Buchstaben."
+  },
+  "description": {
+    "en": "Blue hour, still water, an old man on a jetty. You have something to say, and a lantern to say it with.\n\nEvery sentence gets a knot that no other sentence has. It looks like an ornament. Try to get past it, with patience or by force, and you will find out what it is.\n\nA film for one hand and one honest sentence. Second part of the series Pass It On, complete on its own. Best with sound.",
+    "de": "Blaue Stunde, stilles Wasser, ein alter Mann auf einem Steg. Du hast etwas zu sagen, und eine Laterne, auf die es passt.\n\nJeder Satz bekommt einen Knoten, den kein anderer Satz hat. Er sieht aus wie Schmuck. Versuch, an ihm vorbeizukommen, mit Geduld oder mit Gewalt, dann merkst du, was er ist.\n\nEin Film für eine Hand und einen ehrlichen Satz. Zweiter Teil der Reihe Gib es weiter, auch allein vollständig. Am schönsten mit Ton."
+  },
+  "kind": "film",
+  "place": ["Technology", "Nostr"],
+  "tags": ["nostr", "signature", "lantern", "cryptography", "identity", "speech", "bitsperity", "pass it on"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 4,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0"
+}

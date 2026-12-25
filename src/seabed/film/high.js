@@ -1,0 +1,223 @@
+// The sea from very high above: thousands of islands to the edge of the world, and over the roofs the same small picture.
+// There is one light for every computer with a copy of the Bitcoin ledger that answered on 24 December 2026.
+import * as THREE from "three";
+import { TONES } from "./folk.js";
+import { camera, isSmall, useSky, world } from "./stage.js";
+
+export const NODES = 23553;
+const LINKS = 8;
+const R = 950;
+const CELL = 13;
+const GRID = 72;
+
+const dice = (() => { let s = 99; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+export const HOME = { x: 7.5, z: -4.5 };
+
+function islands() {
+  const cells = new Float32Array(GRID * GRID * 4);
+  const list = [];
+  for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
+    const [cx, cz] = [(i - GRID / 2 + 0.5) * CELL, (j - GRID / 2 + 0.5) * CELL];
+    let [x, z] = [cx + (dice() - 0.5) * CELL * 0.62, cz + (dice() - 0.5) * CELL * 0.62];
+    const far = Math.hypot(x, z);
+    let r = 0.55 + dice() ** 2.6 * 2.7;
+    if (dice() < 0.34 || far < 11) r = 0;
+    // Our island stands next to the place where the stone lies.
+    if (Math.floor(HOME.x / CELL + GRID / 2) === i && Math.floor(HOME.z / CELL + GRID / 2) === j) [x, z, r] = [HOME.x, HOME.z, 2.1];
+    cells.set([x, z, r, dice()], (j * GRID + i) * 4);
+    if (r > 0 && far < (GRID / 2) * CELL) list.push({ x, z, r });
+  }
+  return { cells, list };
+}
+
+export function createHigh() {
+  const { cells, list } = islands();
+  const map = new THREE.DataTexture(cells, GRID, GRID, THREE.RGBAFormat, THREE.FloatType);
+  map.needsUpdate = true;
+
+  // As many houses on an island as it has room for
+  const room = list.reduce((sum, { r }) => sum + r ** 1.5, 0);
+  const at = new Float32Array(NODES * 3);
+  const own = [];
+  for (const one of list) for (let k = Math.round((one.r ** 1.5 / room) * NODES * 1.02) + 1; k > 0 && own.length < NODES; k--) own.push(one);
+  while (own.length < NODES) own.push(list[Math.floor(dice() * list.length)]);
+  own.forEach(({ x, z, r }, i) => {
+    const [a, d] = [dice() * 6.283, Math.sqrt(dice()) * r * 0.74];
+    at.set([x + Math.cos(a) * d, 0.10 + dice() * 0.1, z + Math.sin(a) * d], i * 3);
+  });
+
+  // Whom each of them knows: some in the neighbourhood, the others anywhere in the world.
+  const links = new Uint16Array(NODES * LINKS);
+  for (let i = 0; i < NODES; i++) for (let k = 0; k < LINKS; k++) links[i * LINKS + k] = k < 5 ? Math.min(NODES - 1, Math.max(0, i + Math.round((dice() - 0.5) * 60))) : Math.floor(dice() * NODES);
+  const back = Array.from({ length: NODES }, () => []);
+  for (let i = 0; i < NODES; i++) for (let k = 0; k < LINKS; k++) back[links[i * LINKS + k]].push(i);
+
+  /** One tells all it knows, and they tell all they know: when has everybody heard it, and over how many mouths? */
+  function spread(start, isNear) {
+    const when = new Float32Array(NODES).fill(Infinity);
+    const steps = new Uint8Array(NODES);
+    if (isNear) {
+      // The first time it goes from island to island, like a wave
+      for (let i = 0; i < NODES; i++) when[i] = Math.hypot(at[i * 3] - HOME.x, at[i * 3 + 2] - HOME.z) / 95 + dice() * 0.22;
+      return { when, steps: 0, last: 5 };
+    }
+    when[start] = 0;
+    const slots = [[start]];
+    let last = 0;
+    for (let slot = 0; slot < slots.length; slot++) {
+      for (const i of slots[slot] ?? []) {
+        if (Math.floor(when[i] * 50) !== slot) continue;
+        last = when[i];
+        for (const j of [...links.subarray(i * LINKS, i * LINKS + LINKS), ...back[i]]) {
+          const far = Math.hypot(at[i * 3] - at[j * 3], at[i * 3 + 2] - at[j * 3 + 2]);
+          const t = when[i] + 0.09 + dice() * 0.07 + far * 0.00042;
+          if (t >= when[j]) continue;
+          when[j] = t;
+          steps[j] = steps[i] + 1;
+          (slots[Math.floor(t * 50)] ??= []).push(j);
+        }
+      }
+    }
+    return { when, steps: steps.reduce((a, b) => Math.max(a, b), 0), last };
+  }
+
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(at, 3));
+  const heard = new THREE.BufferAttribute(new Float32Array(NODES), 1);
+  g.setAttribute("heard", heard);
+  const now = { value: 0 };
+  const tones = { value: [new THREE.Color(...TONES[4]), new THREE.Color(...TONES[1])] };
+  const uniforms = { ...world, now, tones, pixel: { value: 800 }, shown: { value: 1 } };
+  const houses = new THREE.Points(g, new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: `attribute float heard; uniform float now, pixel, shown, time; uniform vec3 eye, tones[2]; varying vec3 tint; varying float big, flash, fade;
+void main(){
+  vec3 p = position; float r2 = dot(p.xz, p.xz); p.y += sqrt(${(R * R).toFixed(1)} - r2) - ${R.toFixed(1)} + .32;
+  float since = now - heard; float is = step(0., since); tint = mix(tones[0], tones[1], is); flash = is * exp(-since * 2.4);
+  vec4 v = viewMatrix * vec4(p, 1.); float far = -v.z;
+  vec3 c = vec3(0., -${R.toFixed(1)}, 0.); float over = dot(normalize(p - c), eye - c) - ${R.toFixed(1)};
+  fade = shown * step(0., over) * exp(-far * .0016);
+  gl_Position = projectionMatrix * v;
+  float s = pixel * .19 / far; big = smoothstep(9., 16., s);
+  gl_PointSize = max(s, 3.4) * (1. + flash * .9); if (fade <= 0.) gl_Position = vec4(2.);
+}`,
+    fragmentShader: `varying vec3 tint; varying float big, flash, fade;
+float oval(vec2 p, vec2 r){ return length(p / r) - 1.; }
+void main(){
+  vec2 p = (gl_PointCoord - .5) * vec2(2., -2.); float r = length(p); if (r > 1.) discard;
+  vec3 stone = vec3(.86, .80, .66) * (.85 + .3 * p.y); vec3 c = mix(tint * 1.4 + .08, stone, smoothstep(.56, .64, r));
+  c = mix(c, vec3(.30, .16, .09), step(oval(p - vec2(0., -.62), vec2(.4, .46)), 0.)); c = mix(c, vec3(.03), step(oval(p - vec2(0., .1), vec2(.2, .23)), 0.));
+  vec4 near = vec4(c * (1. + flash * 2.), 1.) * smoothstep(1., .93, r);
+  float dot_ = exp(-r * r * 5.); vec4 far = vec4((mix(vec3(1., .72, .38), tint * 1.5 + .15, .55)) * dot_ * (1.1 + flash * 5.), dot_ * .55);
+  gl_FragColor = mix(far, near, big) * fade;
+}`,
+  }));
+  houses.frustumCulled = false;
+  const over = new THREE.Scene();
+  over.add(houses);
+
+  const material = new THREE.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: { ...world, map: { value: map }, back: { value: new THREE.Matrix4() }, stone: { value: 1 }, cover: { value: 1 }, hour: { value: 1 }, now },
+    vertexShader: "varying vec2 uv_; void main(){ uv_ = uv; gl_Position = vec4(position.xy, 0., 1.); }",
+    fragmentShader: `varying vec2 uv_; uniform sampler2D noise, map, surface, light; uniform mat4 back; uniform vec3 eye, sun; uniform float time, stone, cover, now, hour;
+float n2(vec2 p){ return texture2D(noise, p).r; }
+const float R = ${R.toFixed(1)}; const vec3 C = vec3(0., -${R.toFixed(1)}, 0.);
+float ball(vec3 o, vec3 d, float r){ vec3 v = o - C; float b = dot(v, d), q = b * b - dot(v, v) + r * r; return q < 0. ? -1. : -b - sqrt(q); }
+vec3 airOf(vec3 d){
+  float y = d.y, a = max(dot(d, sun), 0.);
+  vec3 c = mix(vec3(.98, .72, .46), vec3(.30, .52, .78), smoothstep(-.12, .20, y)); c = mix(c, vec3(.05, .16, .42), smoothstep(.12, .75, y));
+  vec3 late = mix(vec3(.98, .34, .20), vec3(.30, .16, .40), smoothstep(-.06, .10, y)); late = mix(late, vec3(.020, .045, .14), smoothstep(.06, .42, y));
+  c = mix(late * mix(.35, 1., pow(max(dot(normalize(d.xz), normalize(sun.xz)), 0.), 1.5)), c, hour);
+  return c * .9 + vec3(1., .62, .28) * (pow(a, 5.) * .35 + pow(a, 40.) * .8) + vec3(1., .85, .6) * smoothstep(.9994, .9998, a) * 30.;
+}
+void main(){
+  vec4 e = back * vec4(uv_ * 2. - 1., 1., 1.); vec3 ray = normalize(e.xyz / e.w - eye);
+  float t = ball(eye, ray, R); vec3 air = airOf(ray), c = air;
+  float limb = 1.;
+  if (t > 0.) {
+    vec3 p = eye + ray * t, up = normalize(p - C); vec2 q = p.xz;
+    float lod = log2(1. + t * .05);
+    // the open sea
+    float wide = n2(q * .004) * .6 + n2(q * .017 + .3) * .4;
+    vec3 s = textureLod(surface, q * .23, lod).rgb + textureLod(surface, q.yx * .071, max(lod - 1.7, 0.)).rgb * 2.; float close_ = smoothstep(60., 6., t); s += (textureLod(surface, q * .9 + .3, lod).rgb * .8 + textureLod(surface, q.yx * 2.7 + time * .01, lod).rgb * .5) * close_; vec3 n = normalize(up + vec3(-s.y, 0., -s.z) * .34 / (1. + t * .008));
+    vec3 water = mix(vec3(.004, .060, .150), vec3(.008, .125, .215), wide);
+    float shoal = 0.; vec3 land = vec3(0.); float isLand = 0., foam = 0.;
+    vec2 cell = floor(q / ${CELL.toFixed(1)} + ${(GRID / 2).toFixed(1)});
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec4 k = texelFetch(map, ivec2(clamp(cell + vec2(i, j), 0., ${(GRID - 1).toFixed(1)})), 0);
+      if (k.z <= 0.) continue;
+      vec2 v = q - k.xy; float a = atan(v.y, v.x), l = length(v) / k.z;
+      vec2 u = normalize(v) * .11 + k.w * 7.;
+      float coast = l + (n2(u) - .5) * .75 + (n2(q * .19 + k.w) - .5) * .28 + (n2(q * .8) - .5) * .08;
+      shoal = max(shoal, smoothstep(2.15, 1.0, coast) * (.75 + .5 * n2(q * .33 + k.w)));
+      foam = max(foam, smoothstep(.09, .0, abs(coast - 1.86 + (n2(q * .5) - .5) * .25)) * smoothstep(.35, .7, n2(q * .9 + time * .004)));
+      float in_ = smoothstep(1.02, .985, coast);
+      if (in_ > 0.) {
+        vec2 g = vec2(n2(q * .9 + .02) - n2(q * .9 - .02), n2(q * .9 + vec2(-.02, .02)) - n2(q * .9 + vec2(.02, -.02))) * 5.;
+        float high = smoothstep(.9, .0, coast); vec3 m = normalize(up + vec3(g.x, 0., g.y) * high * 1.3 + vec3(v.x, 0., v.y) / k.z * .55 * high);
+        vec3 col = mix(vec3(.93, .82, .60), mix(vec3(.10, .24, .055), vec3(.33, .43, .10), n2(q * 1.7)), smoothstep(.93, .80, coast + (n2(q * 2.3) - .5) * .2));
+        land = col * (vec3(.22, .27, .36) + vec3(1.35, 1.02, .66) * max(dot(m, sun), 0.) * 1.35); isLand = max(isLand, in_);
+      }
+    }
+    water = mix(water, vec3(.02, .52, .52), clamp(shoal, 0., 1.) * .85); water = mix(water, vec3(.50, .80, .68), smoothstep(.72, 1.12, shoal) * .55);
+    // The stone, on the floor of all this
+    { vec2 v = q + ray.xz / ray.y * 1.6 + s.yz * .16; float r = length(v) * (1. + .05 * (n2(normalize(v) * .1) - .5) + .02 * s.x); float soft = .22;
+      float ring = smoothstep(4.7 + soft, 4.7 - soft, r) * smoothstep(1.05 - soft, 1.05 + soft, r);
+      float net = pow(n2(q * .45 + time * .012) * n2(q * .37 - time * .01) * 2.4, 2.);
+      vec3 pale = mix(vec3(.30, .72, .70), vec3(.86, .95, .80), .30 + .5 * n2(v * .16)) * (.72 + .7 * net) * (.62 + .42 * textureLod(light, v * .085, lod * .6).g) * (.8 + .4 * n2(v * .55));
+      water = mix(water, vec3(.012, .30, .38), exp(-pow(max(r - 4.6, 0.) * .55, 2.)) * .8 * stone);
+      pale *= mix(1.9, 1., hour); water = mix(water, pale, ring * .86 * stone); water = mix(water, vec3(.004, .10, .20), smoothstep(1.05, .7, r) * .7 * stone); }
+    vec3 back_ = reflect(ray, n); back_.y = abs(back_.y); float bounce = .02 + .98 * pow(1. - max(dot(-ray, n), 0.), 5.);
+    c = mix(water * 1.15, min(airOf(back_), vec3(6.)), min(bounce, .75)); c += vec3(1., .72, .42) * pow(max(dot(n, normalize(sun - ray)), 0.), 260.) * mix(3.2, 1.3, close_);
+    c = mix(c, vec3(1., .96, .88) * 1.05, foam * .75); c = mix(c, land, isLand);
+    c *= mix(vec3(.20, .24, .36), vec3(1.), hour);
+    limb = max(dot(-ray, up), 0.); c = mix(c, mix(vec3(.30, .13, .19), vec3(.82, .72, .62), hour), (1. - exp(-t * .0021)) * .82); c += vec3(1., .66, .36) * pow(max(dot(ray, sun), 0.), 6.) * .20;
+  } else {
+    float edge = length(cross(ray, eye - C)) - R; c = mix(air, mix(vec3(1., .46, .30), vec3(1., .86, .70), hour), .55 * exp(-max(edge, 0.) * .10));
+  }
+  // Clouds in five thin sheets, one over the other, so that they have a height
+  float clear = 1.; vec3 sum = vec3(0.);
+  for (int i = 0; i < 6; i++) {
+    float h = 5.4 - float(i) * .45; float tc = ball(eye, ray, R + h); if (tc < 0. || (t > 0. && tc > t)) continue;
+    vec2 q = (eye + ray * tc).xz; float k = float(i) / 5.;
+    vec2 w = q + vec2(time * .12, 0.); float a = n2(w * .0062) * .62 + n2(w * .021 + .3) * .27 + n2(w * .075) * .13;
+    vec2 to = sun.xz * 1.3; float b = n2((w + to) * .0062) * .62 + n2((w + to) * .021 + .3) * .27 + n2((w + to) * .075) * .13;
+    float open_ = smoothstep(5., 26., length(q)) * .20; // it is clear over the stone
+    float is = smoothstep(.60 + (1. - k) * .10 + .20 - open_, .76 + (1. - k) * .10 + .20 - open_, a) * cover * smoothstep(1.5, 9., tc);
+    vec3 light = mix(vec3(.50, .50, .62), vec3(1.25, 1.02, .80), clamp(.55 + (a - b) * 6. + (1. - k) * .3, 0., 1.)); light = mix(light, vec3(.95, .78, .64), 1. - exp(-tc * .002)); light *= mix(vec3(.42, .24, .36), vec3(1.), hour);
+    sum += clear * is * .62 * light; clear *= 1. - is * .62;
+  }
+  c = c * clear + sum;
+  gl_FragColor = vec4(max(c, 0.), 1.);
+}`,
+  });
+
+  let turn = 0;
+  return {
+    links: LINKS,
+    houses: uniforms,
+    look: material.uniforms,
+    at: (i) => [at[i * 3], at[i * 3 + 1], at[i * 3 + 2]],
+    /** Everybody hears it. Gives back over how many mouths it went at most, and how long it took on this stage. */
+    tell(isNear = false) {
+      const { when, steps, last } = spread(Math.floor(dice() * NODES), isNear);
+      heard.array.set(when.map((t) => t + now.value));
+      heard.needsUpdate = true;
+      tones.value[0].copy(tones.value[1]);
+      tones.value[1].setRGB(...TONES[(turn = (turn + 3) % 6)]);
+      return { steps, last, reached: when.reduce((n, t) => n + (t < Infinity), 0) };
+    },
+    show(is) {
+      useSky(is ? { material, over, before: () => material.uniforms.back.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert() } : undefined);
+    },
+    isSmall,
+  };
+}

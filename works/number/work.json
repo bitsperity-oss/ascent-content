@@ -1,0 +1,20 @@
+{
+  "name": "number",
+  "title": { "en": "Take a Number", "de": "Zieh eine Nummer" },
+  "summary": {
+    "en": "Stir a heap of sand until one grain stays lit. Then try to find the same one again, and fall much further than you thought.",
+    "de": "Rühr in einem Häufchen Sand, bis ein Korn leuchtet. Dann versuch, dasselbe noch einmal zu finden, und fall viel weiter, als du denkst."
+  },
+  "description": {
+    "en": "A little heap of sand lies in the dark. You stir it, and one grain is yours. But what if somebody else picks the same one?\n\nThe answer is a number with 78 digits, and nobody can imagine it. So this film lets you fall through it, from a grain to a beach and on, until you know in your stomach why something can belong to you without anybody's permission.\n\nMade for one hand and a dark room. Best with sound.",
+    "de": "Im Dunkeln liegt ein Häufchen Sand. Du rührst darin, und ein Korn gehört dir. Aber was, wenn jemand anders dasselbe nimmt?\n\nDie Antwort ist eine Zahl mit 78 Stellen, und die kann sich niemand vorstellen. Darum fällst du hier einfach hindurch, vom Korn zum Strand und weiter, bis du im Bauch spürst, warum dir etwas gehören kann, ohne dass du jemanden fragen musst.\n\nFür eine Hand und ein dunkles Zimmer. Am schönsten mit Ton."
+  },
+  "kind": "film",
+  "place": ["Technology", "Cryptography", "Keys"],
+  "tags": ["key", "randomness", "sand", "scale", "universe", "nostr", "bitcoin", "property", "powers of ten", "bitsperity"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 3,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0"
+}

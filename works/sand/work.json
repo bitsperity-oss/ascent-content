@@ -1,0 +1,20 @@
+{
+  "name": "sand",
+  "title": { "en": "Written in Sand", "de": "In Sand geschrieben" },
+  "summary": {
+    "en": "Write something on a beach, then pull the sea over it. What happens next, nobody on this beach was expecting.",
+    "de": "Schreib was in den Sand und zieh dann das Meer darüber. Mit dem, was danach kommt, hat an diesem Strand keiner gerechnet."
+  },
+  "description": {
+    "en": "A beach in the late afternoon. Somebody has already been here, a retired postman is drinking his tea, and there is a stick in the sand. Write what you like. The furrows are deep, and the water finds every one of them.\n\nThen somebody comes who takes a different view of what should happen to your words.\n\nA short film for one hand. Whoever leaves it alone can simply watch. Best with sound.",
+    "de": "Ein Strand am späten Nachmittag. Jemand war schon da, ein Postbote in Rente trinkt seinen Tee, und im Sand steckt ein Stock. Schreib, was du magst. Die Rillen sind tief, und das Wasser findet jede einzelne.\n\nDann kommt jemand, der ganz andere Pläne mit deinen Worten hat.\n\nEin kurzer Film für eine Hand. Wer nichts tut, schaut einfach zu. Am schönsten mit Ton."
+  },
+  "kind": "story",
+  "place": ["Technology", "Nostr"],
+  "tags": ["beacon", "beach", "tide", "lighthouse", "sea", "cat"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 3,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0"
+}

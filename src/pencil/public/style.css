@@ -1,0 +1,15 @@
+:root { color-scheme: light; --line: #2c2620; --line-glow: 0 0 26px rgb(240 228 204 / .95), 0 0 8px rgb(240 228 204 / .8); }
+body { background: #e9dfca; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+#stage.holds { cursor: grabbing; }
+#stage.draws { cursor: none; }
+#together-line { font-weight: 460; }
+/* A breath of paper behind the words, so that they can be read over a crowd. */
+#together-line::before { content: ""; position: absolute; z-index: -1; inset: -.9em 50% -.9em 50%; margin: 0 -9.5em; background: radial-gradient(closest-side, rgb(239 229 206 / .9), rgb(239 229 206 / .62) 55%, transparent); }
+body.dark { --line: var(--light); }
+#together-end, #together-truth { color: var(--light); }
+
+/* A name for every thing that can be taken, for the keyboard and for screen readers. The eye sees only the focus. */
+#hands { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 10; }
+#hands button { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; font-size: 0; color: transparent; }
+#hands button:focus-visible { outline: 3px solid #a86a12; outline-offset: 2px; }

@@ -1,0 +1,7 @@
+:root { --line: #14303f; --line-glow: 0 0 26px rgb(255 255 255 / .95), 0 0 8px rgb(255 255 255 / .9), 0 0 60px rgb(255 255 255 / .8); }
+#ice { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hold { position: fixed; inset: 0; z-index: 10; width: 100%; height: 100%; touch-action: none; cursor: grab; -webkit-touch-callout: none; }
+#hold:active { cursor: grabbing; }
+/* The frame shows itself with every key and goes again, by the clock of the film. */
+#hold:focus-visible { outline: 2px solid rgb(28 106 134 / var(--seen, 1)); outline-offset: -10px; }
+#ages span { position: fixed; z-index: 5; left: 0; top: 0; margin: -1.1em 0 0 -1.5em; width: 3em; text-align: center; color: #14303f; font-size: clamp(17px, 1.7vw, 24px); font-weight: 460; font-variant-numeric: tabular-nums lining-nums; text-shadow: 0 0 5px #fff, 0 0 5px #fff, 0 0 14px #fff; background: radial-gradient(closest-side, rgb(255 255 255 / .82) 20%, rgb(255 255 255 / .5) 55%, transparent); pointer-events: none; will-change: transform; }

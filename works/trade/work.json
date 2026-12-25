@@ -1,0 +1,20 @@
+{
+  "name": "trade",
+  "title": { "en": "Nothing Was Added", "de": "Nichts kam dazu" },
+  "summary": {
+    "en": "Ten wooden people on a market square, ten things. Hand one from here to there, and see who lights up.",
+    "de": "Zehn Leute aus Holz auf einem Marktplatz, zehn Dinge. Gib eins von hier nach da und schau, wer aufleuchtet."
+  },
+  "description": {
+    "en": "A market square as small as a cake, in the last sun of the day. The baker has a loaf he does not want, the potter a jug. You may swap whatever you like. They may say no.\n\nEverybody on the square has a list of wishes, and nobody can be talked out of it. Keep an eye on the scale under the table, and on the child with the shell.\n\nBest with sound.",
+    "de": "Ein Marktplatz, klein wie eine Torte, in der letzten Sonne. Der Bäcker hat ein Brot, das er nicht will, die Töpferin einen Krug. Du darfst tauschen, was du willst. Sie dürfen Nein sagen.\n\nJeder auf dem Platz hat eigene Wünsche, und die lässt sich keiner ausreden. Behalt die Waage unter dem Tisch im Auge, und das Kind mit der Muschel.\n\nAm schönsten mit Ton."
+  },
+  "kind": "film",
+  "place": ["Economics", "Money"],
+  "tags": ["trade", "money", "market", "value", "barter", "miniature", "toys", "economics", "menger"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 4,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0"
+}

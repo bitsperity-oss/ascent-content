@@ -1,0 +1,62 @@
+// What is said, in both languages. Each is written for itself.
+const EN = {
+  people: { potter: "The potter", baker: "The baker", fisher: "The fisherman", nora: "The carpenter", cobbler: "The bootmaker", beekeeper: "The beekeeper", ida: "The old woman", amara: "The singer", farmer: "The farmer", child: "The child" },
+  goods: { jug: "a jug", loaf: "a loaf", fish: "a fish", stool: "a stool", boots: "a pair of boots", honey: "a jar of honey", lamp: "a lamp", fiddle: "a fiddle", hen: "a hen", shell: "a shell" },
+  keeps: { shell: "shells", salt: "salt", silver: "silver", bean: "cocoa beans" },
+  mood: { asleep: "asleep", glad: "glad", better: "a little happier", not: "not very happy" },
+};
+const DE = {
+  people: { potter: "Die Töpferin", baker: "Der Bäcker", fisher: "Der Fischer", nora: "Die Zimmerin", cobbler: "Der Schuster", beekeeper: "Die Imkerin", ida: "Die alte Frau", amara: "Die Sängerin", farmer: "Die Bäuerin", child: "Das Kind" },
+  goods: { jug: "einem Krug", loaf: "einem Brot", fish: "einem Fisch", stool: "einem Hocker", boots: "einem Paar Stiefel", honey: "einem Glas Honig", lamp: "einer Lampe", fiddle: "einer Geige", hen: "einem Huhn", shell: "einer Muschel" },
+  wish: { jug: "einen Krug", loaf: "ein Brot", fish: "einen Fisch", stool: "einen Hocker", boots: "ein Paar Stiefel", honey: "ein Glas Honig", lamp: "eine Lampe", fiddle: "eine Geige", hen: "ein Huhn", shell: "eine Muschel" },
+  keeps: { shell: "eine Muschel", salt: "Salz", silver: "Silber", bean: "Kakao" },
+  mood: { asleep: "schläft", glad: "ist froh", better: "ist etwas froher", not: "ist nicht sehr froh" },
+};
+export const lines = {
+  en: {
+    title: "Nothing Was Added",
+    swap: "Swap something.",
+    no: "Nobody has to.",
+    loaf: "Same loaf. Different person.",
+    nothing: "Nothing was added.",
+    richer: "And seven people are richer.",
+    stuck: "Now nothing fits any more.",
+    shell: "The child has a shell. Nobody needs it.",
+    knows: ({ he }) => (he ? "He doesn't either. But he knows who wants it." : "She doesn't either. But she knows who wants it."),
+    because: ({ he }) => `${he ? "He" : "She"} takes it because the others did.`,
+    others: ({ a, b }) => `Over there it was ${EN.keeps[a]}. Or ${EN.keeps[b]}.`,
+    nobody: "Nobody invented money.",
+    found: "People found it.",
+    name: (who, thing, mood, wish) => `${EN.people[who]} with ${EN.goods[thing]}, ${EN.mood[mood]}${mood === "asleep" ? "" : `, would like ${EN.goods[wish]}`}`,
+    truth: [
+      "Every one of the ten has their own list of what they would rather have, and a swap happens only if both move up on their own list. No list is ever compared with another. We picked ten lists on which the evening works out. The order was yours.",
+      "Nobody told the shell where to go. A person takes it if they like shells, if they know somebody who does, or if they have seen enough others take one. The other squares run by the same kind of rule, with lists drawn at random. Many found something, and not the same thing. Some are still looking.",
+      "The idea that value lies in people and not in things was written down by Carl Menger in Vienna in 1871. In 1892 he described how money could have grown out of trade.",
+      "One honest limit: that nobody invented money is Menger's account, and it is disputed. Anthropologists such as Caroline Humphrey and David Graeber disagree with that beginning. They found credit and gifts, but no village that lived by barter alone.",
+      "And a swap makes both richer only if nobody was forced and nobody was fooled.",
+    ],
+  },
+  de: {
+    title: "Nichts kam dazu",
+    swap: "Tausch mal was.",
+    no: "Keiner muss.",
+    loaf: "Dasselbe Brot. Ein anderer Mensch.",
+    nothing: "Nichts kam dazu.",
+    richer: "Und sieben Leute sind reicher.",
+    stuck: "Und jetzt passt nichts mehr.",
+    shell: "Das Kind hat eine Muschel. Die braucht keiner.",
+    knows: ({ he }) => (he ? "Er auch nicht. Aber er weiß, wer sie haben will." : "Sie auch nicht. Aber sie weiß, wer sie haben will."),
+    because: ({ he }) => `${he ? "Er" : "Sie"} nimmt sie, weil die anderen sie nehmen.`,
+    others: ({ a, b }) => `Da drüben war es ${DE.keeps[a]}. Oder ${DE.keeps[b]}.`,
+    nobody: "Geld hat niemand erfunden.",
+    found: "Die Leute haben es gefunden.",
+    name: (who, thing, mood, wish) => `${DE.people[who]} mit ${DE.goods[thing]}, ${DE.mood[mood]}${mood === "asleep" ? "" : `, hätte gern ${DE.wish[wish]}`}`,
+    truth: [
+      "Jeder der zehn hat eine eigene Liste, was er lieber hätte. Getauscht wird nur, wenn beide auf ihrer Liste nach oben kommen. Keine Liste wird je mit einer anderen verglichen. Wir haben zehn Listen ausgesucht, mit denen der Abend aufgeht. Die Reihenfolge war deine.",
+      "Der Muschel hat keiner gesagt, wohin. Man nimmt sie, wenn man Muscheln mag, wenn man jemanden kennt, der sie mag, oder wenn man genug andere sie nehmen sah. Auf den anderen Plätzen gilt dieselbe Art von Regel, mit ausgewürfelten Listen. Viele haben etwas gefunden, und nicht alle dasselbe. Manche suchen noch.",
+      "Dass der Wert im Menschen liegt und nicht im Ding, hat Carl Menger 1871 in Wien aufgeschrieben. 1892 beschrieb er, wie Geld aus dem Tauschen gewachsen sein könnte.",
+      "Und ehrlich: Dass niemand das Geld erfunden hat, ist Mengers Erklärung, und sie ist umstritten. Anthropologen wie Caroline Humphrey und David Graeber widersprechen diesem Anfang. Sie fanden Kredit und Geschenke, aber kein Dorf, das nur vom Tauschen lebte.",
+      "Und reicher werden beide nur, wenn keiner gezwungen und keiner getäuscht wurde.",
+    ],
+  },
+};

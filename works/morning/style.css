@@ -1,0 +1,57 @@
+#valley { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+#valley.held { cursor: grabbing; }
+/* The day has come: at the end of this one film it stays bright. */
+/* The star has waited while the valley was made, and does not go out before it flies. */
+body.lit #together-star { opacity: 1 !important; visibility: visible !important; }
+body.day #together-night { display: none; }
+body.day #together-end button { opacity: 1; text-shadow: 0 0 22px rgb(20 16 22 / .95), 0 1px 6px rgb(20 16 22 / .85); }
+:root { --line-glow: 0 0 36px rgb(14 12 24 / .9), 0 1px 12px rgb(14 12 24 / .8), 0 0 3px rgb(14 12 24 / .5); }
+
+#caption {
+  position: fixed;
+  z-index: 19;
+  left: 0;
+  top: 0;
+  margin: 0;
+  width: max-content;
+  max-width: min(78vw, 460px);
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .5s;
+  text-shadow: var(--line-glow);
+}
+#caption.shown { opacity: 1; }
+#caption span { display: block; font-size: clamp(23px, 2.35vw, 34px); font-weight: 420; line-height: 1.16; font-variation-settings: "opsz" 60; letter-spacing: -.01em; }
+#caption small { display: block; margin-top: 7px; font-size: clamp(16px, 1.35vw, 19px); color: #ffdf9c; font-weight: 440; }
+#caption small:empty { display: none; }
+
+#spots button, #sun, #here { position: fixed; left: 0; top: 0; z-index: 12; border-radius: 50%; pointer-events: none; }
+#sun { width: 96px; height: 96px; }
+#here { width: 64px; height: 64px; }
+
+#mend {
+  position: fixed;
+  z-index: 25;
+  inset: auto 0 max(11vh, 78px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 16px;
+  padding: 0 20px;
+  opacity: 0;
+  transition: opacity .8s;
+}
+#mend[hidden] { display: none; }
+#mend.shown { opacity: 1; }
+#chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; max-width: 900px; }
+#chips button { min-height: 46px; padding: 6px 4px; font-size: 20px; text-shadow: var(--line-glow); border-bottom: 1px solid rgb(255 226 170 / .55); transition: color .25s, border-color .25s; }
+#chips button:hover, #chips button:focus-visible, #chips button.chosen { color: #ffd98e; border-color: #ffd98e; }
+#own { display: flex; align-items: center; gap: 8px; width: min(620px, 100%); background: rgb(22 18 30 / .58); border-radius: 30px; padding: 5px 6px 5px 24px; box-sizing: border-box; }
+#sentence { flex: 1; min-width: 0; height: 48px; border: 0; outline: 0; background: none; color: var(--light); font: 400 20px/1.2 Fraunces, Georgia, serif; user-select: text; -webkit-user-select: text; }
+#sentence::placeholder { color: rgb(244 236 220 / .62); }
+#own:focus-within { box-shadow: 0 0 0 2px var(--gold); }
+#put { min-height: 48px; padding: 6px 20px; border-radius: 26px; background: #ffd98e; color: #2a1b10; font-size: 18px; font-weight: 480; white-space: nowrap; }
+@media (max-width: 520px) { #chips button { font-size: 18px; } #put { padding: 6px 13px; font-size: 16px; } #sentence { font-size: 18px; } #own { padding-left: 18px; } }
+@media (max-height: 500px) { #mend { bottom: 58px; gap: 8px; } }

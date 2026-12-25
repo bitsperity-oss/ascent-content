@@ -1,0 +1,4 @@
+:root { --line-glow: 0 0 5px rgb(4 9 26 / .75), 0 0 22px rgb(4 9 26 / .9), 0 0 60px rgb(4 9 26 / .8); }
+#picture { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hands button { position: fixed; z-index: 5; translate: -50% -50%; width: 90px; height: 90px; border-radius: 50%; pointer-events: none; }
+#hands button[hidden] { display: none; }

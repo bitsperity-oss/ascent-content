@@ -1,0 +1,20 @@
+{
+  "name": "gravity",
+  "title": { "en": "Give It Gravity", "de": "Gib ihr Gewicht" },
+  "summary": {
+    "en": "Let go of a drawing somebody has carried around for eleven years. Throw it a light. Then another one, and watch what it becomes.",
+    "de": "Lass eine Zeichnung los, die jemand elf Jahre mit sich herumgetragen hat. Wirf ihr ein Licht zu. Dann noch eins, und sieh, was daraus wird."
+  },
+  "description": {
+    "en": "Nora is a carpenter, and for eleven years she has carried one sheet of paper around with her. You let it go, and it hangs in the dark and weighs nothing. Then a light passes and turns round.\n\nYou throw the next ones yourself, and they fly as gravity makes them fly. What grows out of it is followed through bent space pixel by pixel while you play. Turn the sound on, and stay until the morning.\n\nA film about Horizon, and about people who come because they want something themselves. Part of the series Pass It On.",
+    "de": "Nora ist Zimmerin, und seit elf Jahren trägt sie ein Blatt Papier mit sich herum. Du lässt es los, und es hängt im Dunkeln und wiegt nichts. Dann kommt ein Licht vorbei und dreht um.\n\nDie nächsten wirfst du selbst, und sie fliegen, wie die Schwerkraft es will. Was daraus wächst, wird Bildpunkt für Bildpunkt durch den gekrümmten Raum gerechnet, während du spielst. Mach den Ton an, und bleib bis zum Morgen.\n\nEin Film über Horizon und über Leute, die kommen, weil sie selbst etwas wollen. Teil der Reihe Gib es weiter."
+  },
+  "kind": "film",
+  "place": ["Economics", "Cooperation"],
+  "tags": ["black hole", "gravity", "horizon", "bitsperity", "ideas", "contracts", "reputation", "bridge", "light", "austrian economics"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 4,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0"
+}

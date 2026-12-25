@@ -1,0 +1,20 @@
+{
+  "name": "hers",
+  "title": { "en": "Which One Was Hers?", "de": "Welche war ihre?" },
+  "summary": {
+    "en": "Walk with Ida through fresh snow, then press your seal on her closed envelope. Later you look for it again.",
+    "de": "Geh mit Ida durch frischen Schnee und drück dein Siegel auf ihren geschlossenen Umschlag. Später suchst du ihn wieder."
+  },
+  "description": {
+    "en": "A village in the moonlight, and an old woman with a few errands. She would rather keep them to herself, but the snow remembers every step.\n\nThen she stands at your window, with a coin and an envelope. You have the seal, the wax and the book. Press as hard as you like, search as long as you like.\n\nA short film for one hand. What happens inside the envelopes is really computed while you play. Best with sound.",
+    "de": "Ein Dorf im Mondlicht und eine alte Frau, die ein paar Wege vor sich hat. Sie behielte sie lieber für sich, aber der Schnee merkt sich jeden Schritt.\n\nDann steht sie an deinem Fenster, mit einer Münze und einem Umschlag. Du hast das Siegel, das Wachs und das Buch. Drück so fest du willst, such so lange du willst.\n\nEin kurzer Film für eine Hand. Was in den Umschlägen geschieht, wird wirklich gerechnet, während du spielst. Am schönsten mit Ton."
+  },
+  "kind": "film",
+  "place": ["Economics", "Money"],
+  "tags": ["cashu", "privacy", "ecash", "snow", "wax seal", "blind signature", "bitcoin", "mint", "bitsperity"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 4,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0"
+}

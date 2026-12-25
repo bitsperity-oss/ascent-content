@@ -1,0 +1,20 @@
+{
+  "name": "seabed",
+  "title": { "en": "The Stone at the Bottom of the Sea", "de": "Der Stein am Meeresgrund" },
+  "summary": {
+    "en": "A stone sinks in a storm. Nobody can reach it, and it still pays for a feast. You carry the word, and then you try to lie.",
+    "de": "Ein Stein versinkt im Sturm. Keiner kommt an ihn heran, und doch bezahlt er ein Fest. Du trägst das Wort weiter, und dann versuchst du zu lügen."
+  },
+  "description": {
+    "en": "On the island of Yap in the Pacific people told a visitor about a stone like this, more than a hundred years ago. You cut it, you sail with it, you lose it. And then you find out what it is worth down there, where only fish swim through its hole.\n\nThe village in this film has a real memory: every head holds a picture and asks its neighbours. Whether your lie gets through is not decided beforehand.\n\nA film for one hand, under water and above it. Best with sound.",
+    "de": "Auf der Insel Yap im Pazifik hat man vor mehr als hundert Jahren einem Besucher von so einem Stein erzählt. Du haust ihn aus dem Fels, du segelst mit ihm, du verlierst ihn. Und dann erfährst du, was er dort unten wert ist, wo nur noch Fische durch sein Loch schwimmen.\n\nDas Dorf in diesem Film hat ein echtes Gedächtnis: Jeder Kopf hält ein Bild und fragt seine Nachbarn. Ob deine Lüge durchkommt, steht vorher nicht fest.\n\nEin Film für eine Hand, unter Wasser und darüber. Am schönsten mit Ton."
+  },
+  "kind": "film",
+  "place": ["Economics", "Money"],
+  "tags": ["yap", "rai", "stone money", "bitcoin", "ledger", "memory", "sea", "trust", "bitsperity", "three.js"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 5,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0"
+}

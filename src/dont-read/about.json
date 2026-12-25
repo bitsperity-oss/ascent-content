@@ -1,0 +1,20 @@
+{
+  "name": "dont-read",
+  "title": { "en": "Don’t Read This", "de": "Lies das nicht" },
+  "summary": {
+    "en": "Six dry paragraphs about the world. Tear one word open and look at what is behind it.",
+    "de": "Sechs trockene Absätze über die Welt. Reiß ein Wort auf und sieh nach, was dahinter liegt."
+  },
+  "description": {
+    "en": "This is a page of a schoolbook. Everything on it is correct, and you will have forgotten it by tomorrow.\n\nBut the paper is thin. Put a finger on a word and pull: it cracks, it curls, and something comes out that does not keep to the lines. The words around it have to live with that, and they don’t take it calmly.\n\nOnce every word is open, the page has a question for you. You can answer it or keep silent. Either way, don’t look away then.\n\nIf you do nothing, the film does it for you. Best with sound.",
+    "de": "Eine Seite wie aus dem Schulbuch. Alles darauf stimmt, und morgen hast du es vergessen.\n\nAber das Papier ist dünn. Leg einen Finger auf ein Wort und zieh: Es knackt, es rollt sich auf, und heraus kommt etwas, das sich an keine Zeile hält. Die Wörter drumherum müssen damit zurechtkommen, und sie nehmen es nicht gelassen.\n\nWenn alle Wörter offen sind, hat die Seite eine Frage an dich. Du kannst antworten oder schweigen. Schau nur nicht weg.\n\nWer nichts tut, für den macht es der Film. Am besten mit Ton."
+  },
+  "kind": "film",
+  "place": ["Society", "Education"],
+  "tags": ["ascent", "bitsperity", "typography", "paper", "learning", "knowledge", "starlings", "mountain", "three.js"],
+  "languages": ["en", "de"],
+  "preview": "preview.webp",
+  "minutes": 4,
+  "devices": ["phone", "desktop"],
+  "license": "MIT AND CC-BY-SA-4.0"
+}
