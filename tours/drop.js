@@ -170,9 +170,12 @@ export default async function ({ page, work, snap, size }) {
   await when("film.act === 'take' && film.line");
   await run(2.4);
   await look("29-take-home");
-  await when(shows("loaf"));
-  await run(1.4);
-  await look("30-bread");
+  await when(shows("little"));
+  await run(0.5);
+  await look("30-too-little");
+  await when(shows("much"));
+  await run(2.4);
+  await look("30b-too-much");
   await when("film.act === 'over' || film.words.isOver", 40);
   await run(0.5);
   await look("31-end");

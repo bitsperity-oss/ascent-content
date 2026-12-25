@@ -41,7 +41,7 @@ const who = (name, body, head, arm) => {
   add(`${name}.arms`, arm, armed);
 };
 
-// The potter: clay on the apron, a turquoise dress, a red cloth in her hair.
+// The potter: clay on the apron, a turquoise dress, her hair in a knot.
 who("potter", [
   [gown(0.5, 0.37, 0.27), "#1f8a8c"],
   [within(gown(0.52, 0.39, 0.285), box(0, 0.52, 0.42, 0.27, 0.42, 0.3, 0.06)), stripes("#c9774c", "#ead7b2", (x, y) => hypot(x - 0.1, (y - 0.42) * 0.9) < 0.07 || hypot(x + 0.13, y - 0.62) < 0.05 || y < 0.14), { k: 0.012, over: 0.004 }],
@@ -50,8 +50,6 @@ who("potter", [
   ...face("#e3a987"),
   [without(egg(0, 0.4, -0.05, 0.37, 0.37, 0.345), box(0, 0.25, 0.42, 0.6, 0.27, 0.36, 0.1), 0.05), "#5a2d1a"],
   [ball(0, 0.79, -0.12, 0.17), "#5a2d1a", { k: 0.04 }],
-  [turn(within(shell(egg(0, 0.42, -0.02, 0.375, 0.37, 0.355), 0.03), box(0, 0.6, 0, 0.6, 0.075, 0.6, 0.02)), "x", -0.22, [0, 0.5, 0]), "#d8472f", { k: 0.012 }],
-  [both(stick([0.04, 0.8, 0.16], [0.17, 0.92, 0.17], 0.03, 0.055)), "#d8472f", { k: 0.03 }],
 ], arms("#ead7b2", "#e3a987", { cuff: "#1f8a8c" }));
 
 // Tomás: round, a red shirt, an apron and a cap as high as his bread.
@@ -98,15 +96,14 @@ who("nora", [
   [stick([0.37, 0.47, 0.3], [0.372, 0.485, 0.38], 0.028, 0.006), "#e8c99a", { k: 0.004, mat: "raw" }],
 ], arms("#d08a22", "#e3a585", { cuff: "#8f5512" }));
 
-// Amara: a crimson dress, a golden wrap, rings in her ears.
+// Amara: a crimson dress, a head full of curls, rings in her ears.
 who("amara", [
   [gown(0.5, 0.33, 0.265, 1.16), stripes("#f0b13c", "#c4304a", (x, y) => (y > 0.1 && y < 0.17) || (y > 0.22 && y < 0.25))],
   [ring(0, 0.74, 0, 0.315, 0.035), "#f0b13c", { k: 0.012 }],
   [ring(0, 1.1, 0, 0.16, 0.035), "#f0b13c", { k: 0.01, mat: "metal" }],
 ], [
   ...face("#7a452c", { nose: 0.06 }),
-  [(x, y, z) => egg(0, 0.62, -0.06, 0.38, 0.27, 0.37)(x, y, z) + 0.014 * sin((y * 1.2 + x * 0.6 + z * 0.35) * 34), (x, y, z) => (sin((y * 1.2 + x * 0.6 + z * 0.35) * 34) > 0.1 ? hex("#eea42a") : hex("#c9581f")), { k: 0.02 }],
-  [egg(0.02, 0.88, -0.1, 0.24, 0.17, 0.23), "#eea42a", { k: 0.04 }],
+  [without((x, y, z) => egg(0, 0.5, -0.09, 0.45, 0.42, 0.4)(x, y, z) + 0.016 * sin(x * 26) * sin(y * 26) * sin(z * 26), box(0, 0.2, 0.42, 0.6, 0.31, 0.36, 0.1), 0.05), (x, y, z) => (sin(x * 26) * sin(y * 26) * sin(z * 26) < 0 ? hex("#3d241b") : hex("#21120e")), { k: 0.02, mat: "cloth" }],
   [both(turn(ring(0, 0, 0, 0.07, 0.018), "x", PI / 2)), "#f0b13c", { k: 0 }],
   [both(turn(move(ring(0, 0, 0, 0.065, 0.02), 0.36, 0, -0.17), "x", PI / 2)), "#f0b13c", { k: 0.004, mat: "metal" }],
 ], arms("#c4304a", "#7a452c", { cuff: "#f0b13c", wide: 0.03 }));
@@ -150,16 +147,16 @@ who("ida", [
   [both(turn(move(ring(0, 0, 0, 0.09, 0.013), 0.13, 0.33, 0.38), "x", 0)), "#b98f3e", { k: 0 }],
 ], arms("#4b3860", "#e8b596", { cuff: "#b571a0", y: -0.06 }));
 
-// The farmer with the hen: two plaits, a red cloth with white dots.
-const dots = (x, y, z) => { const a = atan2(x, z) * 3.2, b = y * 9; return hypot(((a % 1) + 1) % 1 - 0.5, (((b + floor(a) * 0.5) % 1) + 1) % 1 - 0.5) < 0.2; };
+// The farmer with the hen: her hair parted in the middle, two plaits with red ribbons.
+const parting = (x) => Math.exp(-((x / 0.022) ** 2)), strand = (x, y, z) => sin(atan2(z + 0.05, y - 0.3) * 21 + abs(x) * 9);
 who("farmer", [
   [gown(0.49, 0.36, 0.265), "#5f8f3a"],
   [within(gown(0.505, 0.375, 0.275), box(0, 0.42, 0.42, 0.26, 0.36, 0.3, 0.06)), "#fbf4e4", { k: 0.01, over: 0.004 }],
   [ring(0, 0.78, 0, 0.315, 0.028), "#fbf4e4", { k: 0.012 }],
 ], [
   ...face("#eab493", { ears: false }),
-  [without(egg(0, 0.4, -0.05, 0.385, 0.385, 0.365), box(0, 0.22, 0.42, 0.6, 0.31, 0.36, 0.1), 0.05), stripes("#fff6e6", "#d2382c", dots)],
-  [both((x, y, z) => egg(0.35, -0.02, 0.07, 0.075, 0.25, 0.08)(x, y, z) + 0.018 * sin(y * 34)), "#a65f24", { k: 0.02 }],
+  [without((x, y, z) => egg(0, 0.4, -0.05, 0.38, 0.385, 0.36)(x, y, z) + 0.008 * strand(x, y, z) + 0.035 * parting(x), box(0, 0.22, 0.42, 0.6, 0.31, 0.36, 0.1), 0.05), (x, y, z) => (abs(x) < 0.014 && y > 0.45 ? hex("#e0a884") : mixed(hex("#b56c2c"), hex("#7d4317"), 0.5 + 0.5 * strand(x, y, z))), { mat: "cloth" }],
+  [both((x, y, z) => egg(0.35, -0.02, 0.07, 0.075, 0.25, 0.08)(x, y, z) + 0.018 * sin(y * 34)), "#a65f24", { k: 0.02, mat: "cloth" }],
   [both(ball(0.35, -0.24, 0.08, 0.055)), "#d2382c", { k: 0.01 }],
 ], arms("#fbf4e4", "#eab493", { cuff: "#5f8f3a", wide: 0.02 }));
 
@@ -338,8 +335,8 @@ add("house4", house({ w: 0.75, d: 0.7, h: 1.75, top: 1.05, wall: "#f6ead0", tile
 add("tower", [
   [box(0, 1.6, 0, 0.55, 1.6, 0.55, 0.03), "#efdcb6"],
   ...[0.02, 1.4, 2.5].map((y) => [box(0, y, 0, 0.61, 0.06, 0.61, 0.02), "#c98d5c", { k: 0.004 }]),
-  [(x, y, z) => { const t = (y - 3.15) / 1.35; return max(max(abs(x), abs(z)) - 0.72 * (1 - t), 3.1 - y) * 0.85; }, (x, y) => (plain(y * 7) ? hex("#2f7f78") : hex("#256a66")), { k: 0.006 }],
-  [ball(0, 4.5, 0, 0.09), "#f0b13c", { mat: "metal", k: 0.02 }],
+  [(x, y, z) => { const t = (y - 3.15) / 0.75; return max(max(abs(x), abs(z)) - 0.72 * (1 - t), 3.1 - y) * 0.7; }, (x, y) => (plain(y * 7) ? hex("#2f7f78") : hex("#256a66")), { k: 0.006 }],
+  [ball(0, 3.9, 0, 0.09), "#f0b13c", { mat: "metal", k: 0.02 }],
   [(x, y, z) => hypot(hypot(x, y - 2.05) - 0.36, z - 0.56) - 0.045, "#b0402e", { k: 0.004 }],
   [(x, y, z) => max(hypot(x, y - 2.05) - 0.34, abs(z - 0.55) - 0.025), "#fbf4e4", { k: 0.002 }],
   [stick([0, 2.05, 0.59], [0, 2.3, 0.59], 0.022), "#2c201b", { k: 0 }],

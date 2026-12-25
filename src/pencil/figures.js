@@ -4,8 +4,8 @@ import * as THREE from "three";
 import { createPerson } from "../../shared/together/people.js";
 import { M, build } from "./kit.js";
 
-const HEADS = { helmet: { head: "beanie", hair: "none" }, cap: { head: "cap", hair: "short" }, straw: { head: "hat", hair: "bob" }, wool: { head: "beanie", hair: "bob", scarf: true }, scarf: { head: "scarf", hair: "none" }, chef: { head: "toque", hair: "none", apron: true }, captain: { head: "cap", hair: "bob", buttons: true, piping: true }, long: { head: "none", hair: "long" }, bun: { head: "none", hair: "bun", apron: true }, "-": { head: "none", hair: "short", glasses: true, apron: true } };
-const HATS = { helmet: "#e8a41c", cap: "#4a4238", straw: "#dcb768", wool: "#b8432e", scarf: "#c9713f", chef: "#f6efe0", captain: "#23374f", long: "#c9a05a", bun: "#c9a05a", "-": "#c9a05a" };
+const HEADS = { helmet: { head: "beanie", hair: "none" }, cap: { head: "cap", hair: "short" }, straw: { head: "hat", hair: "bob" }, wool: { head: "beanie", hair: "bob", scarf: true }, chef: { head: "toque", hair: "none", apron: true }, captain: { head: "cap", hair: "bob", buttons: true, piping: true }, long: { head: "none", hair: "long" }, bun: { head: "none", hair: "bun", apron: true }, "-": { head: "none", hair: "short", glasses: true, apron: true } };
+const HATS = { helmet: "#e8a41c", cap: "#4a4238", straw: "#dcb768", wool: "#b8432e", chef: "#f6efe0", captain: "#23374f", long: "#c9a05a", bun: "#c9a05a", "-": "#c9a05a" };
 /** arms: what the arms do in both moments. tool: how far the tool leans forward in both. */
 const ACTS = {
   strike: [{ pose: "stand", over: "lift", k: 0.62, lean: -0.5 }, { pose: "bow", k0: 0.32, over: "reach", k: 0.75, lean: 1.75 }],

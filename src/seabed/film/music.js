@@ -37,7 +37,7 @@ export const music = {
     rain.set({ loud: 0 }, 0.3);
   },
   silence(seconds = 0.2) {
-    for (const bed of [deep, surf, wind, rain]) bed.set({ loud: 0.004 }, seconds);
+    for (const bed of [deep, surf, wind, rain]) bed.set({ loud: 0.03 }, seconds);
     sound.hush(seconds);
   },
   /** The voice of the stone. */

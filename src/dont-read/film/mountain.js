@@ -49,7 +49,7 @@ float glassAt(vec2 p, float h){
   return clamp((night * 15. - far) / 1.6 + .0, 0., 1.);
 }`;
 
-/** What a window throws on the ground: its own picture, soft and drawn out, like the light of a church window. */
+/** What a window throws on the ground: its own picture, soft and drawn out, like the light of a tall window. */
 const SPILL = `
 uniform sampler2D works; uniform vec4 paneAt[2], paneWay[2]; uniform float paneSize[2];
 vec3 spillAt(vec3 at){

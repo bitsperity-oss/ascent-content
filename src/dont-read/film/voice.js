@@ -45,7 +45,8 @@ export const voice = {
     sound.air({ from: 4200, seconds: 0.02, loud: 0.05, attack: 0.002, wet: 0.1 });
   },
   silence() {
-    for (const bed of [sea, wings, glow, rustle, wind]) bed.set({ loud: 0 }, 0.5);
+    for (const bed of [wings, rustle, wind]) bed.set({ loud: 0 }, 0.5);
+    for (const bed of [sea, glow]) bed.set({ loud: 0.03 }, 0.5);
     sound.hush(0.5);
   },
 };

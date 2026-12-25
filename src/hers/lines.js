@@ -1,6 +1,6 @@
 // Everything that is said. The narrator speaks the lines in `told`, the rest stands in the picture.
 /** In the order of the film. shared/together/speak.py makes the sound of each. */
-export const told = ["statement", "cash", "idea", "stepOne", "stepTwo", "stepThree", "try", "cannot", "name", "honest", "take", "next"];
+export const told = ["statement", "cash", "idea", "stepOne", "stepTwo", "stepThree", "try", "cannot", "name", "honest", "everybody", "little", "take", "next"];
 
 export const SPOKEN = {
   en: {
@@ -14,14 +14,16 @@ export const SPOKEN = {
     try: "Now you be the mint. All these envelopes got your stamp. Which slip is from hers?",
     cannot: "You can't tell. And neither can the mint.",
     name: "This is Cashu. Cash for your phone, made of such stamped numbers.",
-    honest: "But you have to trust the mint to look after the money. So keep only as much there as you would carry in your pocket.",
+    honest: "There is one catch. The mint looks after the bitcoin, and it could run off with all of it.",
+    everybody: "But only with everybody's at once. It can't rob or block just you, because it doesn't know which slips are yours.",
+    little: "Still, keep only as much there as you would carry in your pocket.",
     take: "You can pay online, and the mint can't tell that it was you.",
     next: "Now you can speak, save and pay on your own terms. But hardly anything gets built by one person alone.",
     // The words at which something happens in the picture.
     cues: {
       statement: { doctor: "your doctor", worries: "your worries", plans: "your plans" }, cash: { but: "But" }, idea: { works: "It works", inside: "with carbon" },
       stepOne: { seals: "seals", hands: "She takes", pays: "and pays", keeps: "A mint is", gives: "and gives" }, stepTwo: { inside: "Inside", through: "so the stamp" },
-      stepThree: { real: "The stamp", once: "so the mint", whose: "But whose" }, try: { all: "All these", which: "Which slip" }, name: { cash: "Cash for" }, honest: { little: "So keep" },
+      stepThree: { real: "The stamp", once: "so the mint", whose: "But whose" }, try: { all: "All these", which: "Which slip" }, name: { cash: "Cash for" }, honest: { runs: "and it could" }, everybody: { you: "It can't rob", which: "because it" }, little: { goes: "keep only" },
     },
     s1: "A number in an envelope", s2: "The stamp goes through", s3: "Real, but nobody knows whose",
     // The bank statement.
@@ -40,7 +42,7 @@ export const SPOKEN = {
     baker: "Tomás, the baker", real: "the stamp is real", once: ["accepted, once", "a used slip goes on the spike"], whose: "Whose envelope was it in?",
     tapSlip: "Tap one", isIt: "hers?", nothing: ["Hers?", "Nothing on it says so."],
     wallet: "Cashu", walletHas: "Your cash", walletNote: "stamped",
-    holds: ["the bitcoin", "it lies with the mint"], little: "pocket money",
+    holds: ["everybody's bitcoin", "it lies with the mint"], gone: "all of it, or none", yours: ["yours?", "the mint can't tell"], pocket: "pocket money",
     // For whoever cannot see the picture.
     seal: "Stamp the envelope", slip: (i) => `Slip ${i}`,
     truth: [
@@ -49,6 +51,7 @@ export const SPOKEN = {
       "The envelope with carbon paper is an idea of David Chaum, from 1982. A real wallet does all of this by itself, with numbers instead of paper and wax.",
       "A mint knows how much it stamped, and when. It also keeps a list of all used numbers, so that nobody pays twice with the same one. Whose they were, it doesn't know.",
       "One honest limit: the mint keeps the bitcoin, and you have to trust it. A slip is like cash, lose it and it is gone. And a rare amount or a quiet hour can still give you away.",
+      "There are exceptions to “it can’t block just you”: a mint may ask who you are before it serves you, it may see your internet address, and a slip can be locked to one person’s key. Such a mint could turn a single person away after all.",
     ],
   },
   de: {
@@ -62,13 +65,15 @@ export const SPOKEN = {
     try: "Jetzt bist du die Mint. Alle diese Umschläge bekommen deinen Stempel. Welcher Zettel steckte in ihrem?",
     cannot: "Du kannst es nicht erkennen. Und die Mint auch nicht.",
     name: "Das ist Cashu. Bargeld fürs Handy, gemacht aus solchen gestempelten Nummern.",
-    honest: "Aber du musst der Mint vertrauen, dass sie gut auf das Geld aufpasst. Lass also nur so viel dort, wie du in der Hosentasche tragen würdest.",
+    honest: "Einen Haken gibt es. Die Mint passt auf die Bitcoin auf, und sie könnte mit allen davonlaufen.",
+    everybody: "Aber nur mit denen von allen zugleich. Dich allein kann sie weder bestehlen noch aussperren, denn sie weiß nicht, welche Zettel deine sind.",
+    little: "Lass trotzdem nur so viel dort, wie du in der Hosentasche tragen würdest.",
     take: "Du kannst im Internet bezahlen, und die Mint erkennt nicht, dass du es warst.",
     next: "Jetzt kannst du sprechen, sparen und bezahlen, wie du es willst. Aber kaum etwas entsteht durch einen Menschen allein.",
     cues: {
       statement: { doctor: "deine Ärztin", worries: "deine Sorgen", plans: "deine Pläne" }, cash: { but: "Aber" }, idea: { works: "Er funktioniert", inside: "in dem" },
       stepOne: { seals: "klebt", hands: "Den bringt", pays: "und bezahlt", keeps: "Eine Mint", gives: "und dafür" }, stepTwo: { inside: "Drinnen", through: "darum" },
-      stepThree: { real: "Der Stempel", once: "also nimmt", whose: "Aber in" }, try: { all: "Alle diese", which: "Welcher" }, name: { cash: "Bargeld" }, honest: { little: "Lass also" },
+      stepThree: { real: "Der Stempel", once: "also nimmt", whose: "Aber in" }, try: { all: "Alle diese", which: "Welcher" }, name: { cash: "Bargeld" }, honest: { runs: "und sie könnte" }, everybody: { you: "Dich allein", which: "denn sie" }, little: { goes: "nur so viel" },
     },
     s1: "Eine Nummer im Umschlag", s2: "Der Stempel drückt durch", s3: "Echt, aber keiner weiß, von wem",
     bank: "Kontoauszug", holder: "Ida Holm",
@@ -85,7 +90,7 @@ export const SPOKEN = {
     baker: "Tomás, der Bäcker", real: "der Stempel ist echt", once: ["angenommen, einmal", "Benutzte Zettel kommen auf den Spieß"], whose: "In wessen Umschlag steckte er?",
     tapSlip: "Tipp einen an", isIt: "ihrer?", nothing: ["Ihrer?", "Nichts daran verrät es."],
     wallet: "Cashu", walletHas: "Dein Bargeld", walletNote: "gestempelt",
-    holds: ["die Bitcoin", "sie liegen bei der Mint"], little: "Taschengeld",
+    holds: ["die Bitcoin von allen", "sie liegen bei der Mint"], gone: "alle oder keine", yours: ["deine?", "Die Mint erkennt es nicht."], pocket: "Taschengeld",
     seal: "Den Umschlag stempeln", slip: (i) => `Zettel ${i}`,
     truth: [
       "In jedem Umschlag steckt eine echte Rechnung, gemacht auf deinem Gerät, während du zugesehen hast: Cashu in seiner klassischen Form, auf der Kurve secp256k1. Verschickt wurde nichts.",
@@ -93,6 +98,7 @@ export const SPOKEN = {
       "Den Umschlag mit dem Kohlepapier hat sich David Chaum 1982 ausgedacht. Ein echtes Wallet macht das alles von selbst, mit Zahlen statt mit Papier und Wachs.",
       "Eine Mint weiß, wie viel sie gestempelt hat und wann. Sie führt auch eine Liste aller benutzten Nummern, damit niemand zweimal mit derselben bezahlt. Wem sie gehört haben, weiß sie nicht.",
       "Und ehrlich: Die Mint verwahrt die Bitcoin, und du musst ihr vertrauen. Ein Zettel ist wie Bargeld, verlierst du ihn, ist er weg. Und ein seltener Betrag oder eine stille Stunde können dich trotzdem verraten.",
+      "„Dich allein kann sie nicht aussperren“ hat Ausnahmen: Eine Mint kann einen Ausweis verlangen, sie sieht vielleicht deine Internetadresse, und ein Zettel lässt sich an den Schlüssel einer Person binden. So eine Mint könnte doch einen einzelnen Menschen abweisen.",
     ],
   },
 };

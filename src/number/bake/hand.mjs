@@ -1,5 +1,6 @@
-// Models the open hand and the one it belongs to out of round shapes that melt into each other, turns them into a skin of
-// triangles and bakes the light of the low sun and the dark of the hollows into every corner. node hand.mjs ../public
+// Models the one the open hand belongs to out of round shapes that melt into each other, turns them into a skin of triangles and
+// bakes the light of the low sun and the dark of the hollows into every corner. The hands themselves come out of skin.mjs; here
+// a rough one only throws its shadow. node hand.mjs ../public
 // All lengths in centimetres. The origin is the deepest place of the palm, the fingers point to -z, the thumb to +x.
 import { writeFileSync } from "node:fs";
 
@@ -45,7 +46,7 @@ const fingers = [
   { from: [-1.1, -1.35, -3.8], long: [4.6, 2.9, 2.1], thick: 0.95, yaw: -4, up: [16, 28, 24] },
   { from: [-3.0, -1.1, -2.9], long: [3.6, 2.1, 1.8], thick: 0.82, yaw: -12, up: [20, 30, 26] },
 ].map(({ from, long, thick, yaw, up }) => {
-  const parts = [], creases = [];
+  const parts = [];
   let at = from, pitch = 0;
   long.forEach((l, i) => {
     pitch += up[i] * RAD;
@@ -58,43 +59,16 @@ const fingers = [
     const mid = at.map((v, k) => v + dir[k] * l * (i === 2 ? 0.55 : 0.5) + top[k] * thick * 0.2);
     const half = l * 0.3;
     parts.push(bone(mid.map((v, k) => v - dir[k] * half), mid.map((v, k) => v + dir[k] * half), r * 0.86, r * 0.82));
-    if (i < 2) creases.push({ at: to.map((v, k) => v + top[k] * s), dir });
-    else creases.push({ at: at.map((v, k) => v + top[k] * r), dir });
-    if (i === 0) creases.push({ at: at.map((v, k) => v + dir[k] * 1.3 + top[k] * r), dir });
     at = to;
   });
-  return { parts, creases };
+  return { parts };
 });
 const thumb = [
   bone([2.6, -1.3, 4.6], [5.1, -0.7, 0.9], 1.45, 1.12), bone([5.1, -0.7, 0.9], [6.7, 0.35, -1.9], 1.06, 0.96),
   bone([6.7, 0.35, -1.9], [7.35, 1.35, -4.1], 0.96, 0.7), bone([6.95, 0.75, -2.5], [7.2, 1.2, -3.6], 0.84, 0.76),
 ];
 const HOLLOW = 4.5;
-const lines = [
-  [[4.3, -2.3], [2.7, -2.0], [1.5, -0.6], [0.9, 1.4], [0.9, 3.6], [1.3, 5.4]], // life
-  [[4.2, -2.2], [2.0, -1.7], [-0.4, -0.7], [-2.6, 0.9]], // head
-  [[-4.0, -1.5], [-2.2, -2.2], [0, -2.7], [1.7, -3.8]], // heart
-  [[-2.6, 7.6], [-0.4, 7.9], [2.3, 7.6]],
-].map((points) => {
-  const fine = [];
-  for (let i = 0; i < points.length - 1; i++) {
-    const p = (k) => points[Math.min(points.length - 1, Math.max(0, i + k))];
-    for (let t = 0; t < 1; t += 0.1) fine.push([0, 1].map((c) => { const [a, b, e, f] = [p(-1)[c], p(0)[c], p(1)[c], p(2)[c]]; return 0.5 * (2 * b + (e - a) * t + (2 * a - 5 * b + 4 * e - f) * t * t + (3 * b - a - 3 * e + f) * t ** 3); }));
-  }
-  return fine;
-});
-const lined = (x, z) => {
-  let near = 9;
-  lines.forEach((line, i) => {
-    for (let k = 1; k < line.length; k++) {
-      const [[a, b], [c, d]] = [line[k - 1], line[k]], [u, v] = [c - a, d - b];
-      const t = Math.min(1, Math.max(0, ((x - a) * u + (z - b) * v) / (u * u + v * v + 1e-9)));
-      near = Math.min(near, Math.sqrt((x - a - u * t) ** 2 + (z - b - v * t) ** 2) * (i > 2 ? 2.2 : 1.15));
-    }
-  });
-  return Math.exp(-((near / 0.13) ** 2));
-};
-function hand(x, y, z, isFine = true) {
+function hand(x, y, z) {
   let d = 99;
   for (const f of palm) d = smin(d, f(x, y, z), 1.5);
   let t = 99;
@@ -107,12 +81,6 @@ function hand(x, y, z, isFine = true) {
   }
   // The hollow in which the sand lies: a part of a ball, so that the falling grains know its floor exactly.
   if (d < 3) d = smax(d, HOLLOW - Math.hypot(x, y - HOLLOW, z), 0.55);
-  if (!isFine) return d;
-  if (d < 1 && y > -2 && y < 2) d += 0.075 * lined(x, z);
-  if (d < 1) for (const { creases } of fingers) for (const { at, dir } of creases) {
-    const [a, b, c] = [x - at[0], y - at[1], z - at[2]], along = a * dir[0] + b * dir[1] + c * dir[2], far = Math.hypot(a, b, c);
-    if (far < 1.3) d += 0.09 * Math.exp(-((along / 0.13) ** 2)) * (1 - far / 1.3);
-  }
   return d;
 }
 
@@ -131,7 +99,6 @@ const sleeves = [
 const scarf = [bone([-22, 24, 41], [-12, 24, 41], 6.4), bone([-18, 23, 35], [-14, 22, 36], 5)];
 const head = [egg([-16.5, 38.5, 36.5], [7.6, 9.6, 9.2], 0, 0.35)];
 const cap = [egg([-16.7, 41.5, 38], [8.8, 8.6, 10.2], 0, 0.35), egg([-16.8, 50.2, 40.5], [2.6, 2.5, 2.6])];
-const other = [egg([-41, -12.4, 9.5], [4.2, 2.6, 6.8], 0.1), bone([-41, -13, 5], [-41, -15, 0], 2.4, 1.6)];
 const shoes = [egg([-22, -26.5, 10], [7.5, 4, 4.6]), egg([-8, -26.6, 20], [7.5, 4, 4.4])];
 function person(x, y, z, kind) {
   let cloth = 99;
@@ -146,13 +113,13 @@ function person(x, y, z, kind) {
   let hat = 99;
   for (const f of cap) hat = smin(hat, f(x, y, z), 1.2);
   hat = Math.max(hat, 37.5 - y + (z - 36) * 0.35);
-  const skin = Math.min(head[0](x, y, z), smin(other[0](x, y, z), other[1](x, y, z), 2));
+  const skin = head[0](x, y, z);
   const foot = Math.min(...shoes.map((f) => f(x, y, z)));
   const all = [cloth, wool, hat, skin, foot];
   if (kind) return all.indexOf(Math.min(...all));
   return Math.max(Math.min(smin(cloth, wool, 1), hat, skin, foot), GROUND - y);
 }
-const both = (x, y, z) => Math.min(x > -9 && x < 13 && z < 22 && y < 12 && y > -14 ? hand(x, y, z, false) : Math.max(2, Math.hypot(x - 1, y + 1, z - 2) - 16), z > -4 && x < 24 ? person(x, y, z) : Math.max(2.5, Math.hypot(x + 16, y, z - 35) - 62));
+const both = (x, y, z) => Math.min(x > -9 && x < 13 && z < 22 && y < 12 && y > -14 ? hand(x, y, z) : Math.max(2, Math.hypot(x - 1, y + 1, z - 2) - 16), z > -4 && x < 24 ? person(x, y, z) : Math.max(2.5, Math.hypot(x + 16, y, z - 35) - 62));
 
 // ---- a skin of triangles (surface nets)
 function skin(sdf, low, high, cell) {
@@ -260,9 +227,6 @@ function pack({ places, triangles }, sdf, { fine, soft, start, reach, kind, unit
 }
 
 const to = process.argv[2];
-console.time("hand");
-writeFileSync(`${to}/hand.bin`, pack(skin(hand, [-7.5, -5, -15.5], [10, 6, 13.6], 0.125), hand, { fine: 0.05, soft: 5, start: 0.12, reach: 7, unit: 1000, kind: (p) => Math.round(255 * Math.min(1, lined(p[0], p[2]) * (p[1] > -1.2 && p[1] < 1.4 ? 1 : 0))) }));
-console.timeEnd("hand");
 console.time("person");
 writeFileSync(`${to}/person.bin`, pack(skin(person, [-62, -31.5, -4], [22, 56, 74], 1.15), person, { fine: 0.4, soft: 5, start: 1.1, reach: 40, unit: 300, kind: (p) => COLOURS[person(...p, true)] * 40 }));
 console.timeEnd("person");

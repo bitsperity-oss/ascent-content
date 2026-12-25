@@ -175,7 +175,7 @@ const THICK = 0.056;
 const CAST = [
   { who: "ida", props: false, turn: 0.5 },
   { seed: 9, props: false, turn: 0.22, look: { garment: "coat", head: "beanie", hair: "bob", beard: 0, belly: 0, hunch: 0, scarf: true, shawl: false, height: 1.68, colors: { coat: "#3f7f56", accent: "#e0c690", legs: "#2b3b3a", skin: "#c98860", hair: "#3a2419" } } },
-  { seed: 33, props: false, turn: -0.12, look: { garment: "jacket", hem: 0.72, flare: 0.035, belt: false, collar: true, head: "hat", hair: "short", beard: 0.9, belly: 0.4, hunch: 0, scarf: false, shawl: false, height: 1.76, colors: { coat: "#3a6ea5", accent: "#a5432f", legs: "#33364a", skin: "#8a5436", hair: "#2c1a14" } } },
+  { seed: 33, props: false, turn: -0.12, look: { garment: "jacket", hem: 0.72, flare: 0.035, belt: false, collar: true, head: "hat", hair: "short", beard: 0, belly: 0.4, hunch: 0, scarf: false, shawl: false, height: 1.76, colors: { coat: "#3a6ea5", accent: "#a5432f", legs: "#33364a", skin: "#8a5436", hair: "#2c1a14" } } },
   { who: "tomas", props: false, turn: -0.42 },
 ];
 

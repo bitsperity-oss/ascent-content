@@ -32,8 +32,7 @@ export function createTeller(film, sound, words, times) {
     speaking = new AudioBufferSourceNode(audio, { buffer });
     speaking.connect(gain(VOICE, out));
     speaking.start();
-    sound.duck(true);
-    speaking.onended = () => mine === turn && sound.duck(false);
+    sound.duck(buffer.duration);
   }
 
   const row = Object.assign(document.createElement("ol"), { id: "together-steps", hidden: true });
@@ -69,7 +68,7 @@ export function createTeller(film, sound, words, times) {
     stop() {
       turn++;
       quiet();
-      sound.duck(false);
+      sound.duck();
     },
   };
 }

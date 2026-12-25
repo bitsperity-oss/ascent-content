@@ -167,7 +167,7 @@ function shade(wide, deep) {
 export function createYard() {
   const group = new THREE.Group();
   const you = createPerson({ seed: 5, look: { garment: "coat", head: "none", hair: "bob", scarf: true, satchel: false, beard: 0 }, colors: { coat: "#e9e2d3", accent: "#1f7f7c", legs: "#2b3040", hair: "#3a2419" } });
-  const buyer = createPerson({ seed: 9, look: { garment: "jacket", head: "hat", hair: "short", scarf: false, satchel: false, beard: 0.6, height: 1.8 }, colors: { coat: "#5b4a7d", accent: "#5b4a7d", legs: "#23252e", hair: "#2c1a14", trim: "#2a2230" } });
+  const buyer = createPerson({ seed: 9, look: { garment: "jacket", head: "none", hair: "short", scarf: false, satchel: false, beard: 0, height: 1.8 }, colors: { coat: "#5b4a7d", accent: "#5b4a7d", legs: "#23252e", hair: "#2c1a14", trim: "#2a2230" } });
   const clerk = createPerson({ seed: 14, look: { garment: "coat", head: "none", hair: "short", glasses: true, scarf: false, satchel: false, belt: false }, colors: { coat: "#3d4a63", hair: "#d8d0c4", legs: "#23252e" } });
   const car = buildCar();
   const desk = buildDesk();

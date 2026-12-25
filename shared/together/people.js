@@ -68,7 +68,7 @@ const figure = {
   garment: "coat", // jacket coat dress cloak shirt
   hem: 0.36, // how far above the ground the coat or dress ends, as part of the hip height (0 is the ground)
   flare: 0.06,
-  head: "none", // none cap flat toque scarf wrap hat beanie hood
+  head: "none", // none cap flat toque hat beanie: no head cloth, the films leave every religion out
   hair: "short", // short bob bun long curls none
   beard: 0,
   moustache: false,
@@ -90,9 +90,9 @@ const base = { skin: "#dca27f", coat: "#8a5a3c", legs: "#33364a", accent: "#c855
 
 const WHO = {
   nora: { height: 1.72, garment: "jacket", hem: 0.8, flare: 0.035, hair: "bun", roll: true, collar: true, pockets: true, cuffs: true, gait: { step: 1.08, quick: 1.05, swing: 1.1 }, colors: { skin: "#e3a585", coat: "#d08a22", legs: "#26395c", hair: "#c8934a", shoe: "#4d2f20", trim: "#8f5512", accent: "#e9d9b4" } },
-  elif: { height: 1.68, garment: "coat", hem: 0.3, flare: 0.075, head: "scarf", hair: "none", satchel: true, belt: true, collar: true, gait: { step: 1, sway: 0.8, swing: 0.8 }, colors: { skin: "#d79a74", coat: "#17605a", legs: "#26283a", accent: "#e08a72", shoe: "#40251f", wood: "#a9612a", trim: "#0f4643" } },
+  elif: { height: 1.68, garment: "coat", hem: 0.3, flare: 0.075, hair: "long", satchel: true, belt: true, collar: true, gait: { step: 1, sway: 0.8, swing: 0.8 }, colors: { skin: "#d79a74", coat: "#17605a", legs: "#26283a", accent: "#e08a72", hair: "#4b2a18", shoe: "#40251f", wood: "#a9612a", trim: "#0f4643" } },
   tomas: { height: 1.7, wide: 1.14, belly: 1, garment: "shirt", hem: 0.86, flare: 0, head: "toque", hair: "short", moustache: true, apron: true, sleeves: "rolled", gait: { step: 0.9, sway: 1.9, bounce: 0.8, lean: -0.05 }, colors: { skin: "#cf8d66", coat: "#b23f2a", legs: "#4a4754", accent: "#f4ead4", apron: "#f1e5cb", hair: "#2c1a14", shoe: "#3a2a24" } },
-  amara: { height: 1.84, wide: 0.95, garment: "dress", hem: 0.05, flare: 0.13, head: "wrap", hair: "none", belt: true, earrings: true, sleeves: "wide", bands: true, gait: { step: 0.95, sway: 1.5, bounce: 0.6, lean: -0.03, swing: 0.8 }, colors: { skin: "#7a452c", coat: "#c4304a", legs: "#6f1c33", accent: "#eea42a", shoe: "#5a2a1c", trim: "#f0b13c", hair: "#1c1210" } },
+  amara: { height: 1.84, wide: 0.95, garment: "dress", hem: 0.05, flare: 0.13, hair: "curls", belt: true, earrings: true, sleeves: "wide", bands: true, gait: { step: 0.95, sway: 1.5, bounce: 0.6, lean: -0.03, swing: 0.8 }, colors: { skin: "#7a452c", coat: "#c4304a", legs: "#6f1c33", accent: "#eea42a", shoe: "#5a2a1c", trim: "#f0b13c", hair: "#1c1210" } },
   jonas: { height: 1.74, wide: 1.06, belly: 0.35, hunch: 0.22, garment: "coat", hem: 0.42, flare: 0.05, head: "cap", hair: "short", beard: 1, cup: true, buttons: true, collar: true, piping: true, lampHand: -1, gait: { step: 0.8, quick: 0.92, sway: 1.3, lean: 0.06, swing: 0.6 }, colors: { skin: "#dd9c80", coat: "#24406e", legs: "#393b47", accent: "#24406e", hair: "#f0e9db", trim: "#eab13f", shoe: "#2e221e", metal: "#e9b84a", paper: "#f3efe4" } },
   ida: { height: 1.5, wide: 0.94, hunch: 1, garment: "dress", hem: 0.09, flare: 0.11, hair: "bun", shawl: true, stick: true, lampHand: -1, gait: { step: 0.55, quick: 0.95, sway: 1.2, lean: 0.05, swing: 0.3 }, colors: { skin: "#e8b596", coat: "#4b3860", legs: "#33293f", accent: "#a9608f", hair: "#f2ece4", trim: "#e3b9a0", shoe: "#2b2028", wood: "#94602f" } },
   yuki: { height: 1.61, wide: 0.93, garment: "coat", hem: 0.55, flare: 0.085, hair: "bob", scarf: true, glasses: true, pockets: true, gait: { step: 0.98, quick: 1.08, bounce: 1.3 }, colors: { skin: "#f0c29f", coat: "#86aebc", legs: "#38335a", accent: "#dc3b2a", hair: "#201a26", shoe: "#5b2f2b", trim: "#5f8795", metal: "#3a2a2a" } },
@@ -106,14 +106,14 @@ const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 function anyone(seed, child) {
   const r = dice(seed + 11);
   const garment = pick(child ? ["coat", "jacket", "dress", "cloak"] : ["coat", "coat", "jacket", "dress", "cloak", "coat", "jacket"], r());
-  const head = pick(["none", "none", "flat", "beanie", "scarf", "hat", "hood", "none", "beanie"], r());
+  const head = pick(["none", "none", "flat", "beanie", "none", "hat", "flat", "none", "beanie"], r());
   const isOld = !child && r() < 0.2;
   const colors = { skin: pick(SKINS, r()), coat: pick(COATS, r()), legs: pick(DARKS, r()), accent: pick(COATS, r()), hair: isOld ? "#e9e2d6" : pick(HAIRS, r()), trim: pick(COATS, r()), shoe: pick(["#3b2a22", "#5b2f2b", "#2b2028"], r()) };
   return {
     height: child ? 1.02 + r() * 0.28 : mix(1.56, 1.84, r()) - (isOld ? 0.08 : 0), wide: 0.92 + r() * 0.2, belly: child ? 0.25 : r() ** 3, hunch: isOld ? 0.4 + r() * 0.5 : r() * 0.12,
     garment, hem: garment === "jacket" ? 0.78 : garment === "dress" ? 0.06 + r() * 0.3 : 0.28 + r() * 0.35, flare: garment === "jacket" ? 0.03 : 0.05 + r() * 0.09,
-    head, hair: head === "scarf" || head === "hood" ? "none" : pick(["short", "bob", "bun", "long", "curls", "short"], r()), beard: !child && garment !== "dress" && r() < 0.3 ? 0.4 + r() * 0.6 : 0,
-    scarf: head !== "scarf" && head !== "hood" && r() < 0.45, shawl: isOld && r() < 0.5, belt: r() < 0.35, buttons: r() < 0.4, collar: r() < 0.6, satchel: r() < 0.2, apron: garment === "dress" && r() < 0.25, bands: garment === "dress" && r() < 0.5,
+    head, hair: pick(["short", "bob", "bun", "long", "curls", "short"], r()), beard: !child && garment !== "dress" && head !== "hat" && r() < 0.3 ? 0.4 + r() * 0.6 : 0,
+    scarf: r() < 0.45, shawl: isOld && r() < 0.5, belt: r() < 0.35, buttons: r() < 0.4, collar: r() < 0.6, satchel: r() < 0.2, apron: garment === "dress" && r() < 0.25, bands: garment === "dress" && r() < 0.5,
     gait: { step: 0.9 + r() * 0.2, sway: 0.7 + r() * 0.8, bounce: child ? 1.7 : 0.7 + r() * 0.6, quick: 0.94 + r() * 0.14 }, colors,
   };
 }
@@ -554,7 +554,6 @@ function carve(one, detail) {
   const hd = skull * 0.86;
   const onHead = cloth0(B.head);
   const isChild = one.child;
-  const covered = ["scarf", "hood", "wrap"].includes(one.head);
   /** The head as a function: a around, y from -1 (chin) to 1 (crown), out is what lies over it. */
   const headAt = (a, y, out = 0, features = 1) => {
     const flat = Math.sqrt(Math.max(0, 1 - Math.abs(y) ** 2.25));
@@ -593,10 +592,10 @@ function carve(one, detail) {
   if (isFine) for (const side of [1, -1]) {
     clay.tube([[0.25, 0.035, 0.3], [0.33, 0.0, 1], [0.44, -0.012, 1.1], [0.55, 0.012, 1], [0.62, 0.04, 0.3]].map(([a, y, w]) => [...headAt(side * a, y, 0.0003), 0.0021 * w * skull / 0.13]), { cols: 6, rows: 10, bind: onHead, paint: plain(S.skin, 0.2), rough: 0 });
     const thick = one.moustache || one.beard ? 1.7 : 1;
-    if (!one.glasses || thick > 1) clay.tube([[0.2, 0.235, 0.35], [0.34, 0.275, 1], [0.52, 0.28, 0.9], [0.68, 0.225, 0.25]].map(([a, y, w]) => [...headAt(side * a, y, 0.0005), 0.0031 * thick * w * skull / 0.13, 1.2]), { cols: 6, rows: 9, bind: onHead, paint: plain(covered ? S.lining : S.hair, 0.9), rough: 0 });
+    if (!one.glasses || thick > 1) clay.tube([[0.2, 0.235, 0.35], [0.34, 0.275, 1], [0.52, 0.28, 0.9], [0.68, 0.225, 0.25]].map(([a, y, w]) => [...headAt(side * a, y, 0.0005), 0.0031 * thick * w * skull / 0.13, 1.2]), { cols: 6, rows: 9, bind: onHead, paint: plain(S.hair, 0.9), rough: 0 });
   }
   clay.tube([[0, top + skull * 0.5, -0.004, 0.047 * girth], [0, shoulder + 0.02, -0.01, 0.05 * girth], [0, shoulder - 0.03, -0.012, 0.062 * girth]], { cols: 14, rows: isFine ? 4 : [0, 1], bind: (p) => [[B.neck, 0.6], [p[1] > shoulder + 0.05 ? B.head : B.chest, 0.4]], paint: (a, t) => [S.skin, 0.72 + 0.1 * t] });
-  if (isFine && !["scarf", "hood"].includes(one.head) && !["bob", "long"].includes(one.hair)) {
+  if (isFine && !["bob", "long"].includes(one.hair)) {
     for (const side of [1, -1]) {
       const e = headAt(side * 1.62, 0.0, 0.004);
       clay.ball(e, [skull * 0.07, skull * 0.2, skull * 0.13], { cols: 9, rows: 7, turn: [0.12, side * -0.35, side * 0.12], bind: onHead, paint: (a, t) => [S.skin, 0.9, 0.5], rough: 0.0004 });
@@ -715,69 +714,9 @@ function carve(one, detail) {
     const wave = (a, t) => (t < 0.4 ? 0.03 * Math.sin(a * 2 + 1) : 0);
     lathe([[0.36, 0.86], [0.3, 1.1], [0.27, 1.55], [0.31, 1.56], [0.4, 1.1], [0.5, 0.9], [0.62, 0.88], [1.05, 0.8], [1.18, 0.6], [1.12, 0.02]], { slot: S.accent, squash: [0.95, 1.08], turn: [-0.14, 0.05], wave, paint: (a, t) => (t > 0.5 && t < 0.66 ? [S.trim, 0.9] : [S.accent, t < 0.2 ? 0.55 : 0.95]) });
   }
-  if (one.head === "scarf" || one.head === "hood") {
-    const isHood = one.head === "hood";
-    const slot = isHood ? S.coat : S.accent;
-    // The net of the cloth starts at the edge around the face and goes over the head to the back.
-    const thick = skull * (isHood ? 0.22 : 0.13);
-    clay.net({
-      cols: clay.count(60, 10), rows: clay.count(30, 6), rough: 0.0014 * (isFine ? 1 : 0.4), bind: onHead,
-      at: (f, t) => {
-        const c = Math.cos(f);
-        const edge = (c > 0 ? mix(0.86, isHood ? 0.8 : 0.62, c * c) : mix(0.86, 1.2, c * c)) + 0.02 * Math.sin(f * 2 + 1);
-        // The first steps go out of the head and round the edge.
-        const u = clamp((t - 0.12) / 0.88);
-        const o = edge + (Math.PI - 0.02 - edge) * u ** 1.15 - 0.07 * Math.sin(clamp(t / 0.12) * Math.PI) * (t < 0.12 ? 1 : 0);
-        const out = mix(-0.012, thick, Math.sin(clamp(t / 0.12) * Math.PI * 0.5)) + skull * 0.035 * bump(t, 0.13, 0.05) + (isHood ? 0 : skull * 0.13 * bump(u, 0.75, 0.3) * Math.max(0, c + 0.3)) + (isFine ? 0.003 * Math.sin(u * 17 + Math.sin(f * 2 + 0.6) * 2.2) * step(0.02, 0.2, u) * step(1, 0.7, u) : 0);
-        const [dx, dy, dz] = [Math.sin(f) * Math.sin(o), c * Math.sin(o), Math.cos(o)];
-        const jaw = mix(0.84, 1, step(-1, 0.1, dy));
-        const p = [dx * hw * jaw, dy * skull, dz * hd * (dz < 0 ? 1.04 : 1)].map((v, i) => hc[i] + v + [dx, dy, dz][i] * out);
-        if (!isHood) return p;
-        // The tip of the hood falls back.
-        const tip = step(0.45, 1, dy);
-        return [p[0] * (1 - 0.22 * tip), p[1] + skull * 0.2 * tip, p[2] - skull * 0.3 * tip - 0.008];
-      },
-      paint: (f, t) => { const u = clamp((t - 0.12) / 0.88); return [slot, t < 0.07 ? 0.55 : 0.98 - 0.14 * bump(t, 0.22, 0.05) + 0.07 * Math.sin(u * 17 + Math.sin(f * 2 + 0.6) * 2.2) * step(0.02, 0.2, u)]; },
-    });
-    const drape = curve([[top + skull * 0.62, hw * 1.02, hd * 0.72, hd * 1.0], [top + skull * 0.2, hw * 0.98, hd * 0.82, hd * 0.98], [shoulder + 0.045 * k, hw * 1.06, hd * 0.98, hd * 1.02], [shoulder - 0.0 * k, sw * 0.95, hd * 1.16, hd * 1.18], [shoulder - 0.075 * k, sw * 1.12, hd * (1.34 + fat * 0.2), hd * 1.32], [shoulder - 0.09 * k, sw * 1.08, hd * (1.26 + fat * 0.2), hd * 1.24]]);
-    const q = [];
-    clay.net({
-      cols: clay.count(40, 9), rows: clay.count(18, 6), flip: true, rough: 0.002,
-      at: (a, t) => {
-        drape(t, q);
-        const [s, c] = [Math.sin(a), Math.cos(a)];
-        const f = step(0.25, 0.8, t);
-        const w = 1 + f * 0.045 * Math.sin(a * 6 + 1 + t * 3) + (isHood ? 0 : 0.03 * Math.sin(t * 24 + a * 1.5) * bump(t, 0.4, 0.25));
-        const low = f * (0.07 * k * Math.max(0, c) ** 3 + 0.03 * k * Math.max(0, -c) ** 3) * (isHood ? 0.3 : 1);
-        return [s * q[1] * w, q[0] - low, c * (c > 0 ? q[2] : q[3]) * w - 0.004 + (isHood ? 0 : 0)];
-      },
-      bind: (p) => { const u = step(shoulder + 0.0 * k, top + skull * 0.45, p[1]); return [[B.head, u], [B.neck, (1 - u) * 0.35], [B.chest, (1 - u) * 0.65]]; },
-      paint: (a, t) => [slot, 0.78 + 0.22 * step(0.1, 0.6, t) + 0.07 * Math.sin(a * 6 + 1 + t * 3)],
-    });
-  }
-  if (one.head === "wrap") {
-    shell((a, y) => { const b = Math.abs(a); const line = b < 1.3 ? mix(0.42, 0.24, step(0, 1.3, b)) : mix(0.24, -0.42, step(1.3, 2.3, b)); return step(line - 0.03, line + 0.06, y); }, skull * 0.13, S.accent);
-    // One long cloth, wound in a spiral, leaning back.
-    const wound = curve([[0.2, 0.9, 0.02], [0.28, 1.05, 0], [0.5, 1.14, -0.04], [0.85, 1.1, -0.16], [1.2, 1.13, -0.34], [1.55, 1.12, -0.52], [1.82, 0.92, -0.66], [1.95, 0.55, -0.72], [1.9, 0.02, -0.7]]);
-    const spiral = (a, t) => a * 2 + t * 13;
-    const q = [];
-    clay.net({
-      cols: clay.count(64, 9), rows: clay.count(54, 8), rough: 0.0012, bind: onHead,
-      at: (a, t) => {
-        wound(t, q);
-        const s = spiral(a, t);
-        // Each turn lies over the one below: a slow swell and a sharp edge.
-        const f = ((s / TAU) % 1 + 1) % 1;
-        const w = 1 + step(0, 0.12, t) * step(1, 0.88, t) * (0.12 * f ** 1.6 * step(1, 0.9, f) - 0.03 + 0.012 * Math.sin(a * 9 + t * 20));
-        return [Math.sin(a) * q[1] * w * skull * 0.94, hc[1] + skull * (q[0] + 0.13 * Math.max(0, Math.cos(a)) * step(0.4, 0, t) - 0.12 * Math.max(0, -Math.cos(a)) * step(0.4, 0, t)), hc[2] + skull * (q[2] + Math.cos(a) * q[1] * w * 1.03)];
-      },
-      paint: (a, t) => { const f = ((spiral(a, t) / TAU) % 1 + 1) % 1; return isFine && ((f > 0.62 && f < 0.7) || (f > 0.76 && f < 0.8)) ? [S.coat, 0.95] : [S.accent, 0.72 + 0.34 * step(0, 0.5, f)]; },
-    });
-    if (isFine) for (const side of [1, -1]) clay.tube([[0.0, 0.62, 1.08, 0.1], [0.22, 0.86, 1.2, 0.19], [0.5, 1.05, 1.02, 0.12], [0.62, 1.08, 0.9, 0.01]].map(([x, y, z, rr]) => [x * side * skull, hc[1] + y * skull, hc[2] + z * skull * 0.92, rr * skull, 0.7]), { cols: 9, rows: 9, bind: onHead, paint: plain(S.trim, 1.02) });
-  }
 
   // --- what is around the neck and the shoulders
-  if (one.collar && isFine && one.head !== "scarf") {
+  if (one.collar && isFine) {
     clay.net({ cols: 34, rows: 7, open: true, from: 0.3, to: TAU - 0.3, rough: 0.0008, bind: (p) => [[B.chest, 0.7], [B.neck, 0.3]], at: (a, t) => { const e = Math.min(a, TAU - a); const point = bump(e, 0.42, 0.28); const u = Math.sin(t * Math.PI * 0.5); const up = Math.sin(t * Math.PI) * 0.034 * k; return [Math.sin(a) * (0.06 + u * 0.044) * girth * 1.02, shoulder + 0.026 * k + up - t * t * (0.032 + 0.045 * point) * k, Math.cos(a) * (0.056 + u * (0.032 + 0.036 * point)) * girth + 0.004]; }, paint: (a, t) => [one.piping ? S.trim : S.coat, 0.85 + 0.22 * t] });
   }
   if (one.scarf) {
@@ -1931,12 +1870,12 @@ export function createCrowd({ count, seed = 1, material, detail = 0.34, children
   // Hand-picked shapes, so that no two next to each other look like brothers.
   const LOOKS = [
     { garment: "coat", hem: 0.3, head: "flat", hair: "short", beard: 0, scarf: false, belly: 0.1 },
-    { garment: "dress", hem: 0.06, flare: 0.13, head: "scarf", hair: "none", beard: 0, scarf: false, apron: false },
+    { garment: "dress", hem: 0.06, flare: 0.13, head: "none", hair: "long", beard: 0, scarf: false, apron: false },
     { garment: "jacket", hem: 0.78, flare: 0.03, head: "none", hair: "short", scarf: true, beard: 0 },
     { garment: "coat", hem: 0.4, flare: 0.1, head: "none", hair: "bob", scarf: true, beard: 0 },
     { garment: "dress", hem: 0.12, flare: 0.12, head: "none", hair: "bun", shawl: true, hunch: 0.7, beard: 0, scarf: false },
-    { garment: "cloak", hem: 0.22, flare: 0.08, head: "hood", hair: "none", scarf: false, beard: 0 },
-    { garment: "coat", hem: 0.45, head: "hat", hair: "short", beard: 1, belly: 0.9, scarf: false },
+    { garment: "cloak", hem: 0.22, flare: 0.08, head: "none", hair: "curls", scarf: false, beard: 0 },
+    { garment: "coat", hem: 0.45, head: "hat", hair: "short", beard: 0, belly: 0.9, scarf: false },
   ];
   const LOOKS_SMALL = [{ garment: "coat", hem: 0.5, flare: 0.12, head: "beanie", hair: "bob", scarf: true, beard: 0 }, { garment: "dress", hem: 0.4, flare: 0.16, head: "none", hair: "long", scarf: false, beard: 0 }];
   const few = Math.min(kinds, LOOKS.length + LOOKS_SMALL.length);

@@ -1,0 +1,118 @@
+{
+ "en": {
+  "crash": {
+   "line": "America, 1929 to 1933. There was still enough wheat, and the factories were still standing. But a third of the money was gone, and millions of people went hungry.",
+   "seconds": 12.14
+  },
+  "how": {
+   "line": "How can money just be gone? That depends on what holds it up.",
+   "seconds": 3.66
+  },
+  "idea": {
+   "line": "Most of our money is made when a bank lends it, and it vanishes when the loan is paid back. So it is like a swing carousel: it stays up only while it keeps turning.",
+   "seconds": 9.53
+  },
+  "stepOne": {
+   "line": "As long as new loans keep coming, everybody gets paid, and everybody can pay what they owe. The more loans, the faster it turns, and the higher they fly.",
+   "seconds": 9.74
+  },
+  "stepTwo": {
+   "line": "Then people get scared. Banks lend less, and the old loans still have to be paid back. There is less and less money, but the debts stay just as big.",
+   "seconds": 10.62
+  },
+  "crunch": {
+   "line": "Now everybody needs money at the same time, and hardly anybody has any. That is called a liquidity crunch. Even shops that did nothing wrong have to close.",
+   "seconds": 10.51
+  },
+  "push": {
+   "line": "So the central bank gives it a push, with new money, as in 2008 and in 2020. It turns again. But the more money is made, the less each old note buys.",
+   "seconds": 11.63
+  },
+  "stone": {
+   "line": "The other kind of money stands like a stone. Gold, for example. Nobody has to borrow it so that it exists. If nobody lends, it is still there.",
+   "seconds": 10.59
+  },
+  "stepThree": {
+   "line": "It breaks in another way: when somebody makes more of it. Rome’s silver coins were once almost pure. The emperors mixed in copper, a little more each time. After three hundred years, hardly any silver was left.",
+   "seconds": 14.93
+  },
+  "trust": {
+   "line": "Once people notice, nobody wants to keep it. Everybody tries to get rid of it, and it is worth less every day.",
+   "seconds": 7.08
+  },
+  "bitcoin": {
+   "line": "That is why everything about bitcoin hangs on one rule: never more than 21 million. It is no law of nature. It holds because thousands of computers refuse anything else.",
+   "seconds": 12.37
+  },
+  "honest": {
+   "line": "That has a price. When things go wrong, nobody can come to the rescue with new money.",
+   "seconds": 5.67
+  },
+  "take": {
+   "line": "Money made of debt breaks when there is too little of it. Money that keeps breaks when there is too much.",
+   "seconds": 5.97
+  },
+  "next": {
+   "line": "But who wants to wait ten minutes to pay for a loaf of bread?",
+   "seconds": 3.16
+  }
+ },
+ "de": {
+  "crash": {
+   "line": "Amerika, 1929 bis 1933. Weizen gab es noch genug, und die Fabriken standen auch noch. Aber ein Drittel des Geldes war weg, und Millionen Menschen hungerten.",
+   "seconds": 12.0
+  },
+  "how": {
+   "line": "Wie kann Geld einfach weg sein? Das hängt davon ab, was es oben hält.",
+   "seconds": 3.9
+  },
+  "idea": {
+   "line": "Das meiste Geld entsteht, wenn eine Bank es verleiht. Und es verschwindet, wenn der Kredit zurückgezahlt wird. Es ist also wie ein Kettenkarussell: Oben bleibt es nur, solange es sich dreht.",
+   "seconds": 10.22
+  },
+  "stepOne": {
+   "line": "Solange neue Kredite dazukommen, bekommen alle ihr Geld, und alle können zahlen, was sie schulden. Je mehr Kredite, desto schneller dreht es sich, und desto höher fliegen sie.",
+   "seconds": 10.0
+  },
+  "stepTwo": {
+   "line": "Dann bekommen die Leute Angst. Die Banken verleihen weniger, und die alten Kredite müssen trotzdem zurückgezahlt werden. Es gibt immer weniger Geld, aber die Schulden bleiben genauso groß.",
+   "seconds": 10.24
+  },
+  "crunch": {
+   "line": "Jetzt brauchen alle gleichzeitig Geld, und kaum jemand hat welches. Das nennt man eine Liquiditätskrise. Sogar Läden, die nichts falsch gemacht haben, müssen schließen.",
+   "seconds": 9.67
+  },
+  "push": {
+   "line": "Also gibt die Zentralbank einen Schubs, mit neuem Geld, so wie 2008 und 2020. Es dreht sich wieder. Aber je mehr Geld gemacht wird, desto weniger bekommst du für jeden alten Schein.",
+   "seconds": 11.27
+  },
+  "stone": {
+   "line": "Das andere Geld steht da wie ein Stein. Gold zum Beispiel. Niemand muss es sich leihen, damit es das gibt. Auch wenn keiner mehr etwas verleiht, ist es noch da.",
+   "seconds": 8.55
+  },
+  "stepThree": {
+   "line": "Es zerbricht anders: wenn jemand mehr davon macht. Roms Silbermünzen waren einmal fast rein. Die Kaiser mischten Kupfer hinein, jedes Mal ein bisschen mehr. Nach dreihundert Jahren war kaum noch Silber drin.",
+   "seconds": 12.76
+  },
+  "trust": {
+   "line": "Sobald die Leute das merken, will es keiner mehr behalten. Alle versuchen, es loszuwerden, und es ist jeden Tag weniger wert.",
+   "seconds": 6.71
+  },
+  "bitcoin": {
+   "line": "Darum hängt bei Bitcoin alles an einer Regel: nie mehr als 21 Millionen. Ein Naturgesetz ist das nicht. Es hält, weil Tausende Computer alles andere ablehnen.",
+   "seconds": 9.88
+  },
+  "honest": {
+   "line": "Das hat seinen Preis. Wenn etwas schiefgeht, kann niemand mit neuem Geld zu Hilfe kommen.",
+   "seconds": 4.95
+  },
+  "take": {
+   "line": "Geld aus Schulden zerbricht, wenn es zu wenig davon gibt. Geld, das bleibt, zerbricht, wenn es zu viel wird.",
+   "seconds": 5.9
+  },
+  "next": {
+   "line": "Aber wer will schon zehn Minuten warten, um ein Brot zu bezahlen?",
+   "seconds": 2.95
+  }
+ }
+}

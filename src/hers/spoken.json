@@ -37,8 +37,16 @@
    "seconds": 4.99
   },
   "honest": {
-   "line": "But you have to trust the mint to look after the money. So keep only as much there as you would carry in your pocket.",
-   "seconds": 6.29
+   "line": "There is one catch. The mint looks after the bitcoin, and it could run off with all of it.",
+   "seconds": 5.63
+  },
+  "everybody": {
+   "line": "But only with everybody's at once. It can't rob or block just you, because it doesn't know which slips are yours.",
+   "seconds": 7.52
+  },
+  "little": {
+   "line": "Still, keep only as much there as you would carry in your pocket.",
+   "seconds": 3.66
   },
   "take": {
    "line": "You can pay online, and the mint can't tell that it was you.",
@@ -87,8 +95,16 @@
    "seconds": 4.9
   },
   "honest": {
-   "line": "Aber du musst der Mint vertrauen, dass sie gut auf das Geld aufpasst. Lass also nur so viel dort, wie du in der Hosentasche tragen würdest.",
-   "seconds": 6.56
+   "line": "Einen Haken gibt es. Die Mint passt auf die Bitcoin auf, und sie könnte mit allen davonlaufen.",
+   "seconds": 5.51
+  },
+  "everybody": {
+   "line": "Aber nur mit denen von allen zugleich. Dich allein kann sie weder bestehlen noch aussperren, denn sie weiß nicht, welche Zettel deine sind.",
+   "seconds": 7.11
+  },
+  "little": {
+   "line": "Lass trotzdem nur so viel dort, wie du in der Hosentasche tragen würdest.",
+   "seconds": 3.25
   },
   "take": {
    "line": "Du kannst im Internet bezahlen, und die Mint erkennt nicht, dass du es warst.",

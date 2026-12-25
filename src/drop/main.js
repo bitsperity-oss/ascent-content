@@ -10,7 +10,6 @@ import { blink, label, layLabels, quiet, relabel } from "./labels.js";
 import { lines } from "./lines.js";
 import { BANK, bank, DOOR, GROUND, heightOf, lend, moveBank, showBank, TOWER } from "./night/bank.js";
 import { bead, overWorld } from "./night/bead.js";
-import { LOAF, showBread } from "./night/bread.js";
 import { carry, forget, letGo, moveFall, pearlsInTheAir, reached, river } from "./night/fall.js";
 import { crowd, HERE, moveWatcher, nearest, watcher } from "./night/folk.js";
 import { great, moveLake, ring, water, write } from "./night/lake.js";
@@ -58,7 +57,6 @@ const poses = {
   mills: () => (film.isTall ? { eye: [0, -36, 262], to: [0, 104, -1066], fov: 62 } : { eye: [0, -38, 238], to: [0, isLow() ? -8 : 128, -1066], fov: isLow() ? 60 : 55 }),
   people: () => (film.isTall ? { eye: [-7, 22, 1008], to: [6, 205, -1066], fov: 60 } : { eye: [0, 22, 1008], to: [0, isLow() ? 170 : 196, -1066], fov: isLow() ? 56 : 50 }),
   quiet: () => (film.isTall ? { eye: [-8, 15, 1000], to: [8, 296, -1066], fov: 54 } : { eye: [-2.5, 11.5, 985], to: [-2, isLow() ? 206 : 228, -1066], fov: isLow() ? 50 : 44 }),
-  bread: () => (film.isTall ? { eye: [HERE.x + 0.8, HERE.y + 1.75, HERE.z + 7.9], to: [HERE.x + 0.8, HERE.y + 0.7, HERE.z], fov: 46 } : { eye: [HERE.x + 0.95, HERE.y + 1.62, HERE.z + 4.1], to: [HERE.x + 0.95, HERE.y + 1.12, HERE.z], fov: isLow() ? 41 : 43 }),
   over: () => ({ eye: [0, 240, 250], to: [0, 330, -1066], fov: film.isTall ? 58 : 48 }),
   wall: () => ({ eye: [60, 560, -640], to: [0, 700, -1080], fov: film.isTall ? 60 : 50 }),
   brink: () => ({ eye: [6, HIGH - 14, -985], to: [0, HIGH - 8, WALL + 20], fov: film.isTall ? 50 : 40 }),
@@ -145,7 +143,7 @@ function step(dt, time) {
   state.kick *= Math.exp(-dt * 5);
 
   // Somebody wants more than the rule gives.
-  const wanted = act === "check" && !state.isShut ? state.forced : 0;
+  const wanted = (act === "check" || act === "next") && !state.isShut ? state.forced : 0;
   voice.grind = follow(voice.grind, state.isShut ? 0 : Math.min(1, Math.abs(wanted - river.forced) * 6 + (wanted > 0 ? 0.25 : 0)), dt, 6);
   river.forced = follow(river.forced, wanted, dt, state.isShut ? 7 : 3);
   const n = Math.min(halvings, LAST);
@@ -242,6 +240,12 @@ const cue = (line, name) => {
   const from = text.indexOf(words.of("cues")[name]);
   if (from < 0) throw new Error(`${line} does not say ${name}`);
   return film.wait(0.3 + (from / text.length) * times[words.language][line]);
+};
+/** The time between two cues of one line. */
+const cueFrom = (line, first, then) => {
+  const text = words.of(line);
+  const { [first]: a, [then]: b } = words.of("cues");
+  return film.wait(((text.indexOf(b) - text.indexOf(a)) / text.length) * times[words.language][line]);
 };
 const say = (key) => () => [words.of(key)];
 const mark = (put, lines, className) => label(film, put, lines, className);
@@ -842,23 +846,23 @@ async function home() {
   quiet(end);
   act("next");
   sound.mood("open", { loud: 0.34, open: 700, seconds: 2 });
-  showBread(true);
   void film.during(1.2, (k) => (pillar.shown.value = 1 - smoother(k)));
   void film.during(1.6, (k) => (motes.light.value = 1 - k)).then(() => showMotes(false));
-  void fly(["bread"], 3);
+  void fly(["people"], 3, smooth);
   const said = tell("next", { rest: 1.3 });
-  await film.wait(2.3);
-  const loaf = mark(() => { const p = pointOf(LOAF.x, LOAF.y + 0.42, LOAF.z); return { x: p.x, y: p.y }; }, say("loaf"));
-  let left = 600;
-  const clock = mark(() => { const p = pointOf(HERE.x + 0.1, HERE.y + 2.3, HERE.z); return { x: p.x, y: p.y }; }, () => [words.of("waits")({ time: `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}` })], "gold mid");
-  clock.isLive = true;
-  void film.during(5, (k) => {
-    const now = 600 - Math.floor(k * 5 + 1e-6);
-    if (now !== left) sound.note("wood", 62, { loud: 0.12 });
-    left = now;
-  });
+  const over = () => (film.isTall ? { x: film.W / 2, y: film.H * 0.17 } : { ...pointOf(0, 690, WALL + 30) });
+  await cue("next", "little");
+  const little = mark(over, say("little"), "gold mid");
+  await cueFrom("next", "little", "much");
+  quiet(little);
+  // The rock opens once more, and the water comes as nobody planned it.
+  Object.assign(state, { forced: 0.72, isShut: false });
+  voice.many(0.5);
+  const much = mark(over, say("much"), "bad mid");
   await said;
-  quiet(loaf, clock);
+  await film.wait(1.4);
+  quiet(much);
+  Object.assign(state, { forced: 0, isShut: true });
   await film.wait(0.3);
   // The light goes home out of the lantern.
   sound.note("glass", 62, { loud: 0.16, wet: 1.2 });

@@ -136,7 +136,11 @@ export default async function ({ page, work, snap, size }) {
   await when(says("name"));
   await run(3.9, "27-cashu");
   await when(says("honest"));
-  await run(2.6, "28-the-mint-keeps-it");
+  await run(1.8, "28-the-mint-keeps-it");
+  await when("[...document.querySelectorAll('.tag.loud.shown')].some((one) => /all of it|alle oder/.test(one.textContent))", 9);
+  await run(1.3, "28b-all-of-it");
+  await when(says("everybody"));
+  await run(6.2, "28c-not-just-you");
   await when("document.querySelector('.tag.good.shown')");
   await run(0.5, "29-pocket-money");
   await when("film.state.act === 'home'");

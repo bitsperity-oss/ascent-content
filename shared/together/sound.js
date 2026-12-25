@@ -26,12 +26,12 @@ export const CHORDS = {
 };
 export const hertz = (note) => 440 * 2 ** ((note - 69) / 12);
 
-/** How loud everything is together. The limiter behind it catches what would be too much. */
+/** The narrator's way out. Her own limiter holds her, so that no blow in the music ever pushes her down. */
 const LOUD = 1.8;
-/** The music against the narrator, who is what one comes for. */
-const MUSIC = 0.55;
+/** The music against the narrator, who is what one comes for: alone, and while she speaks. */
+const [MUSIC, UNDER] = [1.15, 0.72];
 
-let audio, out, music, dry, hall, noise, isMuted = false;
+let audio, all, out, music, dry, hall, noise, isMuted = false;
 let pad = [];
 let mood = { chord: "alone", loud: 0, open: 500 };
 const plucked = new Map();
@@ -56,12 +56,15 @@ function ceiling(to) {
 
 function start() {
   audio = new AudioContext({ latencyHint: "interactive" });
+  all = gain(isMuted ? 0 : 1, ceiling(audio.destination));
   const limit = new DynamicsCompressorNode(audio, { threshold: -14, knee: 12, ratio: 6, attack: 0.004, release: 0.25 });
-  limit.connect(ceiling(audio.destination));
-  out = gain(isMuted ? 0 : LOUD, limit);
-  // Everything but the narrator goes through here, so that it can step back while somebody speaks.
-  music = gain(MUSIC, out);
-  dry = gain(1, music);
+  limit.connect(all);
+  out = gain(LOUD, limit);
+  // Everything but the narrator goes through here. The quiet is lifted and the loud held, so that no hole opens when a line ends.
+  music = gain(MUSIC, all);
+  const even = new DynamicsCompressorNode(audio, { threshold: -34, knee: 20, ratio: 3, attack: 0.02, release: 0.5 });
+  even.connect(music);
+  dry = gain(1, even);
   const long = Math.floor(audio.sampleRate * 4.6);
   const echo = audio.createBuffer(2, long, audio.sampleRate);
   noise = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate);
@@ -80,7 +83,7 @@ function start() {
   }
   const room = new ConvolverNode(audio, { buffer: echo });
   hall = gain(1, room);
-  room.connect(gain(0.9, music));
+  room.connect(gain(0.9, even));
   for (let i = 0; i < 7; i++) {
     const loud = gain(0, dry);
     loud.connect(gain(0.6, hall));
@@ -94,6 +97,10 @@ function start() {
     });
     pad.push({ loud, filter, tones });
   }
+  // The air of the place. It is always there, so that a rest in the music sounds like a rest and not like a fault.
+  const place = new AudioBufferSourceNode(audio, { buffer: noise, loop: true });
+  place.connect(new BiquadFilterNode(audio, { type: "lowpass", frequency: 650, Q: 0.2 })).connect(gain(0.14, all));
+  place.start();
   setPad(0.05);
 }
 
@@ -168,7 +175,7 @@ export const sound = {
   },
   toggle() {
     isMuted = !isMuted;
-    out?.gain.setTargetAtTime(isMuted ? 0 : LOUD, audio.currentTime, 0.08);
+    all?.gain.setTargetAtTime(isMuted ? 0 : 1, audio.currentTime, 0.08);
     return !isMuted;
   },
   /** The bed under everything. chord: a name of CHORDS or notes. loud 0 to 1, open: how bright in hertz, seconds: how slowly. */
@@ -176,13 +183,17 @@ export const sound = {
     mood = { chord, loud, open };
     setPad(seconds);
   },
-  /** The music steps back while the narrator speaks. */
-  duck(isDown) {
-    music?.gain.setTargetAtTime(isDown ? MUSIC * 0.35 : MUSIC, audio.currentTime, isDown ? 0.12 : 0.6);
+  /** The music steps back a little for a line of so many seconds. It is on its way back when the line ends, and slowly, so that nobody hears it move. */
+  duck(seconds = 0) {
+    if (!music) return;
+    const { gain } = music;
+    gain.cancelAndHoldAtTime?.(audio.currentTime) ?? gain.cancelScheduledValues(audio.currentTime);
+    if (seconds > 0) gain.setTargetAtTime(MUSIC * UNDER, audio.currentTime, 0.3);
+    gain.setTargetAtTime(MUSIC, audio.currentTime + Math.max(0, seconds - 0.3), 0.9);
   },
-  /** The two seconds of silence before the great moment. */
+  /** The music holds its breath before the great moment. It gets thin and never stops, or it sounds as if something broke. */
   hush(seconds = 0.25) {
-    mood = { ...mood, loud: 0 };
+    mood = { ...mood, loud: mood.loud * 0.45 };
     setPad(seconds);
   },
   rest() {

@@ -54,11 +54,11 @@ painter | @wool brush stir d9a02e | lacquerer | Lackiererin | brush mask pigment
 pigment | pile e8a41c | yellow pigment | gelbes Pigment | chemist kiln iron
 chemist | @- book stir f2ece0 | chemist | Chemikerin | glasses glass school
 castor | plant 8a4a3a | castor plant | Rizinus | castorfarmer rain sun
-castorfarmer | @scarf basket strike b5643a | castor grower | Rizinusbauer | sack ox spade
+castorfarmer | @bun basket strike b5643a | castor grower | Rizinusbauer | sack ox spade
 tin | tin e8a41c | tin | Lackdose | tinsmith steel printer
 tinsmith | @cap hammer strike 5a6a72 | tinsmith | Blechnerin | hammer gloves radio
 cotton | bush f7f2e8 | cotton | Baumwolle | cottonfarmer rain sun
-cottonfarmer | @scarf basket strike 7a5a8a | cotton farmer | Baumwollbauer | sack bicycle water
+cottonfarmer | @long basket strike 7a5a8a | cotton farmer | Baumwollbauer | sack bicycle water
 brush | brush e8a41c | brush | Pinsel | brushmaker bristles oak
 brushmaker | @bun - stir 8a5a4a | brush maker | Pinselmacherin | bristles glue thread lamp
 bristles | pig | hog bristles | Schweineborsten | farmhand grain
@@ -101,13 +101,13 @@ blade | saw | saw blade | Sägeblatt | steel sawsmith oil
 boots | boots | boots | Stiefel | shoemaker leather thread nails
 shoemaker | @bun hammer strike 8a4a2c | shoemaker | Schusterin | needle leather lamp
 leather | coat 8a5a34 | leather | Leder | tanner cow bark
-tanner | @scarf stick stir 7a5a3a | tanner | Gerber | water bark gloves
+tanner | @bun stick stir 7a5a3a | tanner | Gerber | water bark gloves
 cow | cow | cow | Kuh | grass farmhand vet
 vet | @long case idle 4f7a72 | vet | Tierärztin | school car medicine
 grass | plant 7a9a4e | grass | Gras | farmhand rain sun
 bark | tree | oak bark | Eichenrinde | tanner oak knife
 thread | spool d8c9a4 | thread | Garn | spinner cotton
-spinner | @scarf - stir 9a5a6a | spinner | Spinnerin | cotton music lamp
+spinner | @long - stir 9a5a6a | spinner | Spinnerin | cotton music lamp
 needle | spool b8432e | needle | Nadel | steel toolmaker
 nails | bolt | nails | Nägel | smith steel
 gloves | glove c98f4a | gloves | Handschuhe | seamstress leather thread
@@ -195,7 +195,7 @@ papermaker | @cap stick stir 8a9a8a | paper maker | Papiermacher | water spruce 
 spade | spade | spade | Spaten | smith ash
 seeds | sack c9a24a | seeds | Saatgut | gardener letter
 jute | plant 8a9a4e | jute | Jute | farmhand rain river
-weaver | @scarf - stir a8553c | weaver | Weberin | loom jute music
+weaver | @bun - stir a8553c | weaver | Weberin | loom jute music
 loom | press a8683c | loom | Webstuhl | carpenter thread
 
 welder | @helmet lantern stir 3f5a6a | welder | Schweißerin | gloves mask steel gas
@@ -230,7 +230,7 @@ buttons | bolt | buttons | Knöpfe | pressman brass
 house | house f0e2c4 | a warm house | ein warmes Haus | bricklayer carpenter roof window
 bricklayer | @helmet trowel strike b5643a | bricklayer | Maurerin | bricks trowel bread
 bricks | bricks | bricks | Ziegel | clay kiln brickmaker
-brickmaker | @scarf - strike a8553c | brick maker | Zieglerin | clay water
+brickmaker | @long - strike a8553c | brick maker | Zieglerin | clay water
 trowel | bricks | trowel | Kelle | smith steel ash
 roof | house b8432e | roof | Dach | roofer tiles
 roofer | @helmet hammer strike 7a5a4a | roofer | Dachdecker | ladder rope

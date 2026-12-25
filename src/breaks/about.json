@@ -1,0 +1,42 @@
+{
+  "name": "breaks",
+  "title": {
+    "en": "How Money Breaks",
+    "de": "Wie Geld zerbricht"
+  },
+  "summary": {
+    "en": "What can go wrong with money? A swing carousel that needs new loans to stay up, and a standing stone that is hollowed out from inside.",
+    "de": "Was kann mit Geld schiefgehen? Ein Kettenkarussell, das neue Kredite braucht, um oben zu bleiben, und ein Stein, der von innen ausgehöhlt wird."
+  },
+  "description": {
+    "en": "America, 1929 to 1933. There was enough wheat, the factories were still standing, and still a third of the money was gone. How can money just be gone?\n\nThis film shows the two ways in which money breaks, for everybody who has never had it explained. Most of our money is made when a bank lends it, and it vanishes when the loan is paid back. So it is like a swing carousel: it stays up only while it keeps turning. When the loans stop, everybody needs money at once. Money like gold stands like a stone, without anybody's loan. It breaks when somebody makes more of it, as Rome's emperors did with their silver coins. You also hear what one rule changes with bitcoin, and what that rule costs.\n\nThe seats of the carousel fly by real sums, and one button is yours: stop the new loans, and watch what happens. If you do nothing, the film does it for you. About three minutes, with a narrator.",
+    "de": "Amerika, 1929 bis 1933. Weizen gab es genug, die Fabriken standen noch, und trotzdem war ein Drittel des Geldes weg. Wie kann Geld einfach weg sein?\n\nDieser Film zeigt die zwei Arten, auf die Geld zerbricht, für alle, denen das noch nie jemand erklärt hat. Das meiste Geld entsteht, wenn eine Bank es verleiht, und es verschwindet, wenn der Kredit zurückgezahlt wird. Es ist also wie ein Kettenkarussell: Oben bleibt es nur, solange es sich dreht. Kommen keine Kredite mehr, brauchen alle gleichzeitig Geld. Geld wie Gold steht dagegen da wie ein Stein, ohne dass jemand einen Kredit braucht. Es zerbricht, wenn jemand mehr davon macht, so wie Roms Kaiser mit ihren Silbermünzen. Du erfährst auch, was eine einzige Regel bei Bitcoin ändert und was sie kostet.\n\nDie Sitze des Karussells fliegen nach echten Rechnungen, und ein Knopf gehört dir: Stoppe die neuen Kredite und sieh, was passiert. Wenn du nichts tust, macht es der Film für dich. Rund drei Minuten, mit Erzählstimme."
+  },
+  "kind": "film",
+  "place": [
+    "Economics",
+    "Money"
+  ],
+  "tags": [
+    "money",
+    "credit",
+    "liquidity crunch",
+    "deflation",
+    "inflation",
+    "gold",
+    "rome",
+    "bitcoin",
+    "bitsperity"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
+  "preview": "preview.webp",
+  "minutes": 3,
+  "devices": [
+    "phone",
+    "desktop"
+  ],
+  "license": "MIT AND CC-BY-SA-4.0"
+}

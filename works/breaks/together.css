@@ -1,0 +1,152 @@
+@font-face { font-family: Fraunces; src: url(fonts/fraunces.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Plex Mono; src: url(fonts/plex-mono.woff2) format("woff2"); }
+
+:root {
+  color-scheme: dark;
+  --night: #04060d;
+  --gold: #f3c76a;
+  --light: #f4ecdc;
+  --line: var(--light); /* the colour of the spoken line; a bright work sets its own */
+  --line-glow: 0 0 34px rgb(2 4 10 / .85), 0 1px 10px rgb(2 4 10 / .7);
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--night);
+  color: var(--light);
+  font: 400 18px/1.25 Fraunces, Georgia, serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas { touch-action: none; outline: 0; }
+button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
+#together-line {
+  position: fixed;
+  z-index: 20;
+  inset: auto max(7vw, 24px) max(11vh, 74px);
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--line);
+  font-size: clamp(25px, 3.1vw, 46px);
+  font-weight: 420;
+  font-variation-settings: "opsz" 72;
+  letter-spacing: -.012em;
+  line-height: 1.16;
+  text-shadow: var(--line-glow);
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 10px;
+  transition: opacity .9s, translate 1.3s cubic-bezier(.2, .7, .2, 1);
+}
+#together-line.shown { opacity: 1; translate: 0 0; }
+#together-line.told { font-size: clamp(20px, 2.35vw, 35px); line-height: 1.24; letter-spacing: -.006em; bottom: max(8vh, 58px); }
+/* Behind a spoken line the picture steps back a little. A bright film sets --behind to its own paper. */
+#together-line.told::before { content: ""; position: absolute; z-index: -1; inset: -1.8em -100vw -30vh; background: linear-gradient(transparent, var(--behind, rgb(4 6 13 / .74)) 2.6em); }
+#together-line[data-at="high"] { inset: max(84px, 12vh) max(7vw, 24px) auto; }
+#together-line[data-at="middle"] { inset: 46% max(7vw, 24px) auto; }
+
+#together-sound {
+  position: fixed;
+  z-index: 40;
+  left: max(6px, env(safe-area-inset-left));
+  bottom: max(6px, env(safe-area-inset-bottom));
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: var(--line);
+  opacity: .5;
+  transition: opacity .3s;
+}
+#together-sound:hover, #together-sound:focus-visible { opacity: 1; }
+#together-sound svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#together-sound[data-tap] { opacity: 1; }
+#together-sound[data-tap]::after { content: attr(data-tap); position: absolute; left: 46px; font: 500 15px/1.2 var(--text, system-ui, sans-serif); white-space: nowrap; }
+#together-sound[aria-pressed="false"] .waves { display: none; }
+#together-sound[aria-pressed="true"] .off { display: none; }
+
+/* The star before the film has begun. It breathes in CSS, so it goes on while the script is busy. */
+#together-wait { position: fixed; inset: 0; z-index: 31; background: var(--night); pointer-events: none; transition: opacity .4s; }
+#together-wait img { position: absolute; left: 50%; top: 42%; width: 34.88vmin; translate: -50% -50%; animation: together-come .3s both, together-breathe 1.6s .3s infinite alternate ease-in-out; }
+@keyframes together-come { from { opacity: 0; } }
+@keyframes together-breathe { to { opacity: .62; } }
+@media (prefers-reduced-motion: reduce) { #together-wait img { animation: none; } }
+
+#together-night { position: fixed; inset: 0; z-index: 30; background: var(--night); pointer-events: none; }
+#together-star { position: fixed; z-index: 31; left: 0; top: 0; width: 100px; height: 100px; margin: -50px 0 0 -50px; pointer-events: none; will-change: transform; }
+
+#together-end {
+  position: fixed;
+  z-index: 35;
+  inset: 66% 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+#together-end.shown { opacity: 1; }
+#together-end button { min-height: 48px; padding: 8px 20px; font-size: 19px; color: var(--light); opacity: .78; transition: opacity .3s, color .3s; }
+#together-end button:hover, #together-end button:focus-visible { opacity: 1; color: var(--gold); }
+
+#together-truth {
+  position: fixed;
+  z-index: 45;
+  inset: 0;
+  margin: 0;
+  padding: max(84px, 11vh) max(24px, calc(50vw - 300px)) 90px;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  box-sizing: border-box;
+  border: 0;
+  overflow-y: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  background: rgb(4 6 13 / .96);
+  color: var(--light);
+}
+#together-truth h2 { margin: 0 0 26px; color: var(--gold); font-size: 30px; font-weight: 440; font-variation-settings: "opsz" 72; }
+#together-truth h2:focus-visible { outline: 0; }
+#together-end:has(~ #together-truth[open]) { visibility: hidden; }
+#together-truth p { margin: 0 0 18px; font-size: 19px; line-height: 1.5; font-weight: 380; }
+#together-truth button { min-height: 48px; margin: 12px 0 0 -14px; padding: 8px 14px; color: var(--gold); font-size: 19px; }
+
+@media (prefers-reduced-motion: reduce) { #together-line { translate: none; transition: opacity .6s; } }
+
+/* The steps of how it works, on top of the picture. */
+#together-steps {
+  position: fixed;
+  z-index: 20;
+  top: max(20px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: clamp(14px, 2.6vw, 40px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: clamp(14px, 1.35vw, 19px);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .6s;
+  pointer-events: none;
+}
+#together-steps.shown { opacity: 1; }
+#together-steps li { counter-increment: step; display: flex; align-items: center; gap: .55em; opacity: .42; transition: opacity .5s; text-shadow: 0 0 10px rgb(2 4 12); }
+#together-steps li::before { content: counter(step); display: grid; place-items: center; width: 1.8em; height: 1.8em; border: 1px solid currentColor; border-radius: 50%; }
+#together-steps li.done { opacity: .75; }
+#together-steps li[aria-current] { opacity: 1; }
+#together-steps li[aria-current]::before { background: #ffcf82; border-color: #ffcf82; color: #0a0d18; }
+@media (max-aspect-ratio: 95/100) { #together-steps { flex-direction: column; gap: 7px; left: 20px; translate: none; } }

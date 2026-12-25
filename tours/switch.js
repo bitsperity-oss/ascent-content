@@ -39,7 +39,7 @@ export default async function ({ page, work, snap, size }) {
   if (size === "sharp") {
     // The preview: the three pictures over a valley full of lamps
     await until("The name", act("name"), 120);
-    await ahead(1.6);
+    await ahead(0.1);
     await work.evaluate(() => (film.sharpen(1.3), film.run(0.05), hold(true)));
     await page.waitForTimeout(700);
     return void (await snap("preview", { style: ".label, #together-line, #together-steps, #together-sound { visibility: hidden !important }" }));

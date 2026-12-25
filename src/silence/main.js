@@ -673,6 +673,8 @@ async function begin() {
   lead({ tune: 0.8 }, 0.05);
   music.near(1, 0, 0.05);
   music.loud(0.5, 0.05);
+  // Night wind in the valley: what is left when she is gone.
+  sound.bed({ frequency: 460, breath: 0.09, wet: 0.4 }).set({ loud: 0.12 }, 1.5);
   // Those who follow her stand in front of the one house, each with a phone.
   const spots = place.isTall
     ? [[-3.5, 1], [-2.75, 1], [-0.35, 1], [0.55, 1], [1.35, 1], [-3.1, 0], [-1.9, 0], [-0.7, 0], [0.5, 0], [1.7, 0], [2.9, 0]]

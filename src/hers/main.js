@@ -1307,9 +1307,34 @@ const ACTS = {
       tag(at(desk, () => V(seal.position.x, 1.95, seal.position.z), T() ? 74 : 0, T() ? 34 : -18), say("mint"), { late: 1.0 }),
       tag(at(desk, V(TRAY.x, 0.1, TRAY.z + 0.75), 0, 24), say("holds"), { kind: "loud", late: 1.4 }),
     ];
+    // All of it slides away together, or nothing does: the mint cannot pick one.
+    const lying = coins.map((coin) => coin.position.clone());
+    const slide = (from, to, seconds) => go.during(seconds, (k) => {
+      const far = mix(from, to, smoother(k));
+      coins.forEach((coin, n) => coin.position.set(lying[n].x - far * 1.5, lying[n].y + far * 1.1, lying[n].z - far * 2.2));
+    });
     await go.tell("honest", {
-      async little() {
+      runs() {
         untag(mine[1]);
+        mine.push(tag(at(desk, V(TRAY.x, 0.1, TRAY.z + 0.75), 0, 24), say("gone"), { kind: "loud" }));
+        tone.coin(3);
+        go.beside(slide(0, 1, 1.6));
+      },
+      rest: 0.5,
+    });
+    await go.tell("everybody", {
+      you() {
+        untag(mine[2]);
+        go.beside(slide(1, 0, 1.4));
+      },
+      which() {
+        mine.push(tag(at(desk, () => coins[4].position.clone().add(V(0, 0.4, 0)), 0, -24), say("yours")));
+      },
+      rest: 0.6,
+    });
+    untag(mine[3]);
+    await go.tell("little", {
+      async goes() {
         // Most of it goes home. A handful stays.
         const all = coins.slice(5).reverse();
         for (const [n, coin] of all.entries()) {
@@ -1324,7 +1349,7 @@ const ACTS = {
         }
         coins.length = 5;
         await go.wait(0.3);
-        mine.push(tag(at(desk, V(TRAY.x, 0.1, TRAY.z + 0.75), 0, 24), say("little"), { kind: "good" }));
+        mine.push(tag(at(desk, V(TRAY.x, 0.1, TRAY.z + 0.75), 0, 24), say("pocket"), { kind: "good" }));
       },
       rest: 0.9,
     });

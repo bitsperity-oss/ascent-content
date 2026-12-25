@@ -280,11 +280,11 @@ export const houses = [];
     houses.push(house);
     taken.push([x, z, Math.max(size[0], size[2]) * 0.5]);
   };
-  // The church first, then the rest find their place around it.
+  // The town hall with its clock tower first, then the rest find their place around it.
   {
     const { x, z } = PLACES.market;
-    put(x - 34, z - 30, [9, 21, 9], 0.12, { roof: 17, hip: 1, kind: "tower" });
-    put(x - 47, z - 31, [18, 8.5, 11], 0.12, { roof: 7, kind: "church" });
+    put(x - 34, z - 30, [9, 15, 9], 0.12, { roof: 4.5, hip: 1, kind: "tower" });
+    put(x - 47, z - 31, [18, 8.5, 11], 0.12, { roof: 7, kind: "hall" });
     taken.push([x, z, 17]);
   }
   for (const { side, row, points } of lanes) {
