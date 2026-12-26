@@ -3,9 +3,10 @@
 Reads `told` and the lines out of src/<film>/words.js, writes src/<film>/public/voice/<language>/<line>.mp3 and the seconds of
 each into src/<film>/voice.json. The voice belongs to nobody: Qwen3-TTS (Apache 2.0) made it up from the description below, and
 shared/together/narrator/<language>.wav keeps it, so that all films have the same one. Every line is written down again by a
-second program and spoken anew when words are missing. Runs on this computer only. Needs: qwen-tts, soundfile, faster-whisper.
+second program and spoken anew when words are missing. Runs on this computer only. Needs: qwen-tts, soundfile, faster-whisper, scipy, FFmpeg.
+Use SPEAK_ALL=1 to replace pre-mastering takes even where the text did not change.
 """
-import io, json, re, subprocess, sys, time
+import json, os, re, sys, time
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -13,7 +14,11 @@ import numpy as np
 import soundfile as sf
 import torch
 from faster_whisper import WhisperModel
+from huggingface_hub import constants, snapshot_download
 from qwen_tts import Qwen3TTSModel
+
+from master import master, trim
+from align import note
 
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = {"en": "English", "de": "German"}
@@ -25,7 +30,11 @@ FIRST = {
 
 
 def model(kind):
-    return Qwen3TTSModel.from_pretrained(f"Qwen/Qwen3-TTS-12Hz-1.7B-{kind}", device_map="cuda:0", dtype=torch.bfloat16)
+    name = f"Qwen/Qwen3-TTS-12Hz-1.7B-{kind}"
+    # A model ID makes the tokenizer query the Hub for metadata even in offline mode.
+    if constants.HF_HUB_OFFLINE:
+        name = snapshot_download(name, local_files_only=True)
+    return Qwen3TTSModel.from_pretrained(name, device_map="cuda:0", dtype=torch.bfloat16)
 
 
 def narrator(language):
@@ -52,14 +61,14 @@ def plain(text):
 def keep(film, one, best, done, done_file):
     """Cuts the silence away, makes every line equally loud and writes it down."""
     language, key, line = one
-    like, wave, rate, heard = best
-    loud = np.flatnonzero(np.abs(wave) > 0.012)
-    wave = wave[max(0, loud[0] - rate // 20) : loud[-1] + rate // 5]
-    sound = io.BytesIO()
-    sf.write(sound, wave, rate, format="WAV")
+    like, wave, rate, heard, words = best
+    # Keep the original performances out of the public tree. Only delivery files ship.
     folder = ROOT / f"src/{film}/public/voice/{language}"
-    folder.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "-", "-af", "highpass=f=60,loudnorm=I=-17:TP=-2:LRA=7", "-ar", "44100", "-ac", "1", "-b:a", "72k", str(folder / f"{key}.mp3")], input=sound.getvalue(), check=True)
+    originals = ROOT / f".look/takes/{film}/{language}"
+    originals.mkdir(parents=True, exist_ok=True)
+    sf.write(originals / f"{key}.wav", wave, rate, subtype="FLOAT")
+    master(wave, rate, folder / f"{key}.mp3")
+    note(film, language, key, line, words, len(wave) / rate)
     done.setdefault(language, {})[key] = {"line": line, "seconds": round(len(wave) / rate, 2)}
     done_file.write_text(json.dumps(done, indent=1, ensure_ascii=False) + "\n")
     print(f"{language} {key:10} {len(wave) / rate:5.1f} s  {like:.2f}" + ("" if like > 0.93 else f"  LISTEN: {heard}"), flush=True)
@@ -74,49 +83,59 @@ def main():
     done_file, times_file = ROOT / f"src/{film}/spoken.json", ROOT / f"src/{film}/voice.json"
     done = json.loads(done_file.read_text()) if done_file.exists() else {}
     todo = []
+    aliases = {}
     for language in languages:
-        part = source[source.index(f"\n  {language}: {{"):]
+        part = source[source.index(f"\n  {language}: {{"):].split("\n  },", 1)[0] + "\n"
         for key in told:
             line = json.loads(re.search(rf"\n    {key}: (\".*?\"),\n", part).group(1))
-            if key in rest or done.get(language, {}).get(key, {}).get("line") != line:
+            # Optional phonetic reading of a name or number. Captions keep the normal spelling.
+            alias = re.search(rf'\n    {key}Read: (".*?"),\n', part)
+            aliases[language, key] = json.loads(alias[1]) if alias else line
+            if (key in rest or done.get(language, {}).get(key, {}).get("line") != line
+                    or (os.getenv("SPEAK_ALL") and not (ROOT / f".look/takes/{film}/{language}/{key}.wav").exists())):
                 todo.append((language, key, line))
     if todo:
         prompts = {language: narrator(language) for language, *_ in todo}
         # The rest of the card belongs to others.
-        torch.cuda.set_per_process_memory_fraction(0.78)
+        torch.cuda.set_per_process_memory_fraction(0.82)
         speaker = model("Base")
         # The quick ear listens first, the good one only where the quick one was not content.
         ears = [WhisperModel(size, device="cpu", compute_type="int8", cpu_threads=4) for size in ("base", "small")]
         voices = {language: speaker.create_voice_clone_prompt(ref_audio=file, ref_text=FIRST[language]) for language, file in prompts.items()}
     # Up to three lines at once, long ones with long ones, that is quicker. All of them take as much room as the longest,
     # and a card with 8 GB has room for about 260 letters.
-    todo.sort(key=lambda one: (one[0], len(one[2])))
+    todo.sort(key=lambda one: (one[0], len(aliases[one[:2]])))
     best, tries = {}, [(one, 0) for one in todo]
     while tries:
         some = [tries.pop(0)]
-        while tries and len(some) < 3 and tries[0][0][0] == some[0][0][0] and tries[0][1] == some[0][1] and len(tries[0][0][2]) * (len(some) + 1) <= 260:
+        while tries and len(some) < 3 and tries[0][0][0] == some[0][0][0] and tries[0][1] == some[0][1] and len(aliases[tries[0][0][:2]]) * (len(some) + 1) <= 240:
             some.append(tries.pop(0))
         since, attempt, language = time.time(), some[0][1], some[0][0][0]
         torch.cuda.empty_cache()
-        torch.manual_seed(11 + attempt)
-        lines = [line for (_, _, line), _ in some]
+        torch.manual_seed(int(os.environ.get("SPEAK_SEED", 11)) + attempt)
+        lines = [aliases[lang, key] for (lang, key, _), _ in some]
         # Twelve and a half steps make a second. A voice that finds no end is stopped.
         waves, rate = speaker.generate_voice_clone(text=lines, language=[NAMES[language]] * len(lines), voice_clone_prompt=voices[language] * len(lines), max_new_tokens=int(40 + max(map(len, lines)) * 1.6))
         spoke = time.time() - since
         for (one, _), wave in zip(some, waves):
-            line = one[2]
+            line = aliases[one[:2]]
+            wave = trim(wave, rate)
             low = np.interp(np.arange(0, len(wave), rate / 16000), np.arange(len(wave)), wave).astype(np.float32)
             for ear in ears:
-                heard = " ".join(s.text for s in ear.transcribe(low, language=language, beam_size=1)[0])
+                parts = list(ear.transcribe(low, language=language, beam_size=1, word_timestamps=True)[0])
+                heard = " ".join(s.text for s in parts)
+                words = [w for s in parts for w in s.words]
                 like = SequenceMatcher(None, plain(line), plain(heard)).ratio()
                 if like > 0.93:
                     break
-            if like > best.get(one, (0,))[0]:
-                best[one] = (like, np.array(wave), rate, heard)
+            if one not in best or like > best[one][0]:
+                best[one] = (like, np.array(wave), rate, heard, words)
             if like > 0.93 or attempt == 3:
-                keep(film, one, best.get(one, (0, np.array(wave), rate, heard)), done, done_file)
+                keep(film, one, best.pop(one), done, done_file)
             else:
-                tries.append((one, attempt + 1))
+                # Settle a doubtful take before the next scene. If a batch
+                # is interrupted its accepted recordings survive the restart.
+                tries.insert(0, (one, attempt + 1))
         print(f"   {len(some)} lines, {spoke:.0f} s to speak, {time.time() - since - spoke:.0f} s to listen", flush=True)
     # Lines that are gone are gone here too. A language that nobody has spoken yet gets a guess, so that the film runs.
     times = {}
@@ -130,6 +149,12 @@ def main():
                 file.unlink()
     done_file.write_text(json.dumps(done, indent=1, ensure_ascii=False) + "\n")
     times_file.write_text(json.dumps(times, indent=1) + "\n")
+    target = ROOT / f"src/{film}/timing.json"
+    if target.exists():
+        timings = json.loads(target.read_text())
+        ordered = {lang: {key: values[key] for key in told if key in values} for lang, values in timings.items()}
+        target.write_text(json.dumps(ordered, separators=(",", ":")) + "\n")
 
 
-main()
+if __name__ == "__main__":
+    main()

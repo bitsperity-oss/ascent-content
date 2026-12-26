@@ -1,150 +1,174 @@
 {
  "en": {
   "many": {
-   "line": "How many apps have a password of yours? Twenty? Fifty?",
-   "seconds": 3.82
+   "line": "How many passwords have you got? And how often have you used one twice?",
+   "seconds": 4.42
   },
   "cracked": {
-   "line": "Each of them holds a way in. If one gets hacked, somebody can pretend to be you.",
-   "seconds": 6.77
+   "line": "If the password for the shop also opens your inbox, a leak at the shop could open both doors.",
+   "seconds": 6.39
   },
   "nostr": {
-   "line": "With Nostr, the network from the last film, you need only one single key, for every app that uses it.",
-   "seconds": 7.31
+   "line": "On Nostr, Nora can use the same identity across many apps.",
+   "seconds": 4.88
   },
   "both": {
-   "line": "It is your name and your signature in one. It proves: this really comes from me.",
-   "seconds": 5.66
+   "line": "Here’s her private key. Imagine it tucked away deep inside this stone.",
+   "seconds": 5.68
   },
   "danger": {
-   "line": "So it has to be guarded better than any password. Whoever has it can write in your name, and nobody can send you a new one.",
-   "seconds": 8.45
+   "line": "Every copy could sign in her name. Even years from now.",
+   "seconds": 5.05
   },
   "ask": {
-   "line": "And yet every app would like to have it.",
-   "seconds": 2.75
+   "line": "Now her new app would like a copy.",
+   "seconds": 2.34
   },
   "need": {
-   "line": "But they don't need the key. All they need is your signature.",
-   "seconds": 3.25
+   "line": "But all the app needs for Nora’s greeting is a signature.",
+   "seconds": 3.99
   },
   "stepOne": {
-   "line": "The app shows you what it wants signed.",
-   "seconds": 2.63
+   "line": "The app sends a draft to Moonstone, on Nora’s computer at home.",
+   "seconds": 4.61
   },
   "stepTwo": {
-   "line": "The first time, you read it, and say yes or no. After that, the app may do this one thing, and nothing else.",
-   "seconds": 6.68
+   "line": "Good morning, Ida. Nora gives the app permission to sign short text posts like this.",
+   "seconds": 5.37
   },
   "stepThree": {
-   "line": "Out comes your signature. The key stays inside.",
-   "seconds": 3.88
+   "line": "The app gets the signed greeting back. The key stays in the stone.",
+   "seconds": 4.04
+  },
+  "second": {
+   "line": "And now this. I’m selling my workshop.",
+   "seconds": 2.98
+  },
+  "scope": {
+   "line": "It’s a short text post too. Same app, same type of post. The permission still applies.",
+   "seconds": 6.75
+  },
+  "once": {
+   "line": "Back to that greeting. If Nora approves just this request, the app has to ask again for the next post.",
+   "seconds": 7.11
   },
   "tooMuch": {
-   "line": "And if an app wants too much?",
-   "seconds": 1.97
-  },
-  "nothing": {
-   "line": "Then it gets nothing. That is all that happens.",
-   "seconds": 3.06
-  },
-  "agent": {
-   "line": "Even an AI that works for you never gets your key. It gets one of its own, and you decide what it may do with it.",
-   "seconds": 7.25
-  },
-  "hundred": {
-   "line": "So you can use as many apps as you like. They all have your signature. None of them has your key.",
+   "line": "This time a shop wants permission to decrypt messages. Why would it need that to sell two loaves of bread?",
    "seconds": 6.81
   },
+  "nothing": {
+   "line": "Nora says no. That’s the end of this request.",
+   "seconds": 3.61
+  },
+  "agent": {
+   "line": "Nora gives her drawing assistant a separate identity. Ida can see which key signed each drawing.",
+   "seconds": 6.76
+  },
+  "hundred": {
+   "line": "Each of these lines comes from a different signature. The private key is still where it started.",
+   "seconds": 6.26
+  },
   "name": {
-   "line": "This is what Moonstone does. It runs on a small computer in your home.",
-   "seconds": 4.65
+   "line": "In Moonstone, Nora can see which apps she’s let in. And she can take that access away.",
+   "seconds": 6.61
   },
   "keeps": {
-   "line": "It keeps your key, and no app may use it for anything you have not allowed.",
-   "seconds": 4.58
+   "line": "That changes what happens next. Anything already signed stays signed.",
+   "seconds": 6.19
   },
   "take": {
-   "line": "Apps get your signature. Never your key.",
-   "seconds": 3.37
+   "line": "Where’s my key? And just how far does my yes go?",
+   "seconds": 3.79
   },
   "next": {
-   "line": "One question is left. Where are your posts kept, if no company keeps them?",
-   "seconds": 5.34
+   "line": "Amara’s signed a post with a song. Where will Ida find it tomorrow?",
+   "seconds": 4.88
   }
  },
  "de": {
   "many": {
-   "line": "Wie viele Apps haben ein Passwort von dir? Zwanzig? Fünfzig?",
-   "seconds": 4.62
+   "line": "Wie viele Passwörter hast du? Und wie oft hast du eins davon zweimal benutzt?",
+   "seconds": 4.48
   },
   "cracked": {
-   "line": "Bei jeder liegt ein Zugang zu dir. Wird eine gehackt, kann sich jemand als du ausgeben.",
-   "seconds": 4.37
+   "line": "Wenn das Passwort für den Laden auch dein Postfach öffnet, kann ein Leck im Laden beide Türen öffnen.",
+   "seconds": 4.95
   },
   "nostr": {
-   "line": "Bei Nostr, dem Netz aus dem letzten Film, brauchst du nur einen einzigen Schlüssel, für jede App, die mitmacht.",
-   "seconds": 5.59
+   "line": "Bei Nostr kann Nora dieselbe Identität in vielen Apps verwenden.",
+   "seconds": 3.46
   },
   "both": {
-   "line": "Er ist dein Name und deine Unterschrift in einem. Er beweist: Das hier ist wirklich von mir.",
-   "seconds": 5.65
+   "line": "Hier ist ihr privater Schlüssel. Stell dir vor, er läge tief in diesem Stein.",
+   "seconds": 3.85
   },
   "danger": {
-   "line": "Darum muss man besser auf ihn aufpassen als auf jedes Passwort. Wer ihn hat, kann in deinem Namen schreiben, und einen neuen schickt dir niemand.",
-   "seconds": 7.33
+   "line": "Jede Kopie davon könnte in ihrem Namen unterschreiben. Auch noch Jahre später.",
+   "seconds": 4.21
   },
   "ask": {
-   "line": "Trotzdem hätte ihn jede App gern.",
-   "seconds": 1.68
+   "line": "Jetzt will ausgerechnet die neue App eine Kopie.",
+   "seconds": 2.5
   },
   "need": {
-   "line": "Dabei brauchen sie den Schlüssel gar nicht. Sie brauchen nur deine Unterschrift.",
-   "seconds": 3.81
+   "line": "Dabei braucht sie für Noras Gruß nur eine Unterschrift.",
+   "seconds": 2.4
   },
   "stepOne": {
-   "line": "Die App zeigt dir, was sie unterschrieben haben will.",
-   "seconds": 2.39
+   "line": "Die App schickt den Entwurf zur Prüfung an Moonstone, auf Noras Rechner zu Hause.",
+   "seconds": 4.29
   },
   "stepTwo": {
-   "line": "Beim ersten Mal liest du es und sagst Ja oder Nein. Danach darf die App genau das, und sonst nichts.",
-   "seconds": 6.06
+   "line": "Guten Morgen, Ida. Nora erlaubt der App, solche kurzen Textbeiträge zu unterschreiben.",
+   "seconds": 5.63
   },
   "stepThree": {
-   "line": "Heraus kommt deine Unterschrift. Der Schlüssel bleibt drin.",
-   "seconds": 3.23
+   "line": "Die App bekommt den unterschriebenen Gruß zurück. Der Schlüssel bleibt im Stein.",
+   "seconds": 4.36
+  },
+  "second": {
+   "line": "Und jetzt das hier. Ich verkaufe meine Werkstatt.",
+   "seconds": 3.04
+  },
+  "scope": {
+   "line": "Das ist auch ein kurzer Textbeitrag. Dieselbe App, dieselbe Beitragsart. Die Erlaubnis gilt noch.",
+   "seconds": 6.82
+  },
+  "once": {
+   "line": "Zurück zum ersten Gruß. Wenn Nora nur diesen einen Auftrag freigibt, muss die App beim nächsten Text wieder fragen.",
+   "seconds": 6.92
   },
   "tooMuch": {
-   "line": "Und wenn eine App zu viel will?",
-   "seconds": 1.29
+   "line": "Diesmal möchte ein Laden Nachrichten entschlüsseln. Wozu braucht er das für zwei Brote?",
+   "seconds": 4.73
   },
   "nothing": {
-   "line": "Dann bekommt sie nichts. Mehr passiert nicht.",
-   "seconds": 2.74
+   "line": "Nora lehnt ab. Die Anfrage ist erledigt.",
+   "seconds": 3.27
   },
   "agent": {
-   "line": "Auch eine KI, die für dich arbeitet, bekommt deinen Schlüssel nie. Sie bekommt einen eigenen, und du bestimmst, was sie damit darf.",
-   "seconds": 7.41
+   "line": "Für ihren Zeichenhelfer nimmt Nora eine eigene Identität. So sieht Ida später, wer welche Zeichnung unterschrieben hat.",
+   "seconds": 6.53
   },
   "hundred": {
-   "line": "So kannst du so viele Apps benutzen, wie du willst. Alle haben deine Unterschrift. Keine hat deinen Schlüssel.",
-   "seconds": 5.56
+   "line": "Jede dieser Linien stammt aus einer anderen Unterschrift. Der private Schlüssel ist immer noch da, wo er war.",
+   "seconds": 5.86
   },
   "name": {
-   "line": "Genau das macht Moonstone. Es läuft auf einem kleinen Rechner bei dir zu Hause.",
-   "seconds": 4.24
+   "line": "In Moonstone kann Nora nachsehen, welche Apps sie zugelassen hat. Und sie kann den Zugang wieder entziehen.",
+   "seconds": 5.44
   },
   "keeps": {
-   "line": "Es hebt deinen Schlüssel auf, und keine App darf ihn für etwas benutzen, das du nicht erlaubt hast.",
-   "seconds": 4.77
+   "line": "Für künftige Anfragen. Was schon unterschrieben wurde, bleibt unterschrieben.",
+   "seconds": 4.13
   },
   "take": {
-   "line": "Apps bekommen deine Unterschrift. Nie deinen Schlüssel.",
-   "seconds": 2.99
+   "line": "Wo liegt mein Schlüssel? Und wie weit reicht mein Ja?",
+   "seconds": 2.87
   },
   "next": {
-   "line": "Eine Frage bleibt. Wo liegen deine Beiträge, wenn keine Firma sie aufbewahrt?",
-   "seconds": 4.35
+   "line": "Amara hat ein Lied unterschrieben. Wo kann Ida es morgen noch finden?",
+   "seconds": 3.94
   }
  }
 }

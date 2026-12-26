@@ -121,10 +121,28 @@ export async function createValley({ canvas, fine = Math.min(innerWidth, innerHe
       // The great lamp hangs in the air: a halo.
       if (lamp > .001) { vec3 v = lampAt - eye; float b = dot(v, ray), k = sqrt(max(dot(v, v) - b * b, 30.)); c += LAMP * lamp * ((atan((far - b) / k) + atan(b / k)) / k) * .30 * min(mist, 1.); }
       // Nothing that is not a number may get into the glow.
-      gl_FragColor = vec4(clamp(c, 0., 60.), 1.); if (!(dot(c, c) >= 0.)) gl_FragColor = vec4(0., 0., 0., 1.); }`,
+      if (any(isinf(c)) || any(isnan(c))) c = vec3(0.);
+      gl_FragColor = vec4(clamp(c, 0., 60.), 1.); }`,
   });
 
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.6, 0.7);
+  // Limit an intense, unresolved reflection before downsampling it.
+  // Otherwise a single bad HDR sample can light up several levels of
+  // the bloom texture for a frame. Keep the lamp's hue at the shoulder.
+  bloom.materialHighPassFilter.fragmentShader = `
+    uniform sampler2D tDiffuse;
+    uniform float luminosityThreshold, smoothWidth;
+    varying vec2 vUv;
+    void main() {
+      vec3 light = texture2D(tDiffuse, vUv).rgb;
+      if (any(isinf(light)) || any(isnan(light))) light = vec3(0.);
+      light = max(vec3(0.), light);
+      float peak = max(light.r, max(light.g, light.b));
+      if (peak > 8.) light *= (8. + 8. * (1. - exp(-(peak - 8.) / 8.))) / peak;
+      float open = smoothstep(luminosityThreshold, luminosityThreshold + smoothWidth, luminance(light));
+      gl_FragColor = vec4(light * open, open);
+    }
+  `;
   const lens = { picture: { value: hazy.texture }, exposure: { value: 1 }, dark: { value: 0 }, iris: world.iris, shape: { value: 1 }, warm: { value: 0 } };
   const print = paint({
     depthTest: false,

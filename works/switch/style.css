@@ -34,10 +34,3 @@ body { touch-action: none; }
 .label.talk.lost { background: rgb(38 42 58 / .94); }
 .label.talk.lost b { color: #9aa3bb; }
 .label.talk.lost small { color: #ffab93; }
-
-/* Whom to give the light. */
-#pass { position: fixed; left: 0; top: 0; z-index: 12; padding: 0; border-radius: 50%; touch-action: manipulation; }
-#pass::before, #pass::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; border: 2px solid #ffd591; box-shadow: 0 0 18px rgb(255 190 100 / .6), inset 0 0 18px rgb(255 190 100 / .35); animation: pass 1.8s infinite cubic-bezier(.2, .6, .3, 1); }
-#pass::after { animation-delay: .9s; }
-@keyframes pass { from { transform: scale(.35); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #pass::before { animation: none; } #pass::after { display: none; } }

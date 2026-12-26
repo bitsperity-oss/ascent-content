@@ -1,5 +1,5 @@
 // Starlings at dusk. They come out of the word, take the letters off the page and fly them as one flock.
-// Each bird knows only its seven nearest neighbours, and nobody leads.
+// Local alignment, separation and cohesion among seven neighbours. A soft guide also keeps the flock over the page.
 import { THREE, world } from "../stage.js";
 import { PAPER, paper } from "../page.js";
 import { createPortal } from "./portal.js";
@@ -118,7 +118,6 @@ void main(){ if (isShadow > .5) { gl_FragColor = vec4(at.z, 0., 0., 1.); return;
     get taken() { return taken; },
     onTake: () => {},
     /** Where the middle of the flock wants to be; a hand can move it. */
-    lure: { x: 0, y: 0, strong: 0 },
     /** `home` 0: they play over the page, 1: they go back into the evening. */
     tick(dt, open, home) {
       const isHere = open > 0.3 && !isOver;
@@ -133,8 +132,8 @@ void main(){ if (isShadow > .5) { gl_FragColor = vec4(at.z, 0., 0., 1.); return;
       for (let s = 0; s < MANY / 3; s++) look((turnOf = (turnOf + 1) % MANY));
       const swing = Math.min(1, t / 5);
       const [mx, my, mz] = [
-        word.x + (Math.sin(t * 0.83) * 8.5 + Math.sin(t * 1.9) * 2.5) * swing * (1 - this.lure.strong) + (this.lure.x - word.x) * this.lure.strong,
-        word.y + (Math.sin(t * 1.13 + 0.8) * 5.4 + Math.cos(t * 2.3) * 1.4) * swing * (1 - this.lure.strong) + (this.lure.y - word.y) * this.lure.strong,
+        word.x + (Math.sin(t * 0.83) * 8.5 + Math.sin(t * 1.9) * 2.5) * swing,
+        word.y + (Math.sin(t * 1.13 + 0.8) * 5.4 + Math.cos(t * 2.3) * 1.4) * swing,
         3.9 + Math.sin(t * 0.7) * 1.4,
       ];
       let away = 0;

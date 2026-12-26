@@ -17,6 +17,7 @@ import { createPebble, createStone, TALL } from "./fair/stone.js";
 import { createBank, createCounter, createCrash, createStalls, STRING } from "./fair/town.js";
 import { ear, murmur, organ, voice, whirl, wind_ } from "./fair/voice.js";
 import times from "./voice.json";
+import { study } from "./study.js";
 import { LINES } from "./words.js";
 
 const { sin, cos, PI, max, min, hypot, abs, floor, atan2 } = Math;
@@ -78,10 +79,9 @@ const film = createFilm({
     step(dt, time);
     eye.step(dt, time);
     labels.lay();
-    layButton();
   },
   // While a tour looks for a moment nobody watches.
-  draw: () => film.isBlind || draw(),
+  draw: () => film.isBlind || film.reading || draw(),
   resize(size) {
     fit(size);
     resize(size);
@@ -259,17 +259,13 @@ const cut = async (change, { out = 0.4, back = 0.6 } = {}) => {
 };
 /** Waits until the narrator comes to a word of the line. `since` is when the line began. */
 const cue = (line, name, lead = 0.15) => {
-  const text_ = words.of(line);
-  const index = text_.indexOf(words.of("cues")[line][name]);
-  if (index < 0) throw new Error(`${line} has no word for ${name}`);
-  const when = began + (index / text_.length) * (times[words.language][line] - 0.6) - lead;
+  const when = began + teller.at(line, words.of("cues")[line][name]) - lead;
   return film.wait(max(0, when - film.time));
 };
 let began = 0;
 /** Says a line; cue() counts from here. */
 const say = (line, options) => {
-  // The words of the last line first leave the picture.
-  began = film.time + (document.getElementById("together-line").classList.contains("shown") ? 0.7 : 0);
+  began = film.time;
   return tell(line, options);
 };
 const hour = (from, to, seconds) => film.during(seconds, (k) => setHour(from, to, smooth(k)));
@@ -284,20 +280,6 @@ function rise() {
   folk.all.forEach((one, i) => { ride.seats[i].rider = undefined; one.speed = undefined; one.hold(null); one.over(null).lookAt(null).reachFor(null).pose("stand", 1, { seconds: 0.01 }); one.group.visible = false; });
 }
 const stand = (person, x, z, turn, pose) => { put(person, x, z, turn, pose).group.visible = true; return person; };
-
-// ---------------------------------------------------------------- the button
-const button = Object.assign(document.createElement("button"), { type: "button", className: "press", hidden: true });
-document.body.append(button);
-let isPressed = false;
-let isTouched = false;
-button.onclick = () => { isTouched = isPressed = true; };
-function layButton() {
-  if (button.hidden) return;
-  const p = eye.on(bank.door(near));
-  const w = button.offsetWidth / 2 + 12;
-  const unit = min(film.W, film.H) / 800;
-  button.style.transform = `translate(${clamp(p.x, w, film.W - w)}px, ${min(p.y + (film.isTall ? 120 : 175) * unit, film.H * (film.isTall ? 0.66 : 0.72))}px) translate(-50%, -50%)`;
-}
 
 // ---------------------------------------------------------------- the film
 /** 1929. The lamps over the street are the money, and a third of them goes out. */
@@ -344,9 +326,10 @@ async function america() {
     if (Math.ceil(show.stringOn) < heardOut) voice.lampOut((STRING - (heardOut = Math.ceil(show.stringOn))));
   });
   await cue("crash", "hungry", 0.5);
-  void eye.look("hungry", 3.2);
+  const street = eye.look("hungry", 2.7);
   folk.children.forEach((one) => one.over("reach", 0.9, { seconds: 1.2 }));
-  await said;
+  await Promise.all([street, said]);
+  await film.wait(0.5);
   labels.drop(all);
 }
 
@@ -361,7 +344,7 @@ async function dark() {
     lens.exposure.value = 1;
     seat();
     show.lookers = 1;
-    bank.shut = 0;
+    bank.shut = 1;
     bank.on = 0.25;
     stalls.all.forEach((one) => Object.assign(one, { on: 1, shut: 0 }));
     light(V(6, 3, 12), 5, [0.5, 0.75, 0.9], 0);
@@ -388,29 +371,27 @@ async function loans() {
   sound.mood("open", { loud: 0.34, open: 800, seconds: 1.5 });
   void eye.look("bank", 1.6);
   void ease(bank, "on", 1, 0.8);
-  const said = say("idea", { rest: 0.4 });
-  await film.wait(0.5);
+  void ease(bank, "shut", 0, 0.86);
+  const said = say("idea", { rest: 0.75 });
   const bankName = labels.add(at(() => near.copy(bank.group.position).setY(bank.high + 0.5), 0, film.isTall ? -4 : -10), text("bank"));
+  await cue("idea", "credit");
   flow.push = 0.05;
   const first = lend(2);
   const loan = labels.add(at(() => first.at, film.isTall ? 10 : 0, -52), text("loan"), "money");
-  await film.wait(1.25);
-  labels.drop(loan);
-  const ours = labels.add(at(V(0, 7.6, 0), film.isTall ? 40 : 0, film.isTall ? -150 : -112), text("ourMoney"), "money");
-  lend(2);
-  await cue("idea", "back", 0.2);
-  const home = repay(2);
-  const back = labels.add(at(() => (home.is ? home.at : bank.door(near)), film.isTall ? 40 : 0, -52), text("paidBack"), "debt");
-  await cue("idea", "like");
-  labels.drop(back, bankName);
+  await cue("idea", "claim", 0.72);
+  labels.drop(loan, bankName);
+  // One transaction creates both entries. The direction is from the
+  // bank’s perspective: what the shop owes it and what it owes the shop.
   void eye.look("both", 1.8);
-  organ.loud = 0.8;
+  const left = labels.add(spot(0.26, film.isTall ? 0.29 : 0.2), small("plus", "claim"), "money");
+  const right = labels.add(spot(0.74, film.isTall ? 0.29 : 0.2), small("plus", "balance"), "debt");
+  void sound.cue("nib", { duration: 2.3 });
+  organ.loud = 0.65;
   organ.play();
   Object.assign(flow, { lend: 2.4, push: 0.115, most: 26 });
-  await cue("idea", "turns");
   murmur.set({ loud: 0.03 }, 2);
   await said;
-  labels.drop(ours);
+  labels.drop(left, right);
 }
 
 /** Everybody flies. */
@@ -419,13 +400,13 @@ async function flying() {
   steps(1);
   Object.assign(flow, { lend: 2.6, most: 40, pass: 1.6 });
   sound.mood("warm", { loud: 0.3, open: 1000, seconds: 2 });
-  void eye.look("fly", 2.6);
+  void eye.look("fly", 1.85);
   const said = say("stepOne", { rest: 0.3 });
   await cue("stepOne", "paid");
   flow.pass = 3;
   await cue("stepOne", "owe", 0.5);
   const heavy = nearest();
-  const debt = labels.add(at(() => near.copy(heavy.at).addScaledVector(heavy.up, -1.2), 0, 34), text("debt"), "debt");
+  const debt = labels.add(at(() => near.copy(heavy.at).addScaledVector(heavy.up, -1.2), 0, 34), text("saw"), "money");
   await cue("stepOne", "more", 0.2);
   labels.drop(debt);
   Object.assign(flow, { lend: 3.2, most: USUAL, pass: 1 });
@@ -433,44 +414,31 @@ async function flying() {
   folk.all.forEach((one, i) => void film.wait(0.4 + (i % 5) * 0.4).then(() => act === "stepOne" && one.over("lift", 0.9)));
   void eye.look("wide", 2.4);
   await film.wait(0.9);
-  // The one thing to do in this film
-  Object.assign(button, { hidden: false, textContent: words.of("stop") });
-  requestAnimationFrame(() => button.classList.add("shown"));
-  film.waits = "stop";
-  void film.until(() => isPressed, 6.2).then(stop);
   await said;
-  await film.until(() => film.waits !== "stop");
+  await film.wait(1.05);
+  Object.assign(flow, { lend: 0, pass: 0 });
 }
 /** The seat that is closest to the eye. */
 const nearest = () => ride.seats.reduce((best, one) => (one.at.distanceTo(camera.position) < best.at.distanceTo(camera.position) ? one : best));
 
-/** No new loans: the shutter falls, and nothing pushes any more. */
-function stop() {
-  film.waits = undefined;
-  isPressed = true;
-  button.classList.remove("shown");
-  void film.wait(0.4).then(() => (button.hidden = true));
-  Object.assign(flow, { lend: 0, pass: 0 });
-  voice.shutter();
-  void film.during(0.6, (k) => (bank.shut = k * k));
-}
 async function falling() {
   act = "stepTwo";
   steps(2);
   sound.mood("tense", { loud: 0.3, open: 620, seconds: 3 });
   folk.all.forEach((one) => one.over(null).lookAt(bank.door(V())));
   const said = say("stepTwo", { rest: 0.2 });
-  const amount = () => ride.money / USUAL;
-  await cue("stepTwo", "bank");
+  const start = max(1, ride.money);
+  const amount = () => ride.money / start;
   murmur.set({ loud: 0.02 }, 3);
-  await cue("stepTwo", "old", 0.4);
-  flow.repay = 2.9;
+  await cue("stepTwo", "pay", 0.9);
+  flow.repay = max(3.2, start / 10);
   void eye.look("sink", 5);
   void film.until(() => ride.money <= 3.5 || act !== "stepTwo").then(() => (flow.repay = 0));
-  await cue("stepTwo", "less", 0.3);
-  const ours = labels.add(spot(film.isTall ? 0.27 : 0.85, film.isTall ? 0.71 : isLow() ? 0.24 : 0.2), () => ({ b: words.of("ourMoney"), bar: amount() }), "money");
-  await cue("stepTwo", "debts", 0.2);
-  const theirs = labels.add(spot(film.isTall ? 0.73 : 0.85, film.isTall ? 0.71 : isLow() ? 0.52 : 0.55), () => ({ b: words.of("debts"), bar: 1 }), "debt");
+  const ours = labels.add(spot(film.isTall ? 0.27 : 0.85, film.isTall ? 0.71 : isLow() ? 0.24 : 0.2), () => ({ b: words.of("balance"), bar: amount() }), "money");
+  const theirs = labels.add(spot(film.isTall ? 0.73 : 0.85, film.isTall ? 0.71 : isLow() ? 0.52 : 0.55), () => ({ b: words.of("claim"), bar: amount() }), "debt");
+  await cue("stepTwo", "many", 0.1);
+  voice.shutter();
+  void film.during(0.6, (k) => (bank.shut = k * k));
   ride.air = 0.3;
   sound.mood("dark", { loud: 0.22, open: 420, seconds: 3 });
   await said;
@@ -482,7 +450,7 @@ async function falling() {
 /** It stands. Everybody holds out a hand. */
 async function silence() {
   act = "crunch";
-  teller.ready("crunch", "push");
+  teller.ready("crunch", "liquid", "solvent", "push");
   void eye.look("still", 2.4);
   ride.brake = 0.35;
   ride.air = 0.75;
@@ -505,7 +473,7 @@ async function silence() {
   ride.air = 1.5;
   folk.all.forEach((one) => one.lookAt(null));
   // The great moment: a wheel that stands, wind, and nobody says a word.
-  await film.wait(1.5);
+  await film.wait(0.8);
   voice.creak(0.045, 0.8);
   show.lookers = 0;
   show.askers = 1;
@@ -516,7 +484,7 @@ async function silence() {
   folk.all.forEach((one, i) => one.reachFor(ride.seats[i].at.clone().add(V().setFromMatrixColumn(ride.seats[i].basis, 2).multiplyScalar(0.95)).setY(ride.seats[i].at.y + 0.62 * one.small)).over("reach", 1, { seconds: 0.7 }));
   await film.wait(1.7);
   sound.mood("dark", { loud: 0.2, open: 380, seconds: 2 });
-  const said = say("crunch", { rest: 1.7 });
+  const said = say("crunch", { rest: 1.1 });
   await cue("crunch", "called");
   const name = labels.add(spot(0.5, film.isTall ? 0.2 : isLow() ? 0.2 : 0.17), small("crunchName", "crunchIs"));
   await cue("crunch", "shops", 0.5);
@@ -533,6 +501,8 @@ async function silence() {
   void film.during(1, (k) => (key.light = mix(9, 4, k)));
   await said;
   labels.drop(closed);
+  teller.noSteps();
+  await insert("accounts");
 }
 
 /** The central bank gives it a push. The organ gets its breath back and plays the tune of the whole series. */
@@ -560,41 +530,32 @@ async function pushed() {
   void film.wait(0.4).then(() => organ.theme(0.56));
   void film.during(3.4, (k) => (organ.own = mix(0.15, 1, smooth(k))));
   Object.assign(flow, { from: central, lend: 9, push: 0.13, most: USUAL });
-  let year = 2008;
-  const fresh = labels.add(at(() => { const a = central.door(near); return near.set(mix(a.x, 0, 0.42), mix(a.y, 6.6, 0.42) + 4.7, mix(a.z, 0, 0.42)); }, film.isTall ? 30 : 0, isLow() ? 8 : -14), () => ({ b: words.of("newMoney"), small: String(year) }), "money");
+  const fresh = labels.add(spot(film.isTall ? 0.69 : 0.73, film.isTall ? 0.23 : 0.24), small("newMoney", "alsoDebt"), "money");
   folk.all.forEach((one) => one.lookAt(null));
-  await film.wait(1.5);
-  flow.lend = 1;
-  await cue("push", "two", 0.25);
-  year = 2020;
-  Object.assign(flow, { lend: 17, push: 0.09, most: BULBS });
-  void film.wait(2.4).then(() => Object.assign(flow, { lend: 3, push: 0.1 }));
-  await cue("push", "turns", 0.1);
-  labels.drop(name, fresh);
-  murmur.set({ loud: 0.03 }, 1.5);
+  await cue("push", "loan");
+  labels.drop(name);
   wind_.set({ loud: 0.03, frequency: 420 }, 2);
   void eye.look("wide", 0.95);
-  void film.wait(1.6).then(() => { organ.own = undefined; organ.play(); organ.loud = 0.6; });
-  await cue("push", "but", 0.15);
-  // More lamps than ever, and one old note.
-  labels.clear();
+  void film.wait(1.6).then(() => { organ.own = undefined; organ.play(); organ.loud = 0.42; });
+  await cue("push", "bread", 1);
+  labels.drop(fresh);
+  Object.assign(flow, { lend: 0 });
   stalls.all.forEach((one) => void film.during(0.5, (k) => (one.shut = 1 - smooth(k))));
-  show.loaves = 5;
   light(V(10.6, 2.9, 8.4), 11, [1, 0.72, 0.42], 0.5);
   folk.baker.lookAt(V(9, 1.6, 9));
-  void eye.look("counter", 1.5);
-  await film.wait(0.5);
-  const buys = labels.add(at(() => shop.at(0.5, 1.1, 0.95), film.isTall ? 0 : 0, film.isTall ? 90 : 74), () => ({ b: words.of("loaves")(Math.ceil(show.loaves - 0.3)), small: words.of("oneNote") }), "money");
-  await cue("push", "less", 0.3);
-  await film.wait(1); // long enough to count five of them
-  for (let i = 0; i < 2; i++) {
-    voice.lampOut(8);
-    await ease(show, "loaves", 4 - i, 0.5);
-    await film.wait(0.35);
-  }
+  void eye.look("counter", 1.25);
+  await film.wait(0.9);
+  const loaves = labels.add(at(() => shop.at(0.5, 1.1, 0.95), 0, film.isTall ? 90 : 74), text("loaves"), "money");
   await said;
-  await film.wait(0.8);
-  labels.drop(buys);
+  await film.wait(1);
+  labels.drop(loaves);
+  organ.isPlaying = false;
+  await insert("aggregate", "workshop", "beam");
+}
+
+async function insert(...scenes) {
+  labels.clear();
+  await study(scenes, { film, sound, teller, words, here: (name) => (act = name) });
 }
 
 /** The other kind of money: it stands by itself. */
@@ -619,7 +580,7 @@ async function standing() {
   murmur.set({ loud: 0.006 }, 1);
   sound.mood("night", { loud: 0.34, open: 560, seconds: 2 });
   wind_.set({ loud: 0.035, frequency: 420 }, 1);
-  const said = say("stone", { rest: 0.7 });
+  const said = say("stone", { rest: 1.8 });
   // Somebody knocks: it is full.
   folk.nora.pose("reach").reachFor(V(STONE.x - 0.86, STONE.y + 1.25, STONE.z + 0.3));
   await cue("stone", "gold", 0.5);
@@ -627,7 +588,7 @@ async function standing() {
   const gold = labels.add(at(V(STONE.x + 0.1, STONE.y + TALL - 0.1, STONE.z), 0, -34), text("gold"), "money");
   await cue("stone", "nobody", 0.1);
   folk.nora.reachFor(null).pose("stand");
-  await cue("stone", "lends", 1);
+  await cue("stone", "lends", 0.42);
   labels.drop(gold);
   // From behind the hill: down there the carousel loses its lamps, up here nothing happens.
   void eye.look("behind", 2.4);
@@ -660,7 +621,7 @@ async function hollowing() {
     ride.brake = 0;
     eye.look("cut");
     coin.mesh.visible = true;
-    coin.silver.value = 0.97;
+    coin.silver.value = 0.46;
     coin.on.value = 0;
     coin.mesh.position.set(...(film.isTall ? [STONE.x - 0.35, STONE.y + 6, STONE.z + 0.6] : [STONE.x - 4.1, STONE.y + 2.9, STONE.z + 0.8]));
     coin.mesh.scale.setScalar(film.isTall ? 0.78 : 1.12);
@@ -672,12 +633,12 @@ async function hollowing() {
   await film.wait(0.3);
   sound.note("bowl", 50, { loud: 0.2, wet: 0.9 });
   void film.during(1.6, (k) => (open.value = smooth(k)));
-  await cue("stepThree", "more", 0.2);
+  await film.wait(0.48);
   const inside = at(V(STONE.x + 0.15, STONE.y + 1.4, STONE.z), film.isTall ? 0 : 175, 0);
   let whole = labels.add(inside, text("whole"), "money");
   await cue("stepThree", "rome", 0.5);
   void film.during(0.8, (k) => (coin.on.value = smooth(k)));
-  let share = [97, "under"];
+  let share = [46, "under"];
   const c = coin.mesh.position;
   labels.add(at(V(c.x, c.y - coin.mesh.scale.y, c.z), film.isTall ? 0 : 0, film.isTall ? 34 : 46), () => ({ b: words.of("silver")(share[0]), small: words.of(share[1]) }), "copper");
   await cue("stepThree", "copper", 0.3);
@@ -696,14 +657,17 @@ async function hollowing() {
     const [h, s, n] = [hollow.value, coin.silver.value, coined];
     return film.during(seconds, (k) => { hollow.value = mix(h, to, smooth(k)); coin.silver.value = mix(s, silver, smooth(k)); strike(n + (many - n) * k); });
   };
-  const until = (name) => { const t = words.of("stepThree"); return max(1.2, ((t.indexOf(words.of("cues").stepThree[name]) / t.length) * (times[words.language].stepThree - 0.6)) - (film.time - began)); };
+  const until = (name) => max(1.85, teller.at("stepThree", words.of("cues").stepThree[name]) - (film.time - began));
   labels.drop(whole);
-  void film.wait(1.3).then(() => (share = [50, "in215"]));
-  await wear(0.52, 0.5, until("late") - 0.2, 34);
-  void film.wait(0.9).then(() => { share = [5, "in268"]; whole = labels.add(inside, text("hollow"), "copper"); });
+  await wear(0.13, 0.42, until("late"), 9);
+  share = [42, "middle"];
+  await film.wait(1.65);
   sound.mood("dark", { loud: 0.46, open: 560, seconds: 2 });
-  await wear(0.87, 0.05, 2, 78);
+  await wear(0.89, 0.05, 2.1, 78);
+  share = [5, "laterCoin"];
+  whole = labels.add(inside, text("hollow"), "copper");
   await said;
+  await film.wait(1.72);
   labels.drop(whole);
   // It closes again, and from outside it is the same stone.
   await film.during(1.1, (k) => (open.value = 1 - smooth(k)));
@@ -712,7 +676,7 @@ async function hollowing() {
 
 /** A knock, and it sounds hollow. Nobody wants to be the last to hold it. */
 async function letting() {
-  const PLACES = [["nora", -1.62, 0.35, 1.35], ["ida", -3.1, 1.3, 1.15], ["jonas", 2.35, 0.7, -1.25], ["yuki", 3.3, 1.7, -1.05], ["elif", -4.3, 0.2, 1.4], ["amara", 1.5, 2.6, -2.5]];
+  const PLACES = [["nora", -1.62, 0.35, 1.35], ["ida", -3.1, 1.3, 1.15], ["jonas", 2.35, 0.7, -1.25], ["yuki", 3.3, 1.7, -1.05], ["mira", -4.3, 0.2, 1.4], ["amara", 1.5, 2.6, -2.5]];
   const crowd = PLACES.map(([name]) => folk[name]);
   await cut(() => {
     act = "trust";
@@ -772,7 +736,7 @@ async function letting() {
 
 /** Small and quiet: a stone that many hands keep checking. */
 async function small21() {
-  const ringOf = [folk.elif, folk.all[3], folk.amara, folk.all[5], folk.jonas, folk.all[9], folk.yuki, folk.all[11], folk.nora];
+  const ringOf = [folk.mira, folk.all[3], folk.amara, folk.all[5], folk.jonas, folk.all[9], folk.yuki, folk.all[11], folk.nora];
   const top = V(MEADOW.x, heightAt(MEADOW.x, MEADOW.z) + 1.36, MEADOW.z);
   const touchAt = (a) => V(MEADOW.x + sin(a) * 0.48, top.y - 0.5, MEADOW.z + cos(a) * 0.46);
   const angles = ringOf.map((_, i) => 0.95 + (i / (ringOf.length - 1)) * (PI * 2 - 1.9));
@@ -807,7 +771,7 @@ async function small21() {
       turn++;
     }
   })();
-  const said = say("bitcoin", { rest: 0.7 });
+  const said = say("bitcoin", { rest: 1.85 });
   await cue("bitcoin", "rule", 0.3);
   const rule = labels.add(at(top, 0, film.isTall ? -130 : isLow() ? -120 : -118), small("million", "never"), "money big");
   await cue("bitcoin", "law", 0.2);
@@ -856,16 +820,23 @@ async function price() {
   sound.mood("alone", { loud: 0.3, open: 420, seconds: 2 });
   wind_.set({ loud: 0.07, frequency: 360 }, 1.5);
   void ease(show, "lanterns", 0.35, 3);
-  const said = say("honest", { rest: 1.2 });
+  const said = say("honest", { rest: 1.3 });
   await film.wait(0.9);
-  // She holds out her hand to the stone, and the stone gives nothing.
+  // The amount due stays fixed when income falls.
   folk.ida.lookAt(top).reachFor(V(MEADOW.x + 0.35, top.y + 0.12, MEADOW.z + 0.2)).pose("reach", 1, { seconds: 1.1 });
   voice.hands();
+  const debt = { instalment: 100, income: 1000 };
+  film.burden = debt;
+  const percentage = () => debt.instalment / debt.income;
+  labels.add(spot(0.5, film.isTall ? 0.232 : 0.166), () => ({
+    b: words.of("fixed"), small: words.of("income")(debt.income, percentage()), bar: percentage(),
+  }), "money");
   await cue("honest", "rescue", 0.1);
-  labels.add(at(top, film.isTall ? 0 : -20, film.isTall ? -190 : -165), text("noHelp"), "no");
+  await film.during(1.47, (k) => (debt.income = Math.round(mix(1000, 800, smooth(k)))));
   folk.jonas.lookAt(folk.ida);
   folk.all[3].lookAt(folk.ida);
   await said;
+  await film.wait(1.4);
 }
 
 /** Both pictures side by side, at first light. */
@@ -936,7 +907,7 @@ globalThis.film = Object.assign(film, {
   },
   words, ride, bank, central, stalls, stone, coin, coins, money, flow, show, folk, eye, lens, labels, setHour, key, world, organ,
 });
-Object.defineProperties(film, { act: { get: () => act }, line: { get: () => document.getElementById("together-line").classList.contains("shown") ? document.getElementById("together-line").textContent : "" }, isTouched: { get: () => isTouched } });
+Object.defineProperties(film, { act: { get: () => act }, line: { get: () => document.getElementById("together-line").classList.contains("shown") ? document.getElementById("together-line").textContent : "" } });
 await america();
 await dark();
 await loans();
@@ -947,7 +918,9 @@ await pushed();
 await standing();
 await hollowing();
 await letting();
+await insert("treaty");
 await small21();
+await insert("ownership");
 await price();
 await takeHome();
 await waiting();

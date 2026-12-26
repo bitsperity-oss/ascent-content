@@ -202,14 +202,25 @@ export const balls = { ...world, key: { value: 1 }, earth: { value: earth } };
 {
   const geometry = new THREE.InstancedBufferGeometry().copy(new THREE.SphereGeometry(1, 64, 44));
   const [at, about] = [new Float32Array(BALLS * 4), new Float32Array(BALLS * 4)];
+  // The camera tilts through a small cone on both legs of the flight.
+  // Leave a clear opening around that cone. Otherwise a foreground world
+  // can fill the image for just one frame as we pass through its centre.
+  const course = new THREE.Vector3(-.90, .315, .34).normalize();
+  const rim = Math.cos(.48);
   for (let i = 0; i < BALLS; i++) {
     const far = 10 ** (8.05 + (4.2 * (i + random())) / BALLS);
     direction(v);
     v.y *= 0.7; v.normalize();
+    const along = v.dot(course);
+    if (along > rim) {
+      // Keep the azimuth, placing the sphere just outside the corridor.
+      const offset = .48 + .21 * (along - rim) / (1 - rim);
+      v.addScaledVector(course, -along).normalize().multiplyScalar(Math.sin(offset)).addScaledVector(course, Math.cos(offset));
+    }
     v.multiplyScalar(far).toArray(at, i * 4);
     at[i * 4 + 3] = far * (0.022 + 0.13 * random() ** 3.2);
     about.set([random(), random(), random(), random()], i * 4);
-    // Four are left for the ones that come by close to the eye.
+    // The three deliberately composed passes have their own clearance.
     if (i < PASSING.length) PASSING[i].toArray(at, i * 4);
   }
   geometry.setAttribute("at", new THREE.InstancedBufferAttribute(at, 4));

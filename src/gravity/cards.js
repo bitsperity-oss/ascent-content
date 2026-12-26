@@ -78,7 +78,7 @@ export const shot = Object.assign(element("canvas"), { id: "shot" });
 shot.setAttribute("role", "img");
 /** The picture is there at once: it was loaded and unpacked long before. */
 export function showShot(image, what) {
-  Object.assign(shot, { width: image.naturalWidth, height: image.naturalHeight });
+  Object.assign(shot, { width: image.width, height: image.height });
   shot.getContext("2d").drawImage(image, 0, 0);
   shot.setAttribute("aria-label", what);
 }
@@ -103,7 +103,7 @@ document.body.append(good);
 export const goodPart = (name) => good.querySelector(name);
 export function writeGood(words, event) {
   const of = words.of;
-  goodPart(".key b").textContent = of("elifKey");
+  goodPart(".key b").textContent = of("subject");
   goodPart(".about").textContent = of("about");
   goodPart(".word").textContent = of("positive");
   goodPart("q").textContent = of("why");

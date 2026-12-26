@@ -1,20 +1,43 @@
 {
   "name": "gravity",
-  "title": { "en": "Give It Gravity", "de": "Gib ihr Gewicht" },
+  "title": {
+    "en": "Give It Gravity",
+    "de": "Gib ihr Gewicht"
+  },
   "summary": {
-    "en": "How do you find the right people for your own idea, without a company in the middle that keeps a part of the money?",
-    "de": "Wie findest du die richtigen Leute für deine Idee, ohne dass eine Firma dazwischensitzt und einen Teil vom Geld behält?"
+    "en": "Mira delivers a model. A line by the river is missing. Who spots it before Nora pays?",
+    "de": "Mira liefert ein Modell. Am Ufer fehlt eine Linie. Wer entdeckt das, bevor Nora bezahlt?"
   },
   "description": {
-    "en": "Nora is a carpenter, and for eleven years she has wanted to build a footbridge over a gorge. She can’t do it alone: she needs an engineer for the sums. You see how that usually goes on a website for jobs, and how it goes on Horizon, in three steps and with the same two people: Nora says what she needs, both sign a contract, the money goes straight from one to the other, and each rates the other.\n\nYou also see where a rating comes from, why nobody can secretly change it, and what you do not get when no company sits in the middle.\n\nTwo minutes, told for people who have never heard of any of this. Turn the sound on. Part of the series Pass It On.",
-    "de": "Nora ist Zimmerin, und seit elf Jahren will sie einen Steg über eine Schlucht bauen. Allein schafft sie es nicht: Für die Berechnung braucht sie eine Ingenieurin. Du siehst, wie das sonst auf einer Webseite für Aufträge läuft, und wie es auf Horizon geht, in drei Schritten und mit denselben zwei Leuten: Nora sagt, was sie braucht, beide unterschreiben einen Vertrag, das Geld geht direkt von einer zur anderen, und beide bewerten sich.\n\nDu siehst auch, woher eine Bewertung kommt, warum niemand sie heimlich ändern kann und was dir fehlt, wenn keine Firma dazwischensitzt.\n\nZwei Minuten, erzählt für Leute, die von alldem noch nie gehört haben. Mach den Ton an. Teil der Reihe Gib es weiter."
+    "en": "Nora posts a footbridge idea on Horizon and offers a small digital job. Mira makes a bid. Their signatures record the agreement.\n\nAn old photograph changes the model. A revision, a Lightning payment and a review show what each of them can check.",
+    "de": "Nora veröffentlicht auf Horizon eine Idee für einen Steg und vergibt einen ersten digitalen Auftrag. Mira macht ein Angebot. Beide halten ihre Vereinbarung mit Signaturen fest.\n\nEin altes Foto verändert das Modell. Eine Korrektur, eine Zahlung per Lightning und eine Bewertung zeigen, was die Beteiligten selbst überprüfen können."
   },
   "kind": "film",
-  "place": ["Economics", "Cooperation"],
-  "tags": ["black hole", "gravity", "horizon", "bitsperity", "ideas", "contracts", "reputation", "bridge", "light", "austrian economics"],
-  "languages": ["en", "de"],
+  "place": [
+    "Economics",
+    "Cooperation"
+  ],
+  "tags": [
+    "black hole",
+    "gravity",
+    "horizon",
+    "bitsperity",
+    "ideas",
+    "contracts",
+    "reputation",
+    "bridge",
+    "light",
+    "austrian economics"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
   "minutes": 3,
-  "devices": ["phone", "desktop"],
+  "devices": [
+    "phone",
+    "desktop"
+  ],
   "license": "MIT AND CC-BY-SA-4.0"
 }

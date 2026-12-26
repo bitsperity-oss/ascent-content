@@ -139,8 +139,6 @@
 .pulse::before, .pulse::after { content: ""; position: absolute; inset: 0; border: 2.5px solid #b8430f; border-radius: 50%; animation: pulse 1.6s infinite ease-out; }
 .pulse::after { animation-delay: -.8s; }
 @keyframes pulse { from { scale: .55; opacity: 1; } to { scale: 1.25; opacity: 0; } }
-#letters { position: fixed; z-index: 11; border-radius: 26px; pointer-events: none; }
-#letters[hidden] { display: none; }
 
 .device { position: fixed; z-index: 15; left: 0; top: 0; width: 62px; height: 112px; margin: -56px 0 0 -31px; border-radius: 13px; background: linear-gradient(150deg, #1c2c58, #080f26 60%); border: 2px solid #c9a064; box-shadow: 0 14px 34px rgb(1 4 14 / .7), inset 0 0 22px rgb(255 178 80 / calc(var(--power, 1) * .5)); opacity: 0; pointer-events: none; }
 .key { display: block; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: #fffaf0; box-shadow: 0 0 8px 3px #ffdf9c, 0 0 22px 8px rgb(255 176 72 / .75), 0 0 calc(40px + 34px * var(--power, 1)) 14px rgb(255 140 40 / .4); }

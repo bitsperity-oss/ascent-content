@@ -5,12 +5,12 @@
     "de": "Der Blitz läuft zurück"
   },
   "summary": {
-    "en": "How can you pay for bread with bitcoin in seconds, through people you have never met? Ida, two strangers and a baker show how Lightning works.",
-    "de": "Wie zahlt man Brot in Sekunden mit Bitcoin, über Leute, die man nie getroffen hat? Ida, zwei Fremde und ein Bäcker zeigen, wie Lightning funktioniert."
+    "en": "Twelve lights in a channel. Why can’t Ida spend five on bread? Follow a payment forward and its confirmation back.",
+    "de": "Ida hat zwölf Lichtpunkte im Blick. Wieso reichen sie nicht für ein Brot, das fünf kostet? Eine Bestätigung läuft wie ein Blitz zurück."
   },
   "description": {
-    "en": "Bitcoin is written into a shared book, and a new page comes only about every ten minutes. Far too slow for a loaf of bread. So small payments go another way: from hand to hand, through people in between.\n\nBut those people are strangers. Why does none of them simply keep the money? The answer is a secret word, a lock that only this word opens, and money in locked boxes between them. You see who pays whom, and when, coin by coin, in a stormy bay at night.\n\nFor people who have never heard of any of this. A narrator tells it, you put the money into the first box yourself, and nothing else is asked of you. Best with sound.",
-    "de": "Bitcoin wird in ein gemeinsames Buch geschrieben, und eine neue Seite kommt nur etwa alle zehn Minuten. Viel zu langsam für ein Brot. Kleine Zahlungen nehmen deshalb einen anderen Weg: von Hand zu Hand, über Leute dazwischen.\n\nNur sind diese Leute Fremde. Warum behält keiner von ihnen einfach das Geld? Die Antwort ist ein geheimes Wort, ein Schloss, das nur dieses Wort öffnet, und Geld in verschlossenen Kisten zwischen ihnen. Du siehst, wer wen wann bezahlt, Münze für Münze, nachts in einer stürmischen Bucht.\n\nFür alle, die davon noch nie gehört haben. Eine Stimme erzählt, das Geld legst du selbst in die erste Kiste, mehr musst du nicht tun. Am besten mit Ton."
+    "en": "A loaf at the bakery raises a question. Which side of the channel has the money?\n\nA payment through two strangers reveals how liquidity, fees, a shared secret and staggered deadlines work together on Lightning.",
+    "de": "Am Tresen von Tomás wird eine Frage sichtbar. Auf welcher Seite eines Kanals liegt das Geld?\n\nEine Zahlung über zwei Fremde zeigt, wie Liquidität, Gebühren, ein gemeinsames Geheimnis und gestaffelte Fristen bei Lightning zusammenspielen."
   },
   "kind": "film",
   "place": [

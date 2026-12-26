@@ -7,8 +7,8 @@ const idOf = ({ pubkey, created_at, kind, tags, content }) => sha256(utf8ToBytes
 export function createSigner() {
   const { secretKey, publicKey } = schnorr.keygen();
   const pubkey = bytesToHex(publicKey);
-  return (content) => {
-    const draft = { pubkey, created_at: Math.floor(Date.now() / 1000), kind: 1, tags: [], content };
+  return (content, tags = []) => {
+    const draft = { pubkey, created_at: Math.floor(Date.now() / 1000), kind: 1, tags, content };
     const id = idOf(draft);
     return { ...draft, id: bytesToHex(id), sig: bytesToHex(schnorr.sign(id, secretKey)) };
   };

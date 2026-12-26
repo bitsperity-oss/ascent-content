@@ -32,7 +32,7 @@ export function makeCast(valley, isTall) {
 
   // Four more who come along the wall when it is dark, one of them small and sitting on it. They hand the light on towards the path.
   const row = [
-    add({ who: "elif" }, 16.7, 665.3, -0.9),
+    add({ who: "mira" }, 16.7, 665.3, -0.9),
     add({ seed: 31 }, 14.5, 665.7, 1.2),
     add({ seed: 47, child: true }, 12.5, 664.7, 0.4),
     add({ seed: 58 }, 10.3, 665.9, 1.0),

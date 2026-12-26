@@ -171,7 +171,7 @@ export async function makeGorge(words) {
     piece(rod(0.13, 0.03, 0.13, 6), "#4b3527", { at: [0, -0.36, 0] }),
   ]);
   lamp.position.set(0, deckAt(0) + 0.96, WIDTH + 0.3);
-  const elif = await folk(group, { who: "elif" }, 0, 0, 0, 0);
+  const mira = await folk(group, { who: "mira" }, 0, 0, 0, 0);
   const nora = await folk(group, { who: "nora" }, 0, 0, 0, 0);
   // Others come behind them, each with something. Nobody has sent for them.
   const bring = [["bread", { who: "tomas" }], ["rope", { who: "jonas", props: false }], ["wood", { seed: 58 }], ["song", { who: "amara" }]];
@@ -207,10 +207,10 @@ export async function makeGorge(words) {
     sun: { az: 0.9, el: 0.2 },
     focus: { x: tx, z: tz, y: ty + 1, wide: 24, deep: 900 },
     mist: 0.6, tone: 1.85,
-    persons: [nora, elif],
+    persons: [nora, mira],
     ring, raise,
     idea: (v) => v.copy(paper.position),
-    heads: [nora, elif],
+    heads: [nora, mira],
     enter() {
       whole.visible = false;
       for (const one of others) one.group.visible = false;
@@ -218,23 +218,23 @@ export async function makeGorge(words) {
       ring.come.value = 0;
       raise(0);
       beside(nora, -1.05, -0.95, 0.5);
-      beside(elif, 5.4, -2.3, -1.4);
+      beside(mira, 5.4, -2.3, -1.4);
       nora.pose("look", 0.5, { seconds: 0.01 });
-      elif.pose("stand", 1, { seconds: 0.01 });
+      mira.pose("stand", 1, { seconds: 0.01 });
       nora.lookAt(paper);
-      elif.lookAt(paper);
+      mira.lookAt(paper);
     },
     step() {
-      const { position } = elif.group;
+      const { position } = mira.group;
       position.y = bank.at(position.x, position.z);
     },
     /** She has heard of it and comes to the table. */
-    come: () => elif.go(tx + 0.95, tz - 0.95, 1.9),
+    come: () => mira.go(tx + 0.95, tz - 0.95, 1.9),
     agree() {
-      nora.lookAt(elif);
-      elif.lookAt(nora);
+      nora.lookAt(mira);
+      mira.lookAt(nora);
       nora.pose("reach", 0.7);
-      elif.pose("reach", 0.7);
+      mira.pose("reach", 0.7);
       nora.reachFor(null);
     },
   }, {
@@ -249,15 +249,15 @@ export async function makeGorge(words) {
     sun: { az: 1.5, el: 0.5 },
     focus: { x: -52, z: -440, y: 90, wide: 75, deep: 900 },
     mist: 0.5, tone: 2.6, exposure: 0.92,
-    persons: [nora, elif, ...others], nora, elif, others,
+    persons: [nora, mira, ...others], nora, mira, others,
     enter() {
       whole.visible = true;
       paper.visible = ring.mesh.visible = false;
       put(nora, -0.45, 0.15, 0.75);
-      put(elif, 0.6, 0.1, -0.75);
-      for (const one of [nora, elif]) one.reachFor(null).over(null).pose("stand", 1, { seconds: 0.01 });
-      nora.lookAt(elif);
-      elif.lookAt(nora);
+      put(mira, 0.6, 0.1, -0.75);
+      for (const one of [nora, mira]) one.reachFor(null).over(null).pose("stand", 1, { seconds: 0.01 });
+      nora.lookAt(mira);
+      mira.lookAt(nora);
       others.forEach((one, i) => {
         one.group.visible = false;
         put(one, 11 + i * 2.2, 0.3, -Math.PI / 2);
@@ -275,7 +275,7 @@ export async function makeGorge(words) {
         const goal = deck(0.5 + (2.35 + i * 1.75) / LONG, 0.3);
         void one.go(goal.x, goal.z, 1.75).then(() => {
           if (one.brings === "song") one.pose("sing", 1);
-          one.lookAt(i % 2 ? elif : nora);
+          one.lookAt(i % 2 ? mira : nora);
         });
       });
     },

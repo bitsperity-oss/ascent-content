@@ -1,86 +1,118 @@
 {
  "en": {
   "slow": {
-   "line": "You want to buy bread with bitcoin. The next page of the book comes in about ten minutes, and it has room for only a few thousand payments. For the whole world.",
-   "seconds": 9.95
+   "line": "Tomás puts a warm loaf on the counter. The average wait for a new Bitcoin block is ten minutes. Space in each block is limited. The whole world shares it.",
+   "seconds": 10.43
   },
   "idea": {
-   "line": "So small payments are passed along from hand to hand, between people who have set some bitcoin aside for it. Only much later is it written into the book. That is called Lightning.",
-   "seconds": 11.14
+   "line": "Two people lock bitcoin into a channel. They can change their shares over and over. When they close it together, Bitcoin records the final split. Channels like these form the Lightning Network.",
+   "seconds": 12.82
+  },
+  "bank": {
+   "line": "There are twelve points of light in the channel. Tomás has ten and Ida has two. The loaf costs five. Which of them can send five right now?",
+   "seconds": 10.46
+  },
+  "route": {
+   "line": "Tomás could. Ida is three short. That’s liquidity. What matters is how much can move in the right direction. But there’s another way through.",
+   "seconds": 9.23
   },
   "problem": {
-   "line": "But the people in between are strangers. What if one of them simply keeps the money?",
-   "seconds": 4.92
+   "line": "The other route runs through two strangers. What stops the first one from just keeping the money?",
+   "seconds": 5.99
   },
   "stepOne": {
-   "line": "Tomás, the baker, thinks of a secret word. And he hands out a lock that only this word can open.",
-   "seconds": 6.72
+   "line": "Tomás has his device pick a secret. He sends out only its fingerprint. Imagine a lock that opens only for the matching secret.",
+   "seconds": 8.66
   },
   "stepTwo": {
-   "line": "Ida puts the money for the bread into a box with that lock. The next one does the same with a box of their own, all the way to Tomás.",
-   "seconds": 8.17
+   "line": "Ida locks up seven points of light. The first stop locks up six of its own. The second locks up five for Tomás. All three locks open to the same secret.",
+   "seconds": 10.25
   },
   "stepThree": {
-   "line": "Tomás opens the last box with his word, and is paid. Now the one before him knows the word too, opens the next box, and so on, back to Ida.",
-   "seconds": 10.8
+   "line": "Tomás opens the last box and gets his five. Now his neighbour knows the secret. He claims six. And the one before him gets seven.",
+   "seconds": 9.46
+  },
+  "fees": {
+   "line": "Each stop receives one more point than it passes on. That’s its fee. The balances in the channels have shifted. The total in each channel is unchanged.",
+   "seconds": 10.82
   },
   "safe": {
-   "line": "Without the word, no box opens. So nobody can run off with the money. And if somebody drops out, each box goes back to whoever filled it.",
-   "seconds": 9.06
+   "line": "What if the payment fails? Without the secret the box stays locked. If someone drops out, the parties can release the funds. In a dispute they may have to wait for time limits to expire.",
+   "seconds": 12.73
+  },
+  "time": {
+   "line": "The deadline at the bakery comes first. That leaves the previous stop time to use the secret to claim its money. It can go to the Bitcoin network if necessary.",
+   "seconds": 10.22
   },
   "quick": {
-   "line": "You notice nothing of all this. You scan, a few seconds, and it is paid.",
-   "seconds": 4.67
+   "line": "Here’s what Ida sees. She scans the invoice and confirms. A few seconds later the bread is paid for.",
+   "seconds": 7.18
   },
   "take": {
-   "line": "You can pay through strangers without having to trust them.",
-   "seconds": 2.97
+   "line": "The payment goes forward. Confirmation runs back. That’s how Ida can pay through strangers when she finds a route with enough room.",
+   "seconds": 7.66
   },
   "next": {
-   "line": "And who gets to see what you buy?",
-   "seconds": 2.21
+   "line": "And who gets to know what Ida bought?",
+   "seconds": 2.27
   }
  },
  "de": {
   "slow": {
-   "line": "Du willst Brot mit Bitcoin bezahlen. Die nächste Seite im Buch kommt in etwa zehn Minuten, und auf sie passen nur ein paar Tausend Zahlungen. Für die ganze Welt.",
-   "seconds": 8.39
+   "line": "Tomás legt das warme Brot auf den Tresen. Bis zum nächsten Bitcoin-Block vergehen im Mittel zehn Minuten. Der Platz im Block ist begrenzt. Und alle teilen ihn sich.",
+   "seconds": 9.55
   },
   "idea": {
-   "line": "Kleine Zahlungen gehen deshalb von Hand zu Hand, über Leute, die dafür etwas Bitcoin beiseitegelegt haben. Ins Buch geschrieben wird erst viel später. Das Ganze heißt Lightning.",
-   "seconds": 9.11
+   "line": "Zwei Menschen legen Bitcoin in einem Kanal fest. Sie können ihre Anteile immer wieder neu aufteilen. Beim gemeinsamen Schließen kommt der Endstand ins Bitcoin-Buch. Solche Kanäle bilden das Lightning-Netz.",
+   "seconds": 11.38
+  },
+  "bank": {
+   "line": "Zwölf Lichtpunkte im Kanal. Zehn gehören Tomás und zwei gehören Ida. Das Brot kostet fünf. Wer von beiden kann gerade fünf verschicken?",
+   "seconds": 10.03
+  },
+  "route": {
+   "line": "Tomás könnte es. Ida fehlen drei. Das ist Liquidität. Entscheidend ist, wie viel in die richtige Richtung fließen kann. Aber da ist noch ein Weg.",
+   "seconds": 9.05
   },
   "problem": {
-   "line": "Nur sind die Leute dazwischen Fremde. Was, wenn einer von ihnen das Geld einfach behält?",
-   "seconds": 4.61
+   "line": "Auf dem Umweg liegen zwei fremde Stationen. Was hält die erste davon ab, das Geld einfach zu behalten?",
+   "seconds": 5.74
   },
   "stepOne": {
-   "line": "Tomás, der Bäcker, denkt sich ein geheimes Wort aus. Und er verteilt ein Schloss, das nur dieses Wort öffnet.",
-   "seconds": 5.9
+   "line": "Tomás lässt sein Gerät ein Geheimnis ziehen. Er gibt nur dessen Fingerabdruck heraus. Stell ihn dir wie ein Schloss vor. Nur das passende Geheimnis öffnet es.",
+   "seconds": 9.19
   },
   "stepTwo": {
-   "line": "Ida legt das Geld für das Brot in eine Kiste mit diesem Schloss. Der Nächste macht dasselbe mit einer eigenen Kiste, bis hin zu Tomás.",
-   "seconds": 6.66
+   "line": "Ida legt sieben Lichtpunkte unter Verschluss. Die erste Station bindet sechs eigene. Die zweite fünf für Tomás. Alle drei Schlösser passen zum gleichen Geheimnis.",
+   "seconds": 9.4
   },
   "stepThree": {
-   "line": "Tomás öffnet die letzte Kiste mit seinem Wort und bekommt sein Geld. Jetzt kennt auch der vor ihm das Wort, öffnet die nächste Kiste, und so weiter, zurück bis zu Ida.",
-   "seconds": 9.35
+   "line": "Tomás öffnet die letzte Kiste und bekommt seine fünf. Jetzt kennt sein Nachbar das Geheimnis. Er holt sich sechs. Und die Station davor bekommt sieben.",
+   "seconds": 8.36
+  },
+  "fees": {
+   "line": "Jede Station erhält einen Punkt mehr, als sie weitergibt. Das ist ihre Gebühr. Die Anteile in den Kanälen haben sich verschoben. Die Summe in jedem Kanal ist gleich geblieben.",
+   "seconds": 10.1
   },
   "safe": {
-   "line": "Ohne das Wort geht keine Kiste auf. Also kann auch keiner mit dem Geld abhauen. Und steigt einer aus, geht jede Kiste an den zurück, der sie gefüllt hat.",
-   "seconds": 7.71
+   "line": "Was passiert bei einem Abbruch? Ohne das Geheimnis bleibt die Kiste zu. Steigt jemand aus, können die Beteiligten die Beträge wieder freigeben. Im Streitfall müssen sie Fristen abwarten.",
+   "seconds": 10.15
+  },
+  "time": {
+   "line": "Die Frist bei Tomás endet zuerst. So hat die Station davor noch Zeit, mit dem Geheimnis das eigene Geld einzufordern. Zur Not direkt auf Bitcoin.",
+   "seconds": 9.37
   },
   "quick": {
-   "line": "Du merkst von alldem nichts. Du scannst, ein paar Sekunden, und es ist bezahlt.",
-   "seconds": 4.3
+   "line": "Ida sieht davon nur das hier. Sie scannt die Rechnung und bestätigt. Ein paar Sekunden später ist das Brot bezahlt.",
+   "seconds": 6.43
   },
   "take": {
-   "line": "Du kannst über Fremde bezahlen, ohne ihnen vertrauen zu müssen.",
-   "seconds": 3.03
+   "line": "Das Geld geht nach vorn. Die Bestätigung läuft zurück. So kann Ida über Fremde bezahlen, sobald sie einen passenden Weg findet.",
+   "seconds": 7.53
   },
   "next": {
-   "line": "Und wer bekommt zu sehen, was du kaufst?",
-   "seconds": 1.95
+   "line": "Und wer erfährt dabei, was Ida gekauft hat?",
+   "seconds": 2.2
   }
  }
 }

@@ -7,8 +7,11 @@ import { createWords } from "../../shared/together/words.js";
 import * as body from "./body.js";
 import * as profile from "./card.js";
 import { sands } from "./crystals.js";
+import { glow, print } from "../../shared/together/print.js";
+import { letter } from "../../shared/together/typeset.js";
 import { number, place as placeNumber } from "./digits.js";
 import { ground } from "./ground.js";
+import { compare } from "./names.js";
 import { drawKey } from "./key.js";
 import { fill, label, lay, quiet, refill } from "./labels.js";
 import { music, sound } from "./music.js";
@@ -24,9 +27,7 @@ const film = createFilm({ step, draw: (dt) => isReady && !film.isBlind && draw(d
 let isReady = false;
 const OPEN = now.open; // how wide the lens is open in front of the heap
 let act = "account";
-const button = document.querySelector("#pick");
 const words = createWords(film, sound, spoken, (_, lines) => {
-  button.setAttribute("aria-label", lines.pick);
   if (!card.isFalling) profile.paint(lines.card);
   queueMicrotask(refill);
 });
@@ -79,7 +80,7 @@ const sheet = () => {
 };
 const nameAt = new THREE.Vector3();
 
-let passed = 0, ticked = -1;
+let passed = 0;
 function step(dt, time) {
   world.time.value = time;
   if (!isReady) return;
@@ -119,15 +120,8 @@ function step(dt, time) {
 
   if (number.isShown) {
     if (number.fallen > 0) number.fallen += dt;
-    const here = Math.round(number.at);
-    if (here !== ticked && here >= 0 && here < number.figures.length && !number.fallen) {
-      const figure = Number(number.figures[here]);
-      sound.note("grain", 62 + figure * 2, { loud: 0.12, wet: 0.7, pan: 0.1 });
-      sound.note("wood", 50 + figure * 2, { loud: 0.04, wet: 0.5 });
-    }
-    ticked = here;
     if (number.fallen > 2.6) number.isShown = false;
-    else placeNumber(eye(), MIDDLE, (film.W / 2) * eye().unit, time);
+    else placeNumber(eye(), inPicture(film.W * 0.5, film.H * 0.408, MIDDLE), (film.W / 2) * eye().unit, time);
   }
   if (publicName.isShown) {
     const { wide, name } = sheet();
@@ -235,43 +229,45 @@ const acts = {
     glimmer = 34;
     void aim(0, 3.4, 0, 2);
     void travel(-1.33, 3);
-    let tapped;
-    button.onclick = (event) => (tapped = event.detail ? { x: event.clientX, y: event.clientY } : toScreen(new THREE.Vector3(2, 7, 4)));
     const said = tell("stepOne", { rest: 0.3 });
     await film.wait(times[words.language].stepOne * 0.55);
-    button.hidden = false;
-    const hint = label(() => ({ x: film.W / 2, y: film.H * (film.isTall ? 0.26 : isLow() ? 0.2 : 0.155) }), () => [words.of("pick")], "touch");
-    const isHand = await film.until(() => tapped, times[words.language].stepOne * 0.45 + 5.5);
-    film.isPicked = isHand;
-    button.hidden = true;
-    button.onclick = undefined;
-    quiet(hint);
-    tapped ??= toScreen(new THREE.Vector3(1.5, 7, 3));
-    take(tapped);
+    void sound.cue("crystal");
+    take(toScreen(new THREE.Vector3(1.5, 7, 3)));
     await Promise.all([said, chosen()]);
   },
   async number() {
     teller.steps(STEPS, 2);
     teller.ready("far", "stepThree");
-    await number.prepare(mine.figures);
     now.sharp = 1;
     sun.wanted = 1;
-    Object.assign(number, { at: -2.2, fallen: 0, isShown: true });
-    ticked = -1;
+    Object.assign(number, { lift: 0, light: 0, fallen: 0, isShown: true });
     sound.mood("night", { loud: 0.5, open: 900, seconds: 2 });
     sound.air({ from: 900, to: 6000, seconds: 1.6, loud: 0.1 });
     void film.during(1.2, (k) => (secret.light = 2.6 * (1 - k)));
-    void aim(0, 22.5, 0, 1.1);
+    void aim(0, film.isTall ? 54 : 44, 0, 1.85);
     void travel(-1.12, 1.1);
-    const count = label(() => ({ x: film.W / 2, y: film.H * (film.isTall ? 0.52 : 0.62) }), () => [words.of("digits")(clamp(Math.round(number.at) + 1, 1, mine.figures.length))], "count");
-    const last = mine.figures.length;
-    void film.during(times[words.language].stepTwo + 1.2, (k) => {
-      number.at = mix(-2.2, last + 0.4, k < 0.12 ? k * k * 3.8 : mix(0.0547, 1, 1 - (1 - (k - 0.12) / 0.88) ** 1.25));
-      fill(count);
+    const count = print(film, "places", ({ c, w, h, tall }) => {
+      const a = Math.min(w * 0.324, h * 0.203);
+      const y = h * 0.408;
+      glow(c, w / 2, y + a + h * 0.071, w * (tall ? 0.29 : 0.15), "#10080597");
+      c.shadowColor = "#1a0e00";
+      c.shadowBlur = 12;
+      letter(c, words.of("upTo"), w / 2, y - a - h * 0.057, tall ? 50 : 34, "#fff0cb");
+      letter(c, words.of("digits"), w / 2, y + a + h * 0.071, tall ? 65 : 48, "#ffda8b");
     });
-    await tell("stepTwo", { rest: 1 });
+    let group = -1;
+    const start = () => film.during(times[words.language].stepTwo + 0.8, (k) => {
+      number.lift = clamp(k * 2.71);
+      number.light = smooth((k - 0.35) / 0.55);
+      count.opacity(smooth((k - 0.185) / 0.15) * (1 - smooth((k - 0.95) / 0.05)));
+      const step = Math.floor(number.light * 6);
+      if (step === group || number.light === 0) return;
+      group = step;
+      sound.note("grain", [62, 69, 74, 76, 78, 81, 86][step], { loud: 0.105, wet: 0.8, pan: 0.24 * Math.sin(step * Math.PI / 3) });
+    });
+    await Promise.all([tell("stepTwo", { rest: 1 }), start()]);
     number.fallen = 0.001;
-    quiet(count);
+    count.remove();
   },
   async fall() {
     now.sharp = 0;
@@ -334,7 +330,7 @@ const acts = {
       sound.air({ from: 120, to: 5200, seconds: 2.8, loud: 0.34, attack: 1, q: 0.5, wet: 0.8 });
       sound.thump({ note: 26, loud: 0.9, seconds: 2.4 });
       let last = from;
-      await film.during(4.1, (k) => {
+      await film.during(6.6, (k) => {
         // It lets go gently, races, and arrives as softly as a hand opens.
         const q = mix(from, to, plunge(k));
         now.speed = passed > 0 ? (q - last) / passed : 0;
@@ -382,7 +378,7 @@ const acts = {
     }));
     await film.wait(1);
     const beside = (dx, dy) => () => { const { secret: at } = sheet(); return { x: at.x + dx(), y: at.y + dy }; };
-    const tags = [label(beside(() => (film.isTall ? 0 : Math.min(film.W * 0.13, 170)), film.isTall ? -62 : 0), () => [words.of("secret"), `${mine.figures.slice(0, 9)} …`], "key")];
+    const tags = [label(beside(() => (film.isTall ? 0 : Math.min(film.W * 0.13, 170)), film.isTall ? -62 : 0), () => [words.of("secret"), "•••••••••"], "key")];
     await film.wait(0.9);
     publicName.time = 0;
     sound.mood("open", { loud: 0.5, open: 1100, seconds: 1.5 });
@@ -457,6 +453,9 @@ const acts = {
     quiet(mine.label);
     copy.leave();
   },
+  async twins() {
+    await compare(film, teller, words, mine.name);
+  },
   async home() {
     act = "home";
     sound.mood("home", { loud: 0.6, open: 1000, seconds: 2 });
@@ -475,7 +474,7 @@ const acts = {
 function saidAt(key, mark) {
   const line = words.of(key), word = words.of(mark) ?? mark, at = line.indexOf(word);
   if (at < 0) throw new Error(`The line ${key} does not say "${word}"`);
-  return (at / line.length) * times[words.language][key];
+  return teller.at(key, word);
 }
 /** A grain that goes out of the hand to a place in the picture and carries words. */
 function fly(i, [x, y], name) {
@@ -506,17 +505,20 @@ function fly(i, [x, y], name) {
     },
   };
 }
-/** Slow, then a rush, then very slow: where one is after the part k of the time. */
+/** A continuous camera speed across scales, easing into the hand. */
 function plunge(k) {
-  const early = 0.13, share = 0.088;
-  return k < early ? share * (k / early) ** 2 : share + (1 - share) * (1 - (1 - (k - early) / (1 - early)) ** 3.1);
+  const ramp = 0.21;
+  const velocity = 1 / (1 - ramp);
+  if (k < ramp) return velocity * k ** 2 / (2 * ramp);
+  if (k > 1 - ramp) return 1 - velocity * (1 - k) ** 2 / (2 * ramp);
+  return velocity * (k - ramp / 2);
 }
-/** The grain at this place in the picture is taken, and with it a number: real chance, the tap is only mixed in. */
+/** The grain at this place in the picture is taken, and with it a number: independent of the point in the picture. */
 function take({ x, y }) {
   let at = toHeap(x, y) ?? { x: 0, z: 0 };
   const far = Math.hypot(at.x, at.z);
   if (far > 11) at = { x: (at.x * 11) / far, z: (at.z * 11) / far };
-  Object.assign(mine, { grain: Math.max(0, heap.top(at.x, at.z, 1.5).grain) }, drawKey(x, y));
+  Object.assign(mine, { grain: Math.max(0, heap.top(at.x, at.z, 1.5).grain) }, drawKey());
   for (const language of Object.values(spoken)) language.truth_[0] = language.drawn(mine);
 }
 /** All that glimmers goes out, half of it at a time. One stays, and the number of it appears. */
@@ -549,11 +551,11 @@ async function chosen() {
   void travel(-1.84, 2.4);
   await film.wait(1.1);
   let settledTo = 0;
-  const rolled = () => [...mine.figures].map((figure, i) => (i < settledTo ? figure : Math.floor(Math.random() * 10))).join("");
+  const rolled = () => "•".repeat(settledTo) + "·".repeat(mine.length - settledTo);
   const tag = label(() => { const at = toScreen(secret.at); return { x: film.W / 2, y: at.y + film.H * (film.isTall ? 0.14 : 0.2) }; }, () => [words.of("secretNumber"), rolled()], "key long");
   await film.during(1.6, (k) => {
     const before = settledTo;
-    settledTo = Math.ceil(outCubic(k) * mine.figures.length);
+    settledTo = Math.ceil(outCubic(k) * mine.length);
     if (settledTo > before && settledTo % 3 === 0) sound.note("grain", 74 + (settledTo % 5) * 2, { loud: 0.08, wet: 0.6 });
     fill(tag);
   });
@@ -564,7 +566,7 @@ async function chosen() {
 sow();
 ground.person.value = await body.ready;
 // The slowest forms are cut before anybody waits for them.
-await number.prepare("0");
+await number.prepare();
 isReady = true;
 fit({ W: film.W, H: film.H, ratio: 0.2 });
 // Everything is drawn once before it is needed, or the first look at a new world would stutter.

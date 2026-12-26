@@ -30,18 +30,8 @@
 .label.bad { background: #96121c; }
 @media (max-aspect-ratio: 95/100) { .label { font-size: 16px; max-width: 47vw; padding: 4px 10px 6px; } }
 
-/* Whom one can tell the news. */
-#first { position: fixed; z-index: 12; left: 0; top: 0; padding: 0; border-radius: 50%; opacity: 0; transition: opacity .4s; }
-#first.shown { opacity: 1; }
-#first b { position: absolute; left: 50%; top: 100%; translate: -50% -30%; width: max-content; padding: 8px 16px 10px; border-radius: 22px; background: #ffcf82; color: #20180a; font-size: clamp(17px, 1.5vw, 21px); font-weight: 620; box-shadow: 0 4px 18px rgb(0 20 30 / .45); }
-#first:hover b { background: #ffe0ad; }
-.pulse::before, .pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid #ffdf9f; box-shadow: 0 0 18px rgb(255 214 130 / .85), inset 0 0 16px rgb(255 214 130 / .5); animation: call 1.8s cubic-bezier(.2, .6, .3, 1) infinite; }
-.pulse::after { animation-delay: .9s; }
-@keyframes call { from { scale: .35; opacity: 0; } 25% { opacity: 1; } to { scale: 1.12; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .pulse::before { animation: none; } .pulse::after { display: none; } }
-
 /* A phone on its side: little room between the books and the line. */
-@media (max-height: 499px) and (min-aspect-ratio: 95/100) { .label { font-size: 15px; padding: 3px 9px 5px; max-width: 190px; } #first b { top: 72%; font-size: 15px; padding: 5px 12px 7px; } }
+@media (max-height: 499px) and (min-aspect-ratio: 95/100) { .label { font-size: 15px; padding: 3px 9px 5px; max-width: 190px; } }
 
 /* The steps stand on a bright sky here. */
 #together-steps { padding: 7px 18px; border-radius: 24px; background: rgb(2 32 48 / .62); color: #fffaf0; }

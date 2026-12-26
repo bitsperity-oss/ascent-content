@@ -8,7 +8,8 @@ import { makeDesk, SLIP_SIZE, SLIP_X, CARBON_X, STATEMENT } from "./desk.js";
 import { CAST } from "./folk.js";
 import { aim, effort, fit, isPlain, onScreen, print, show, still, THREE, time } from "./lens.js";
 import { SPOKEN } from "./lines.js";
-import { digits, envelope, newBag, stamper } from "./mint.js";
+import { till } from "./till.js";
+import { below, digits, envelope, newBag, stamper } from "./mint.js";
 import { ground, makeField } from "./snow.js";
 import { sound, stove, tone, wind } from "./tone.js";
 import times from "./voice.json";
@@ -26,7 +27,7 @@ const proof = makeProof(field);
 const cash = field.thing(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 32).rotateX(Math.PI / 2), field.stuff({ surface: "s.color = vec3(1.,.66,.24); s.metal = 1.; s.rough = .25; s.glow = vec3(1.,.55,.14) * .9;" }));
 cash.visible = false;
 
-const film = createFilm({ ...(isPlain ? { highest: effort > 6 ? 0.6 : 0.8, lowest: 0.45 } : {}), step, resize, draw: (dt) => film.isBlind || show(stage, next, blend, dt) });
+const film = createFilm({ ...(isPlain ? { highest: effort > 6 ? 0.6 : 0.8, lowest: 0.45 } : {}), step, resize, draw: (dt) => film.isBlind || film.reading || show(stage, next, blend, dt) });
 const words = createWords(film, sound, SPOKEN, () => queueMicrotask(writeAll));
 const teller = createTeller(film, sound, words, times);
 
@@ -121,46 +122,6 @@ const at = (set, point, dx = 0, dy = 0) => () => {
   const near = film.isTall ? 1 : clamp(film.H / 640, 0.6, 1);
   return { x: x + dx, y: y + dy * near };
 };
-
-/** The places that one may touch: real buttons that lie over the things. */
-const box = document.querySelector("#hands");
-function touchable(name, put, size, act) {
-  const button = Object.assign(document.createElement("button"), { type: "button", hidden: true });
-  button.onclick = () => (film.touched(), act());
-  box.append(button);
-  return { button, name, put, size };
-}
-let whenStamped = () => {};
-let whenPicked = () => {};
-const sealSpot = touchable(() => words.of("seal"), at(desk, () => V(0, 0.2, 0.24)), () => (T() ? [240, 190] : [340, isLow() ? 150 : 250]), () => whenStamped());
-const slipSpots = Array.from({ length: COUNT }, (_, i) => touchable(() => words.of("slip")(i + 1), at(desk, () => slipPlace(i)), () => {
-  const p = slipPlace(i);
-  const [a, b] = [onScreen(desk, p.x - 0.5, 0, p.z - 0.375), onScreen(desk, p.x + 0.5, 0, p.z + 0.375)];
-  return [Math.abs(b.x - a.x), Math.abs(b.y - a.y)];
-}, () => whenPicked(i)));
-const spots = [sealSpot, ...slipSpots];
-let pointed = -1;
-slipSpots.forEach(({ button }, i) => {
-  for (const kind of ["pointerenter", "focus"]) button.addEventListener(kind, () => (pointed = i));
-  for (const kind of ["pointerleave", "blur"]) button.addEventListener(kind, () => (pointed = -1));
-});
-/** While one may choose, a light runs over the slips, and the one under the hand rises a little. */
-function offerSlips(dt) {
-  if (state.ask !== "slip") return;
-  desk.slips.forEach((slip, i) => {
-    slip.position.y += ((i === pointed ? 0.2 : 0.05) - slip.position.y) * (1 - Math.exp(-dt * 12));
-    slip.own.lit.value = i === pointed ? 0.9 : 0.75 * Math.max(0, Math.sin(film.time * 3.2 - (i % 4) * 0.5 - Math.floor(i / 4) * 0.7)) ** 3;
-  });
-}
-function lay() {
-  tags.forEach(layTag);
-  for (const { button, put, size } of spots) {
-    if (button.hidden) continue;
-    const { x, y } = put();
-    const [w, h] = size();
-    Object.assign(button.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
-  }
-}
 
 // ----------------------------------------------------------------------------------------------------------- the ink
 const group = (hex, from, count) => Array.from({ length: count }, (_, i) => hex.slice(from + i * 4, from + i * 4 + 4)).join(" ");
@@ -295,7 +256,6 @@ function writePhone() {
   done();
 }
 function writeAll() {
-  for (const { button, name } of spots) button.setAttribute("aria-label", name());
   writeStatement();
   writeTicket(ticketMany);
   writePhone();
@@ -322,12 +282,10 @@ function guard() {
     during: (s, fn) => on(film.during(s, (k, t) => mine === run && fn(k, t))),
     until: (test, most) => on(film.until(() => mine !== run || test(), most)),
     /** Says a line. `cues`: what happens when the narrator comes to a word, by its name. The line is over when the promise is kept. */
-    async tell(key, { rest = 0.15, ...cues } = {}) {
-      const text = words.of(key);
+    async tell(key, { rest = 0.54, ...cues } = {}) {
       for (const [name, what] of Object.entries(cues)) {
-        const from = text.indexOf(words.of("cues")[key][name]);
-        if (from < 0) throw new Error(`${key} does not say ${name}`);
-        beside(film.wait(0.1 + (from / text.length) * times[words.language][key]).then(() => mine === run && what()));
+        const at = teller.at(key, words.of("cues")[key][name]);
+        beside(film.wait(at).then(() => mine === run && what()));
       }
       await on(teller.tell(key, { rest }));
     },
@@ -340,7 +298,6 @@ async function play(from) {
   teller.stop();
   teller.noSteps();
   untag([...tags]);
-  for (const { button } of spots) button.hidden = true;
   const go = guard();
   try {
     for (const name of LIST.slice(LIST.indexOf(from))) {
@@ -356,7 +313,11 @@ async function fade(go, to, seconds) {
   const from = print.dark.value;
   await go.during(seconds, (k) => (print.dark.value = mix(from, to, smooth(k))));
 }
-const state = { act: "opening", pressed: 0, ask: "", picked: -1, checked: 0 };
+const state = { act: "opening", pressed: 0, picked: -1, checked: 0 };
+const paper = (go, key) => till(key, { go, film, sound, teller, words, state,
+  // Truncated references in the wallet view are illustrative only.
+  serial: bag.slips[0]?.secret.slice(0, 4), total: COUNT,
+});
 const steps = (n) => teller.steps(["s1", "s2", "s3"], n);
 
 // ------------------------------------------------------------------------------------------------------------ the field
@@ -568,7 +529,7 @@ async function stamp(go, one, { quick = false } = {}) {
     seal.rotation.set(turn.x * (1 - e), 0, turn.z * (1 - e));
   });
   tone.stamp(quick ? 0.5 : 1);
-  if (!quick) (desk.jump(isCalm ? 0.4 : 1), navigator.vibrate?.(28));
+  if (!quick && !isCalm) desk.jump(1);
   near.shake(quick ? 0.007 : 0.028);
   one.wax.own.heat.value = 1;
   await go.during(quick ? 0.07 : 0.34, (k, t) => {
@@ -598,6 +559,8 @@ let hersInside;
 function prepareHers() {
   bag = newBag();
   state.pressed = 0;
+  state.exchanged = state.replacement = state.copyIsReal = state.secondRejected = false;
+  delete state.nextSerial;
   hersInside = envelope(mint.K, bag);
   writeEnvelope(hers, digits(hersInside.outside), SPOKEN.en.holder);
 }
@@ -682,7 +645,7 @@ function setTable(...what) {
 }
 /** For a jump into the middle: what the acts before have left behind. */
 function asIfStamped() {
-  if (bag.size) return;
+  if (bag.size === 1 && !state.exchanged) return;
   prepareHers();
   sign(hersInside);
   waxOn(hers, 1);
@@ -814,6 +777,8 @@ const ACTS = {
     gone?.position.set(0, -5, 0);
   },
   async idea(go) {
+    void sound.cue("envelope", { level: 0.76 });
+    void sound.cue("iris", { level: 0.74 });
     prepareHers();
     takeOutside();
     setTable();
@@ -834,6 +799,7 @@ const ACTS = {
       works: () => mine.push(tag(at(desk, V(0, 0.1, -1.0), 0, -16), say("envelope"))),
       async inside() {
         untag(mine);
+        void sound.cue("unseal");
         go.beside(near.fly(shots.layers(), 1.5));
         await openUp(go, 1.5);
         mine.push(
@@ -867,6 +833,7 @@ const ACTS = {
     const mine = [];
     hold(restAt);
     const wrote = (async () => {
+      void sound.cue("crease", { level: 0.58 });
       await go.during(0.9, (k) => {
         const e = smoother(k);
         Object.assign(layers, { front: 1 - e * 0.75, carbon: 1 - e * 0.75, slip: 1 - e, aside: smooth(k) });
@@ -907,11 +874,15 @@ const ACTS = {
         tone.paper(1);
         mine.push(tag(at(desk, V(0, 0.1, -1.0), 0, -16), say("hers")));
       },
-      hands: () => handOver(go, mine),
+      async hands() {
+        await wrote;
+        if (sealed) await sealed;
+        await handOver(go, mine);
+      },
       pays: () => payForIt(go),
       keeps: () => keepIt(go),
       gives: () => giveOut(go),
-      rest: 0.1,
+      rest: 1.33,
     })]);
   },
   async stamp(go) {
@@ -924,35 +895,17 @@ const ACTS = {
     seal.rotation.set(-0.42, 0, 0.5);
     seal.visible = true;
     isWaiting = true;
-    // Now it is the person's turn. Nobody has to: the narrator goes on, and the seal comes down on the word.
-    const shown = [tag(at(desk, V(0, 0.1, 1.05), 0, T() ? 34 : 22), say("tapStamp"), { kind: "tap" })];
-    sealSpot.button.hidden = false;
-    let isDown = false;
-    let stamped = 0;
-    const press = async (isHand) => {
-      if (isDown) return;
-      isDown = true;
-      state.byHand = isHand;
-      sealSpot.button.hidden = true;
-      state.ask = "";
-      untag(shown);
+    const mine = [];
+    const look = async () => {
+      // The sound of the die and the wax are timed to the spoken verb.
       go.beside(near.fly(shots.close(), 0.9, outCubic));
       sound.note("bell", 62, { loud: 0.34, wet: 0.9, late: 0.16 });
       sound.note("bell", 69, { loud: 0.16, wet: 0.9, late: 0.5 });
       sound.mood("home", { loud: 0.24, open: 620, seconds: 2 });
       await go.on(stamp(go, hers));
       sign(hersInside);
-      stamped = film.time;
-    };
-    whenStamped = () => void press(true).catch((error) => { if (error !== STOP) throw error; });
-    state.ask = "stamp";
-    film.idle = 0;
-    await go.wait(1.2);
-    const mine = [];
-    const look = async () => {
-      // Whoever has not touched it by now watches.
-      await press(false);
-      await go.until(() => stamped && film.time > stamped + 0.35);
+      await go.wait(0.26);
+      void sound.cue("crease", { level: 0.54 });
       go.beside(near.fly(shots.layers(), 1.35));
       seal.position.set(9, 0, 0);
       desk.pad.visible = false;
@@ -1016,7 +969,9 @@ const ACTS = {
     sound.note("bell", 71, { loud: 0.2, wet: 0.9, late: 0.7 });
     go.beside(over.fly({ at: from.clone().add(V(dir.x * 0.30, -0.22, dir.z * 0.30)), to: V(spot.x + dir.x * 0.05, 2.25, spot.z + dir.z * 0.05), open: 0.42, focus: far - 0.15, lift: T() ? 0.24 : 0.1 }, 5, smooth));
     go.beside(fade(go, 0, 0.45));
-    const mine = [tag(() => ({ x: film.W / 2, y: film.H * (T() ? 0.75 : 0.88) }), say("pays"), { late: 0.4 })];
+    teller.noSteps();
+    void sound.cue("unseal", { level: 0.61, pan: -0.21 });
+    const mine = [tag(() => ({ x: film.W / 2, y: film.H * 0.72 }), say("pays"), { late: 0.4 })];
     let isOff = false;
     await go.during(1.3, (k) => {
       const e = smoother(clamp((k - 0.15) / 0.8));
@@ -1026,8 +981,9 @@ const ACTS = {
     });
     cover.visible = false;
     go.beside(go.during(1.6, (k) => (proof.own.lit.value = Math.sin(k * Math.PI) * 0.8)));
-    await go.wait(2.5);
+    await go.wait(1.05);
     untag(mine);
+    await paper(go, "hand");
     await fade(go, 1, 0.35);
     proof.visible = false;
     field.light(1, [0, -500, 0], [0, 0, 0]);
@@ -1080,6 +1036,20 @@ const ACTS = {
       once() {
         spiked = (async () => {
           untag(mine);
+          // The receiver supplies a new blinded output. No receipt
+          // matching the fresh serial number is kept at the mint.
+          const wallet = newBag();
+          const fresh = envelope(mint.K, wallet);
+          const old = bag.slips[0];
+          const response = mint.swap(old, fresh.outside);
+          if (!response) throw new Error("Missing replacement");
+          fresh.open(response);
+          const replacement = wallet.slips[0];
+          state.exchanged = mint.isMine(replacement) && old.secret !== replacement.secret;
+          // Both short labels must remain distinguishable on screen.
+          const label = replacement.secret.match(/.{4}/g).find((part) => part !== old.secret.slice(0, 4));
+          state.nextSerial = label ?? "••••";
+          if (!state.exchanged) throw new Error("The new slip must be fresh");
           const from = ticket.position.clone();
           const { x, z } = spike.position;
           tone.lift();
@@ -1092,28 +1062,50 @@ const ACTS = {
           await go.during(0.22, (k) => (ticket.position.y = mix(1.5, 0.27, k * k)));
           sound.note("wood", 57, { loud: 0.3 });
           tone.paper(0.9, 0.3);
-          mine.push(tag(at(desk, () => V(ticket.position.x, 0.27, ticket.position.z + 0.45), 0, T() ? 40 : 46), say("once"), { kind: "good" }));
+          mine.push(tag(at(desk, () => ticket.position, 0, T() ? 47 : 54), say("once")));
+          // Tomás opens the new envelope on his own side. Only this
+          // receiving wallet gets to see the replacement serial number.
+          onTable = wallet.slips;
+          writeSlips();
+          const note = desk.slips[0];
+          note.visible = true;
+          note.scale.setScalar(T() ? 1.14 : 1.24);
+          tone.lift();
+          void sound.cue("envelope", { level: 0.65, pan: -0.22 });
+          await go.during(1.02, (k) => {
+            const f = smoother(k);
+            note.position.set(mix(-2.2, T() ? -0.78 : -1.02, f), 0.17 + 0.31 * Math.sin(k * Math.PI), mix(1.6, 0.27, f));
+            note.rotation.set(0.06, 0.35 - f * 0.51, 0.04);
+            note.own.lit.value = Math.sin(k * Math.PI);
+          });
+          state.replacement = true;
+          mine.push(tag(at(desk, () => note.position, 0, -57), say("fresh"), { kind: "good" }));
         })();
       },
-      async whose() {
-        await spiked;
-        await go.wait(0.7);
-        untag(mine);
-        baker.pose("look", 0.6);
-        go.beside(go.during(1.4, (k) => (ticket.rotation.y = -0.15 + 0.5 * smoother(k))));
-        mine.push(tag(T() ? at(desk, () => V(ticket.position.x, 0.27, ticket.position.z + 0.45), 0, 40) : at(desk, () => V(spike.position.x, 1.4, spike.position.z), 0, -30), say("whose"), { kind: "loud" }));
-      },
-      rest: 0.3,
+      rest: 0.68,
     });
+    await spiked;
     untag(mine);
+    teller.noSteps();
+    desk.slips[0].scale.setScalar(1);
+    const duplicate = { ...bag.slips[0] };
+    const again = envelope(mint.K, newBag());
+    state.copyIsReal = mint.isMine(duplicate);
+    state.secondRejected = !mint.swap(duplicate, again.outside);
+    if (!state.copyIsReal || !state.secondRejected) throw new Error("The copy is genuine but already spent");
+    await paper(go, "copy");
+    desk.slips[0].rotation.set(0, 0, 0);
     ticket.scale.setScalar(SLIP_SIZE);
   },
   async try(go) {
-    asIfStamped();
+    // Rewind the example to twelve indistinguishable issuances. No
+    // slip in this set has been spent, and all have the same value.
+    prepareHers();
+    sign(hersInside);
     if (stage !== desk) { setTable(); print.dark.value = 0; }
     // Eleven more, each with a real hidden number and the name of whoever brought it.
     const theirs = Array.from({ length: COUNT }, (_, i) => (i ? envelope(mint.K, bag) : undefined));
-    const names = ["Ida Holm", "Tomás Rivera", "Nora Lind", "Jonas Weidt", "Amara Diallo", "Yuki Tanabe", "Elif Aydın"];
+    const names = ["Ida Holm", "Tomás Rivera", "Nora Lind", "Jonas Weidt", "Amara Diallo", "Yuki Tanabe", "Mira Aydın", "Maren Voigt", "Matteo Costa", "Nika Sato", "Nils Bauer", "Ines Ortiz"];
     teller.noSteps();
     await fade(go, 1, 0.3);
     setTable("rows");
@@ -1134,10 +1126,11 @@ const ACTS = {
     seal.rotation.set(-0.3, 0, 0.4);
     go.beside(fade(go, 0, 0.35));
     const mine = [tag(at(desk, () => V(envelopes[0].position.x, 0.1, envelopes[0].position.z - 0.95 * hers.scale.x), 0, T() ? -14 : -18), say("hers"), { kind: "loud" })];
+    mine.push(tag(() => ({ x: film.W / 2, y: film.H * 0.109 }), say("earlier")));
     const CH = ["night", "night", "open", "open", "warm", "warm", "lift", "lift", "hope", "hope", "home", "home"];
     const stamped = (async () => {
       await go.wait(0.35);
-      const long = times[words.language].try * (words.of("try").indexOf(words.of("cues").try.which) / words.of("try").length) - 0.3;
+      const long = teller.at("try", words.of("cues").try.which) - 0.72;
       for (let i = 1; i < COUNT; i++) {
         const began = film.time;
         await go.on(stamp(go, envelopes[i], { quick: true }));
@@ -1187,21 +1180,10 @@ const ACTS = {
     await go.tell("try", { which: () => (laid = shuffled()), rest: 0.2 });
     await laid;
 
-    // The second touch.
     sound.mood("alone", { loud: 0.16, open: 340, seconds: 1.5 });
-    const invite = tag(at(desk, T() ? V(0, 0.05, 2.62) : V(0.82, 0.05, 1.42), 0, T() ? 20 : 14), say("tapSlip"), { kind: "tap" });
-    state.picked = -1;
-    let isByHand = false;
-    whenPicked = (i) => state.picked < 0 && ((state.picked = i), (isByHand = true));
-    for (const { button } of slipSpots) button.hidden = false;
-    state.ask = "slip";
-    await go.until(() => state.picked >= 0, 5.5);
-    if (state.picked < 0) state.picked = 5;
-    state.byHand = isByHand;
-    state.ask = "";
-    for (const { button } of slipSpots) button.hidden = true;
-    untag(invite);
-    pointed = -1;
+    delete state.nextSerial;
+    state.picked = below(COUNT);
+    await go.wait(1.13);
     for (const slip of desk.slips) (slip.position.y = 0.05), (slip.own.lit.value = 0);
     const chosen = desk.slips[state.picked];
     const home = slipPlace(state.picked);
@@ -1238,7 +1220,7 @@ const ACTS = {
     untag(all, mine);
   },
   async wallet(go) {
-    asIfStamped();
+    if (!bag.size) asIfStamped();
     if (stage !== desk || !desk.slips[0].visible) { setTable(); near.set(shots.rows()); print.dark.value = 0; }
     // Everything leaves the table, a telephone comes in. Four fresh numbers, stamped by the mint, go into it.
     const notes = newBag();
@@ -1292,6 +1274,7 @@ const ACTS = {
       rest: 1.0,
     });
     untag(mine);
+    await paper(go, "drawer");
   },
   async honest(go) {
     if (stage !== desk || !phone.visible) { setTable("phone"); near.set(shots.phone()); print.dark.value = 0; }
@@ -1307,7 +1290,7 @@ const ACTS = {
       tag(at(desk, () => V(seal.position.x, 1.95, seal.position.z), T() ? 74 : 0, T() ? 34 : -18), say("mint"), { late: 1.0 }),
       tag(at(desk, V(TRAY.x, 0.1, TRAY.z + 0.75), 0, 24), say("holds"), { kind: "loud", late: 1.4 }),
     ];
-    // All of it slides away together, or nothing does: the mint cannot pick one.
+    // The mint holds the backing for all the slips.
     const lying = coins.map((coin) => coin.position.clone());
     const slide = (from, to, seconds) => go.during(seconds, (k) => {
       const far = mix(from, to, smoother(k));
@@ -1322,17 +1305,9 @@ const ACTS = {
       },
       rest: 0.5,
     });
-    await go.tell("everybody", {
-      you() {
-        untag(mine[2]);
-        go.beside(slide(1, 0, 1.4));
-      },
-      which() {
-        mine.push(tag(at(desk, () => coins[4].position.clone().add(V(0, 0.4, 0)), 0, -24), say("yours")));
-      },
-      rest: 0.6,
-    });
-    untag(mine[3]);
+    untag(mine);
+    await go.on(slide(1, 0, 1.39));
+    await paper(go, "everybody");
     await go.tell("little", {
       async goes() {
         // Most of it goes home. A handful stays.
@@ -1459,8 +1434,8 @@ async function payForIt(go) {
 function keepIt(go) {
   untag([...tags]);
   const { TRAY } = desk;
-  go.beside(near.fly(shots.kept(), 1.2));
-  tag(at(desk, V(TRAY.x, 0.1, TRAY.z + 0.75), 0, T() ? 30 : 26), say("kept"), { kind: "loud", late: 0.5 });
+  go.beside(near.fly(shots.kept(), 0.88));
+  tag(at(desk, V(TRAY.x, 0.1, TRAY.z + 0.75), 0, T() ? 30 : 26), say("kept"), { kind: "loud", late: 0.32 });
 }
 /** And what it gives for that: the wax for its stamp runs onto her envelope. */
 async function giveOut(go) {
@@ -1487,14 +1462,13 @@ function step(dt) {
   if (stage === desk) {
     meet(dt);
     hoverSeal(dt);
-    offerSlips(dt);
     layLayers();
     for (const { wax } of envelopes) wax.own.heat.value = Math.max(0.12, wax.own.heat.value - dt * 0.24);
     desk.live(dt);
   }
   over.step(dt);
   near.step(dt);
-  lay();
+  tags.forEach(layTag);
 }
 function resize(size) {
   const wasTall = field.isTall;
@@ -1506,7 +1480,7 @@ function resize(size) {
 }
 
 globalThis.film = Object.assign(film, {
-  state, desk, field, over, near, layers, effort, isPlain, words,
+  state, desk, field, over, near, envelopeLayers: layers, effort, isPlain, words,
   bag: () => bag, isReal: () => bag.size === COUNT && bag.slips.every(mint.isMine),
   jump(act) { skip(); print.dark.value = 0; void play(act); },
   now: () => ({ ...state, slips: bag.size, time: film.time, isOver: Boolean(words.isOver), line: document.getElementById("together-line").textContent }),

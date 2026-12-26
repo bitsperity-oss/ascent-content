@@ -84,7 +84,7 @@ ${SPIN}
 uniform vec4 cuts[CUTS];
 // A dark room with one low, hard lamp and a long, dim window behind.
 vec3 room(vec3 d){
-  float a = max(dot(d, sun), 0.);
+  float a = clamp(dot(d, sun), 0., 1.);
   vec3 c = LIGHT * (pow(a, 90.) * 16. + pow(a, 9.) * 1.1);
   c += vec3(.42, .55, .85) * smoothstep(.55, .95, d.x) * .10;
   c += vec3(.10, .11, .14) * (.3 + .7 * max(d.y, 0.)) * .5;
@@ -103,7 +103,7 @@ void main(){
   // Worn a little: not every place on a plane looks the same way.
   vec2 rub = vec2(n2(stone.xy * .31 + seed * 7.), n2(stone.yz * .33 + seed * 3.)) - .5;
   vec3 n = normalize(face + (vec3(rub, rub.x - rub.y)) * .34);
-  float facing = max(dot(n, v), 0.);
+  float facing = clamp(dot(n, v), 0., 1.);
   float fresnel = .045 + .955 * pow(1. - facing, 5.);
   float s = shaded(place + face * .12, .006) ;
   float open = mine.z;

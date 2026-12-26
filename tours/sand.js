@@ -1,16 +1,8 @@
-/**
- * Plays the film: a person who writes a word with a finger, with MOMENT=keys one who writes with the keyboard, and with MOMENT=idle one who only watches.
- * It throws when the writing did nothing or when something the narrator speaks of never came.
- */
-export default async function ({ page, work, snap, drag, size }) {
-  const isIdle = process.env.MOMENT === "idle";
+// The wave removes the message. Test the file and signature separately.
+export default async function ({ page, work, snap, size }) {
   await work.waitForFunction(() => globalThis.film?.time > 0.1, null, { timeout: 25000 });
   // From here on the clock only goes when the tour says so. A slow machine takes the same pictures as a fast one.
-  await work.evaluate(() => {
-    const next = globalThis.requestAnimationFrame.bind(globalThis);
-    let still;
-    globalThis.requestAnimationFrame = (fn) => next((now) => fn((still ??= now)));
-  });
+  await work.evaluate(() => (film.paused = true));
   await page.waitForTimeout(200);
   const ask = (code) => work.evaluate(code);
   const run = async (seconds, what) => {
@@ -23,23 +15,10 @@ export default async function ({ page, work, snap, drag, size }) {
     if (!(await ask(`film.to(() => ${test}, ${most})`))) throw new Error(`This never came: ${test}. ${await ask("JSON.stringify({ act: film.act.name, time: film.time, front: film.tide.front, line: document.getElementById('together-line').textContent })")}`);
   };
   const tag = (key) => `[...document.querySelectorAll('.tag')].some((one) => one.firstChild.textContent === film.words.of('${key}')[0])`;
-  const { width, height } = page.viewportSize();
-
   await when("film.act.name === 'write'");
-  await run(1.4, "01-a-place-to-write");
-  if (process.env.MOMENT === "keys") {
-    await work.locator("#write").focus();
-    await page.keyboard.press("Enter");
-    if (!(await ask("film.written.byHand"))) throw new Error("The key wrote nothing");
-  } else if (!isIdle) {
-    const at = (u, v) => ({ x: width * u, y: height * v });
-    for (const [from, to] of [[[0.38, 0.54], [0.42, 0.68]], [[0.42, 0.68], [0.47, 0.56]], [[0.47, 0.56], [0.52, 0.68]], [[0.52, 0.68], [0.58, 0.54]]]) {
-      await drag(at(...from), at(...to));
-      await run(0.1);
-    }
-    if (!(await ask("film.written.byHand && film.written.long > 1.5"))) throw new Error("The hand wrote nothing");
-  }
+  await run(1.4, "01-waterline");
   await when("film.act.name === 'tide'");
+  if (!(await ask("film.written.long > 1.5"))) throw new Error("Missing inscription");
   await run(1.6, "02-something-you-wrote");
   await when("film.tide.front > 0.22");
   await run(0.3, "03-the-tide-comes");
@@ -71,6 +50,16 @@ export default async function ({ page, work, snap, drag, size }) {
   await when("film.act.name === 'coast'");
   await run(3.9, "16-on-its-way");
   await run(2.6, "17-other-relays");
+  await when("film.act.name === 'photo'");
+  await run(2.4, "17-no-file");
+  await when("document.querySelector('#together-line.shown')?.dataset.key === 'link'");
+  await run(3.9, "17-link");
+  if (!(await ask("film.archive.saved && !film.archive.recovered"))) throw new Error("A link is not a file");
+  await when("film.archive.recovered");
+  await run(2.9, "17-photo");
+  await when("film.archive.match");
+  await run(5, "17-match");
+  if (!(await ask("film.archive.bytes > 1024"))) throw new Error("No photograph was restored");
   await when(tag("power"));
   await run(0.8, "18-power");
   await when(tag("backup"));
@@ -81,6 +70,6 @@ export default async function ({ page, work, snap, drag, size }) {
   await run(3.4, "21-your-words");
   await run(4.4, "22-a-loaf");
   await when("film.words.isOver", 40);
-  console.log(`  ${size}: ${Math.round(await ask("film.time"))} seconds, ${isIdle ? "watched" : "written by hand"}`);
+  console.log(size, Math.round(await ask("film.time")), "seconds, original and recovered digests match");
   await run(0.5, "23-end");
 }

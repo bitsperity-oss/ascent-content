@@ -1,94 +1,110 @@
 {
  "en": {
   "account": {
-   "line": "Your account feels like yours. But it belongs to the company that gave it to you.",
-   "seconds": 4.77
+   "line": "Amara got Nora’s drawing. But when Nora tries to reply, she can’t get back into her account.",
+   "seconds": 6.16
   },
   "locked": {
-   "line": "If they lock it, your name is gone. And so are your contacts, your pictures, everything you wrote.",
-   "seconds": 7.05
+   "line": "The service locked her out. Her name, her contacts, her photos, every letter she wrote, all behind a locked door.",
+   "seconds": 8.7
   },
   "idea": {
-   "line": "But what if nobody had to give you an account? What if you could simply make one?",
-   "seconds": 4.64
+   "line": "Amara still has her copy. Would she recognise Nora if the next drawing came from a completely different app?",
+   "seconds": 7.13
   },
   "stepOne": {
-   "line": "Your device picks a secret number, purely by chance. Like one grain of sand out of a huge heap.",
-   "seconds": 6.73
+   "line": "Nora’s device picks a secret number at random. Imagine it’s this one grain of sand.",
+   "seconds": 6.28
   },
   "stepTwo": {
-   "line": "The number has up to 78 digits. There are so many of them that nobody else will ever pick yours.",
-   "seconds": 6.42
+   "line": "That number is called a private key. Write it out in full and it can run to seventy-eight digits.",
+   "seconds": 6.36
   },
   "far": {
-   "line": "Even if the whole Earth were made of sand, there would be far, far more of these numbers than grains.",
-   "seconds": 6.29
+   "line": "Take the whole Earth. Turn it into sand. There would still be vastly more possible keys than grains.",
+   "seconds": 7.03
   },
   "stepThree": {
-   "line": "From it, your device works out your public name. You can give that to anybody, like a phone number. But nobody can work back from it to the secret.",
-   "seconds": 9.61
+   "line": "Her device uses the secret to make a second key. She can show that one to anyone. The secret stays with Nora.",
+   "seconds": 7.96
   },
   "name": {
-   "line": "The secret number is called your key. With it you can use apps that no single company owns. No company gave it to you, so no company can take it away.",
-   "seconds": 10.58
+   "line": "On Nostr, this public key is her identifier. Different apps can show the same Nora. Even if she deletes the first app.",
+   "seconds": 7.89
   },
   "honest": {
-   "line": "But keep a copy in a safe place, then a lost phone is no problem. And guard it like a passport. Whoever has it can be you.",
-   "seconds": 9.04
+   "line": "She makes a backup of her private key. Anyone who finds that copy and can read it can sign in her name.",
+   "seconds": 7.11
+  },
+  "twins": {
+   "line": "Hang on. Two Noras? Same photograph. Even the tiny tear in the paper is the same.",
+   "seconds": 6.59
+  },
+  "compare": {
+   "line": "Over breakfast, Amara scanned the public key on Nora’s phone. Only one of these two matches it all the way through.",
+   "seconds": 8.19
   },
   "take": {
-   "line": "Your key is your account. And you made it yourself.",
-   "seconds": 3.56
+   "line": "Anyone can copy that photo. Anyone can copy a public key, too.",
+   "seconds": 4.97
   },
   "next": {
-   "line": "But how do other people know that something really comes from you?",
-   "seconds": 3.58
+   "line": "So how can Nora show that she really sent this message?",
+   "seconds": 3.25
   }
  },
  "de": {
   "account": {
-   "line": "Dein Konto fühlt sich an, als wäre es deins. Aber es gehört der Firma, die es dir gegeben hat.",
-   "seconds": 5.19
+   "line": "Amara hat Noras Skizze bekommen. Aber als Nora antworten will, kommt sie nicht mehr in ihr Konto.",
+   "seconds": 5.3
   },
   "locked": {
-   "line": "Sperrt sie es, ist dein Name weg. Und mit ihm deine Kontakte, deine Bilder und alles, was du geschrieben hast.",
-   "seconds": 6.41
+   "line": "Der Dienst hat sie gesperrt. Ihr Name, die Kontakte, die Bilder, all ihre Briefe liegen hinter einer verschlossenen Tür.",
+   "seconds": 6.98
   },
   "idea": {
-   "line": "Aber was, wenn dir niemand ein Konto geben müsste? Wenn du dir einfach selbst eins machen könntest?",
-   "seconds": 4.87
+   "line": "Amara hat noch ihre Kopie. Ob sie Nora auch dann wiedererkennt, wenn die nächste Skizze aus einer ganz anderen App kommt?",
+   "seconds": 6.74
   },
   "stepOne": {
-   "line": "Dein Gerät zieht eine geheime Zahl, rein zufällig. Wie ein einziges Sandkorn aus einem riesigen Haufen.",
-   "seconds": 6.15
+   "line": "Noras Gerät zieht eine geheime Zahl. Ganz zufällig. Stell dir vor, sie wäre dieses eine Sandkorn.",
+   "seconds": 6.39
   },
   "stepTwo": {
-   "line": "Die Zahl hat bis zu 78 Stellen. Es gibt so viele davon, dass niemand sonst jemals deine zieht.",
-   "seconds": 5.35
+   "line": "Der private Schlüssel. So heißt diese Zahl. Ausgeschrieben kann sie bis zu achtundsiebzig Stellen haben.",
+   "seconds": 6.42
   },
   "far": {
-   "line": "Selbst wenn die ganze Erde aus Sand wäre: Von diesen Zahlen gäbe es noch viel, viel mehr als Körner.",
-   "seconds": 6.05
+   "line": "Nimm die ganze Erde. Mach Sand aus ihr. Selbst dann gäbe es unvorstellbar viel mehr mögliche Schlüssel als Körner.",
+   "seconds": 6.97
   },
   "stepThree": {
-   "line": "Daraus errechnet dein Gerät deinen öffentlichen Namen. Den kannst du jedem geben, wie eine Telefonnummer. Aber niemand kann aus ihm die geheime Zahl zurückrechnen.",
-   "seconds": 8.2
+   "line": "Aus ihrem Geheimnis berechnet Noras Gerät einen zweiten Schlüssel. Den darf jeder kennen. Das Geheimnis selbst behält Nora.",
+   "seconds": 7.01
   },
   "name": {
-   "line": "Die geheime Zahl heißt dein Schlüssel. Mit ihm kannst du Apps benutzen, die keiner einzelnen Firma gehören. Keine Firma hat ihn dir gegeben, also kann ihn dir auch keine wegnehmen.",
-   "seconds": 9.75
+   "line": "Bei Nostr ist dieser öffentliche Schlüssel ihre Kennung. Mit ihm können verschiedene Apps dieselbe Nora anzeigen. Auch wenn sie die erste App löscht.",
+   "seconds": 8.04
   },
   "honest": {
-   "line": "Aber leg eine Kopie an einen sicheren Ort, dann ist ein verlorenes Handy kein Problem. Und hüte ihn wie deinen Pass. Wer ihn hat, kann sich als du ausgeben.",
-   "seconds": 9.8
+   "line": "Für den privaten Schlüssel macht sie eine Sicherung. Wer die Kopie findet und lesen kann, kann in ihrem Namen unterschreiben.",
+   "seconds": 6.67
+  },
+  "twins": {
+   "line": "Und wer ist das? Zweimal Nora. Gleiches Foto. Sogar der kleine Riss im Papier ist derselbe.",
+   "seconds": 6.52
+  },
+  "compare": {
+   "line": "Beim Frühstück hat Amara Noras öffentlichen Schlüssel vom Handy gescannt. Nur einer von diesen beiden stimmt vollständig mit ihm überein.",
+   "seconds": 6.79
   },
   "take": {
-   "line": "Dein Schlüssel ist dein Konto. Und du hast ihn selbst gemacht.",
-   "seconds": 3.4
+   "line": "Das Foto kann jeder kopieren. Auch den öffentlichen Schlüssel.",
+   "seconds": 3.53
   },
   "next": {
-   "line": "Aber woher wissen die anderen, dass etwas wirklich von dir kommt?",
-   "seconds": 2.85
+   "line": "Wie kann Nora also zeigen, dass diese Nachricht wirklich von ihr kommt?",
+   "seconds": 3.12
   }
  }
 }

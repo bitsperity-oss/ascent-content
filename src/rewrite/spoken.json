@@ -1,86 +1,126 @@
 {
  "en": {
   "paid": {
-   "line": "Somebody buys your car and pays with bitcoin. A week later they want the payment to never have happened, and keep the car.",
-   "seconds": 7.76
+   "line": "You sell your car. The buyer pays in bitcoin and drives off. A week later, he says the payment never happened.",
+   "seconds": 7.44
   },
   "book": {
-   "line": "If one person held the pen, they would only have to talk to that person. But thousands of computers keep this book.",
-   "seconds": 6.88
+   "line": "Who would he have to convince? If one person kept the book, perhaps just that one. With Bitcoin, many computers check the history independently.",
+   "seconds": 9.62
   },
   "stepOne": {
-   "line": "Payments are collected on a page. In Bitcoin a page is called a block.",
-   "seconds": 5.0
+   "line": "Your payment goes on a page alongside others. In Bitcoin a page like this is called a block.",
+   "seconds": 6.64
   },
   "stepTwo": {
-   "line": "Every page is sealed onto the one before it. Change a single digit, and all the seals after it break.",
-   "seconds": 7.18
+   "line": "Each block carries a digital fingerprint of the previous one. Change one digit and the reference in the next block no longer fits.",
+   "seconds": 8.34
   },
   "stepThree": {
-   "line": "Sealing a page is like trying numbers on a padlock until one fits. Machines all over the world need about ten minutes for each page. Whoever changes an old one has to do it all again.",
-   "seconds": 12.4
+   "line": "The people building blocks are called miners. Their machines try many possibilities until they find a valid proof of work. The result is quick to check.",
+   "seconds": 9.57
+  },
+  "pace": {
+   "line": "When a miner succeeds is a matter of chance. The difficulty adjusts periodically. The target is one block every ten minutes on average.",
+   "seconds": 8.6
   },
   "race": {
-   "line": "And meanwhile the others keep writing. You would have to be faster than all of them together.",
-   "seconds": 5.4
+   "line": "To erase your payment from the history, the buyer would need another valid chain. It would have to catch up with the work of the others while they keep going.",
+   "seconds": 8.83
+  },
+  "fork": {
+   "line": "Let’s go back a moment. Two miners find valid blocks almost simultaneously. Only one includes the payment for your car.",
+   "seconds": 8.89
+  },
+  "choice": {
+   "line": "Depending on which computer you ask, the payment has one confirmation. Or none so far. Both checked correctly.",
+   "seconds": 6.95
+  },
+  "work": {
+   "line": "Another block tips the balance. Of the valid chains, the one with the most accumulated work wins. That’s how a confirmation can disappear.",
+   "seconds": 10.62
+  },
+  "again": {
+   "line": "The payment can go into a later block, provided the funds are still available.",
+   "seconds": 4.88
   },
   "deeper": {
-   "line": "So with every new page, the old ones become safer.",
-   "seconds": 3.89
+   "line": "Your block now has five more built on top of it. That makes six confirmations. A competing branch has that much more work to catch up on.",
+   "seconds": 9.73
   },
   "honest": {
-   "line": "That also means: if you send a payment by mistake, nobody can call it back for you.",
-   "seconds": 5.77
+   "line": "You might decide differently for a loaf of bread and a car. How much would a failed payment cost you?",
+   "seconds": 6.03
   },
   "take": {
-   "line": "What is deep in the book stays there. Cheating would cost more work than anybody has.",
-   "seconds": 6.0
+   "line": "A confirmation buys you some security. Even six are no guarantee.",
+   "seconds": 4.93
   },
   "next": {
-   "line": "And who decides how many bitcoin there are?",
-   "seconds": 2.37
+   "line": "How much new bitcoin is a miner allowed to claim on a page like that?",
+   "seconds": 4.4
   }
  },
  "de": {
   "paid": {
-   "line": "Jemand kauft dein Auto und zahlt mit Bitcoin. Eine Woche später soll es die Zahlung nie gegeben haben, und das Auto will er behalten.",
-   "seconds": 6.86
+   "line": "Du verkaufst dein Auto. Der Käufer bezahlt mit Bitcoin und fährt davon. Eine Woche später behauptet er, die Zahlung sei nie passiert.",
+   "seconds": 7.9
   },
   "book": {
-   "line": "Hätte ein Einziger den Stift in der Hand, müsste er nur den überreden. Aber dieses Buch führen Tausende Computer.",
-   "seconds": 6.59
+   "line": "Wen müsste er überzeugen? Wenn ein Mensch das Buch führt, vielleicht diesen einen. Bei Bitcoin prüfen viele Rechner die Geschichte unabhängig voneinander.",
+   "seconds": 9.03
   },
   "stepOne": {
-   "line": "Zahlungen werden auf einer Seite gesammelt. Bei Bitcoin heißt so eine Seite Block.",
-   "seconds": 4.91
+   "line": "Hier landet deine Zahlung zusammen mit anderen auf einer Seite. So eine Seite heißt bei Bitcoin Block.",
+   "seconds": 5.81
   },
   "stepTwo": {
-   "line": "Jede Seite wird auf die davor gesiegelt. Ändere eine einzige Ziffer, und alle Siegel danach brechen.",
-   "seconds": 5.46
+   "line": "Jeder Block trägt den digitalen Fingerabdruck seines Vorgängers. Ändert sich eine Ziffer, passt der Verweis im nächsten Block nicht mehr.",
+   "seconds": 6.41
   },
   "stepThree": {
-   "line": "Eine Seite siegeln, das ist wie an einem Zahlenschloss probieren, bis eine Zahl passt. Maschinen auf der ganzen Welt brauchen für jede Seite etwa zehn Minuten. Wer eine alte ändert, muss alles noch einmal machen.",
-   "seconds": 10.87
+   "line": "Wer so einen Block bauen will, heißt Miner. Die Maschinen der Miner probieren viele Möglichkeiten, bis sie einen gültigen Arbeitsnachweis finden. Das Ergebnis lässt sich schnell prüfen.",
+   "seconds": 9.35
+  },
+  "pace": {
+   "line": "Wann jemand Erfolg hat, ist Zufall. Die Schwierigkeit passt sich regelmäßig an. Das Ziel ist im Mittel ein Block in zehn Minuten.",
+   "seconds": 7.51
   },
   "race": {
-   "line": "Und die anderen schreiben währenddessen weiter. Du müsstest schneller sein als sie alle zusammen.",
-   "seconds": 4.34
+   "line": "Wer deine Zahlung aus der Geschichte streichen will, braucht einen anderen gültigen Verlauf. Und muss die Arbeit der anderen aufholen, während sie weiterschreiben.",
+   "seconds": 8.31
+  },
+  "fork": {
+   "line": "Jetzt einen Augenblick zurück. Zwei Miner finden fast gleichzeitig einen gültigen Block. Nur in einem steht die Zahlung für dein Auto.",
+   "seconds": 7.15
+  },
+  "choice": {
+   "line": "Je nachdem, wen du fragst, hat die Zahlung eine Bestätigung. Oder noch keine. Und beide Rechner haben richtig geprüft.",
+   "seconds": 6.5
+  },
+  "work": {
+   "line": "Ein weiterer Block kippt die Entscheidung. Unter gültigen Ketten zählt die mit der meisten angesammelten Arbeit. So kann eine Bestätigung wieder verschwinden.",
+   "seconds": 8.66
+  },
+  "again": {
+   "line": "Die Zahlung kann später wieder in einen Block kommen, solange der Betrag noch verfügbar ist.",
+   "seconds": 4.42
   },
   "deeper": {
-   "line": "Mit jeder neuen Seite werden die alten also sicherer.",
-   "seconds": 2.7
+   "line": "Jetzt hat dein Block fünf Nachfolger. Zusammen sind das sechs Bestätigungen. Ein konkurrierender Zweig müsste entsprechend mehr Arbeit aufholen.",
+   "seconds": 7.7
   },
   "honest": {
-   "line": "Das heißt aber auch: Schickst du eine Zahlung aus Versehen ab, kann sie dir niemand zurückholen.",
-   "seconds": 4.95
+   "line": "Bei einem Brot würdest du vielleicht anders entscheiden als beim Auto. Was würde es dich kosten, wenn die Zahlung ausfällt?",
+   "seconds": 5.51
   },
   "take": {
-   "line": "Was tief im Buch steht, bleibt dort. Betrügen würde mehr Arbeit kosten, als irgendwer hat.",
-   "seconds": 5.09
+   "line": "Eine Bestätigung ist ein Stück Sicherheit. Auch sechs sind keine Garantie.",
+   "seconds": 4.1
   },
   "next": {
-   "line": "Und wer bestimmt, wie viele Bitcoin es gibt?",
-   "seconds": 2.34
+   "line": "Und wie viele neue Bitcoin darf ein Miner sich auf so einer Seite gutschreiben?",
+   "seconds": 3.88
   }
  }
 }

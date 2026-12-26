@@ -1,24 +1,34 @@
 {
  "en": {
-  "line": 5.91,
-  "trust": 6.04,
-  "idea": 11.17,
-  "stepOne": 10.17,
-  "stepTwo": 8.64,
-  "stepThree": 6.05,
-  "name": 14.24,
-  "take": 2.9,
-  "next": 3.31
+  "line": 7.71,
+  "trust": 7.2,
+  "idea": 12.23,
+  "stepOne": 8.2,
+  "stepTwo": 8.75,
+  "stepThree": 6.42,
+  "name": 9.32,
+  "small": 7.5,
+  "piece": 8.44,
+  "whole": 6.19,
+  "change": 7.9,
+  "fee": 6.56,
+  "take": 7.26,
+  "next": 4.99
  },
  "de": {
-  "line": 6.38,
-  "trust": 5.22,
-  "idea": 9.75,
-  "stepOne": 8.7,
-  "stepTwo": 7.48,
-  "stepThree": 4.79,
-  "name": 13.79,
-  "take": 2.73,
-  "next": 2.85
+  "line": 6.31,
+  "trust": 5.78,
+  "idea": 9.38,
+  "stepOne": 6.87,
+  "stepTwo": 8.12,
+  "stepThree": 6.34,
+  "name": 8.71,
+  "small": 7.37,
+  "piece": 8.16,
+  "whole": 6.12,
+  "change": 5.98,
+  "fee": 5.23,
+  "take": 6.47,
+  "next": 3.77
  }
 }

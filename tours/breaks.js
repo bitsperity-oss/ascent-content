@@ -1,28 +1,13 @@
-/**
- * Plays the film as somebody who stops the loans with a click, and with MOMENT=idle as one who only watches.
- * It throws when the click did nothing, when a sum of the picture is wrong, or when something never comes.
- * ONLY=<pattern> takes only the pictures whose names fit it.
- */
+import { change, position, workshops } from "../src/breaks/figures.js";
+
+// The audience never has to press a button to move the story along.
 export default async function ({ page, work, snap: take, size }) {
-  const isIdle = process.env.MOMENT === "idle";
   const only = new RegExp(process.env.ONLY ?? "");
   const snap = (name, options) => (only.test(name) ? take(name, options) : undefined);
   await work.waitForFunction(() => globalThis.film?.to, null, { timeout: 60000 });
   const ask = (code) => work.evaluate(code);
   // Between the pictures the film stands still, however slowly this machine draws.
-  await work.evaluate(async () => {
-    const go = requestAnimationFrame;
-    const seen = new Map();
-    let isHeld = false;
-    let frame;
-    globalThis.requestAnimationFrame = (step) => {
-      seen.set(step, (seen.get(step) ?? 0) + 1);
-      return isHeld && step === frame ? 0 : go(step);
-    };
-    do await new Promise((done) => setTimeout(done, 300)); while (![...seen.values()].some((times) => times > 3));
-    [[frame]] = [...seen].sort((a, b) => b[1] - a[1]);
-    isHeld = true;
-  });
+  await ask("{ const real = requestAnimationFrame, now = performance.now(); globalThis.requestAnimationFrame = draw => real(() => draw(now)); }");
   const run = async (seconds, what) => {
     await work.evaluate((seconds) => film.run(seconds), seconds);
     if (!what || !only.test(what)) return;
@@ -43,8 +28,8 @@ export default async function ({ page, work, snap: take, size }) {
   if (size === "sharp") {
     // The picture for the preview: everybody flies, and the notes with them.
     await act("stepOne");
-    await when("film.eye.name === 'fly' && film.eye.k >= 1 && film.ride.speed > 1.05");
-    await run(1.6);
+    await when("film.eye.name === 'fly' && film.eye.k >= 1 && film.ride.speed > 0.8");
+    await run(0.6);
     await ask("film.labels.clear()");
     return take("preview", { style: "#together-line, #together-steps, #together-sound { visibility: hidden !important }" });
   }
@@ -61,31 +46,24 @@ export default async function ({ page, work, snap: take, size }) {
   await act("idea");
   await name("loan");
   await run(0.7, "06-a-loan");
-  await name("ourMoney");
-  await run(0.9, "07-our-money");
-  await name("paidBack");
-  await run(0.7, "08-paid-back");
-  await when("film.ride.speed > 0.5");
-  await run(0.3, "09-it-turns");
-  await act("stepOne");
-  await name("debt");
-  await run(0.9, "10-what-they-owe");
-  await when("film.waits === 'stop'");
-  await run(1, "11-stop-them");
-  if (!isIdle) {
-    const button = work.locator(".press");
-    await (size.startsWith("phone") ? button.tap() : button.click());
-  }
-  await when("film.waits !== 'stop'");
-  must((await ask("film.isTouched")) !== isIdle, "the button did not count");
+  await name("claim");
+  await name("balance");
+  await run(1.81, "07-both-sides");
   const height = "film.ride.seats.reduce((sum, { at }) => sum + at.y / 12, 0)";
+  await act("stepOne");
+  await name("saw");
+  await run(0.7, "08-mill");
+  await when("film.eye.name === 'wide'");
+  await run(1.9, "09-it-turns");
+  await act("stepTwo");
   const flown = await ask(height);
   must(flown > 2.2, `the seats only fly at ${flown.toFixed(2)} m`);
-  await run(0.5, "12-stopped");
   await when("film.flow.repay > 0");
-  await run(1.6, "13-paid-back");
-  await name("debts");
-  await run(0.8, "14-debts-stay");
+  await name("balance");
+  await run(1.6, "10-first-repayments");
+  await name("claim");
+  await when("film.ride.money < 12");
+  await run(0.2, "11-repaid");
   await act("crunch");
   must((await ask("film.ride.money")) <= 4, "there is still money in the wheel");
   await when("film.ride.speed < 0.01");
@@ -99,19 +77,40 @@ export default async function ({ page, work, snap: take, size }) {
   await run(0, "18-bread-nobody-buys");
   await name("closed");
   await run(0.6, "19-closed");
+  const study = async (label, moment, picture, delay = 0.21) => {
+    await act(label);
+    await when("film.detail." + moment + " >= 0.995" + (label === "reverse" ? " && film.detail.flip === 1" : ""));
+    await run(delay, picture);
+  };
+  must(position().short === 10 && position().equity === 10 && position({ loans: 80 }).equity === -10, "The two winters no longer reconcile");
+  await study("liquid", "term", "19a-cash");
+  await study("solvent", "loss", "19b-assets");
+  await study("solvent", "insolvency", "19c-insolvent");
   await act("push");
   await name("newMoney");
-  await run(1.1, "20-push-2008");
-  await when("film.flow.lend > 10");
-  await run(1.3, "21-push-2020");
-  await when("film.eye.name === 'wide' && film.eye.k > 0.7");
-  await run(0.4, "22-turns-again");
-  await name("oneNote");
-  const lamps = await ask("film.ride.money");
-  must(lamps > 56, `the push brought no more lamps than before: ${lamps}`);
-  await run(0.6, "23-old-note");
-  await when("film.show.loaves <= 3");
-  await run(0.5, "24-buys-less");
+  await run(0.92, "20-funds-and-debt");
+  await name("loaves");
+  must((await ask("film.show.loaves")) === 5, "Lending has changed the number of loaves");
+  await run(0.45, "21-five");
+  await study("aggregate", "list", "22a-examples");
+  must(change(2019, 2025).toFixed(1) === "45.4" && change(2022, 2023).toFixed(1) === "-2.6", "M2 comparisons changed");
+  await study("series", "overall", "22b-stock");
+  await study("dip", "dip", "22c-fall");
+  for (const i of [0, 1]) {
+    const shops = workshops(i);
+    must(shops[i].getsLathe && shops[1 - i].short === 25 && shops.every((a) => a.budget === 100), "Order of receipt in the village");
+    must(workshops(i, true).every((a) => a.getsLathe), "Supply must matter");
+  }
+  await study("early", "friday", "23a-equal-pay");
+  await study("late", "rise", "23b-a");
+  await study("reverse", "rise", "23c-b");
+  must((await ask("film.detail.flip")) === 1, "The receipts did not move");
+  await study("cantillon", "cantillon", "23d-effect");
+  await study("power", "credit", "23e-credit");
+  await study("keys", "keys", "23f-keys");
+  await study("reply", "available", "23g-supply");
+  await study("rate", "right", "24a-design");
+  await study("beam", "trace", "24b-one-beam");
   await act("stone");
   await when("film.stone.uniforms.knock.value.w > 0.4");
   await run(0.1, "25-knock-full");
@@ -123,10 +122,10 @@ export default async function ({ page, work, snap: take, size }) {
   await name("whole");
   await run(0.8, "28-full-inside");
   await name("under");
-  await run(0.9, "29-pure");
-  await name("in215");
-  await run(1.2, "30-half");
-  await name("in268");
+  await run(0.9, "29-early");
+  await name("middle");
+  await run(1.2, "30-gordian");
+  await name("laterCoin");
   await when("film.stone.uniforms.hollow.value > 0.86");
   await run(0.3, "31-hardly-any");
   must((await ask("film.coin.silver.value")) < 0.06, "there is still silver in the coin");
@@ -140,6 +139,10 @@ export default async function ({ page, work, snap: take, size }) {
   await when("film.stone.isBroken");
   await run(0.45, "35-breaks");
   await run(2, "36-empty");
+  await study("limits", "gdp", "36a-reference");
+  await study("council", "figures", "36b-figures");
+  await study("council", "turn", "36c-suspended");
+  await study("law", "stamp", "36d-procedure");
   await act("bitcoin");
   await name("million");
   await run(0.9, "37-one-rule");
@@ -149,12 +152,18 @@ export default async function ({ page, work, snap: take, size }) {
   await run(0.4, "39-one-more");
   await name("refused");
   await run(0.5, "40-refused");
+  await study("custody", "close", "40a-one-provider");
+  await study("custody", "apart", "40b-holders");
+  await study("productivity", "fifth", "40c-fifth-loaf");
   await act("honest");
-  await name("noHelp");
-  await run(1.2, "41-no-help");
+  await name("fixed");
+  await run(0.48, "41a-income");
+  await when("film.burden.income === 800");
+  must(await ask("film.burden.instalment / film.burden.income === 0.125"), "The instalment must stay fixed");
+  await run(0.43, "41b-fixed");
   await act("take");
   await name("tooLittle");
-  await run(0.9, "42-too-little");
+  await run(0.9, "42-first");
   await name("tooMuch");
   await run(1.4, "43-take-home");
   await act("next");

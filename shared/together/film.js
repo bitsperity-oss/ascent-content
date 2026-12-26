@@ -27,13 +27,21 @@ export function createFilm({ step = () => {}, draw = () => {}, resize = () => {}
   let ratio = Math.max(lowest, Math.min(devicePixelRatio || 1, highest) * 0.6 ** given);
   let running = [];
   let isHeld = false;
-  let before;
+  let before, audio, previousSample;
   let frames = [];
   let counted = 0;
   let tried;
 
   const film = {
     time: 0,
+    paused: false,
+    seeking: false,
+    // Offline projection can replay the clock up to a saved frame. Run
+    // every simulation and cue, omitting only the discarded pictures.
+    deferPaint: false,
+    // Draw overlays only for displayed frames, including a tour's last
+    // frame. Simulations may run many small steps between two displays.
+    layers: new Set(),
     /** Seconds since a hand did something. */
     idle: 0,
     W: innerWidth,
@@ -41,6 +49,12 @@ export function createFilm({ step = () => {}, draw = () => {}, resize = () => {}
     isTall: innerWidth < innerHeight * 0.95,
     touched() {
       film.idle = 0;
+    },
+    /** Keep the film, captions and live music on the narrator’s clock.
+     * With no running audio (e.g. before the first gesture) use the display. */
+    followAudio(context) {
+      audio = context;
+      previousSample = undefined;
     },
     /** Calls fn(k, t) in every step for so many seconds, k from 0 to 1. The promise is kept when it is over. */
     during(seconds, fn = () => {}) {
@@ -53,11 +67,16 @@ export function createFilm({ step = () => {}, draw = () => {}, resize = () => {}
     },
     /** For the tour: runs the film ahead without drawing. */
     async run(seconds, dt = 1 / 30) {
-      for (let t = 0; t < seconds; t += dt) {
-        tick(dt);
-        for (let i = 0; i < 4; i++) await null;
+      film.seeking = true;
+      try {
+        for (let t = 0; t < seconds; t += dt) {
+          tick(dt);
+          for (let i = 0; i < 6; i++) await null;
+        }
+        paint(dt);
+      } finally {
+        film.seeking = false;
       }
-      draw(dt);
     },
     /** For the tour and the preview: every pixel, however long it takes. */
     sharpen(to = 2) {
@@ -69,6 +88,7 @@ export function createFilm({ step = () => {}, draw = () => {}, resize = () => {}
     async start(renderer) {
       fit();
       addEventListener("resize", fit);
+      document.addEventListener("visibilitychange", () => { before = undefined; });
       addEventListener("webglcontextlost", beginAnew, { capture: true });
       for (const kind of ["pointerdown", "pointermove", "keydown", "wheel"]) addEventListener(kind, (event) => (kind !== "pointermove" || event.buttons || event.pointerType === "mouse") && film.touched(), { capture: true, passive: true });
       if (renderer) await prepare(renderer);
@@ -82,6 +102,11 @@ export function createFilm({ step = () => {}, draw = () => {}, resize = () => {}
     film.isTall = innerWidth < innerHeight * 0.95;
     film.ratio = ratio;
     resize({ W: film.W, H: film.H, ratio });
+    if (film.paused) paint(0);
+  }
+  function paint(dt) {
+    draw(dt);
+    if (!film.isBlind) for (const layer of film.layers) layer(film);
   }
   /** Goes once through the whole picture without drawing it: whatever would be drawn is only compiled. Then waits until the card is done. */
   async function prepare(renderer) {
@@ -144,13 +169,28 @@ export function createFilm({ step = () => {}, draw = () => {}, resize = () => {}
     } else tried = undefined;
   }
   function frame(now) {
-    const passed = before === undefined ? 0 : (now - before) / 1000;
+    if (film.paused || document.hidden) {
+      before = undefined;
+      requestAnimationFrame(frame);
+      return;
+    }
+    // Under load a display second can contain substantially less than
+    // one second of audio. Let the sound finish. The graphics quality
+    // controller still needs the actual time between display frames.
+    const wall = before === undefined ? 0 : (now - before) / 1000;
+    const sample = audio?.state === "running" ? Math.round(audio.currentTime * audio.sampleRate) : undefined;
+    // A held animation frame is a still, even if an audio device
+    // continues to play. The preview camera advances it with run().
+    const synced = wall > 0 && sample !== undefined && previousSample !== undefined;
+    const passed = synced ? Math.max(0, sample - previousSample) / audio.sampleRate : Math.max(0, wall);
+    previousSample = sample;
     before = now;
-    if (passed > 0) measure(passed);
+    if (wall > 0) measure(wall);
     // A slow machine shows fewer pictures, but the film takes as long as everywhere: the narrator does not wait.
-    const steps = Math.ceil(Math.min(0.4, passed) / 0.05) || 1;
-    for (let i = 0; i < steps; i++) tick(Math.min(0.4, passed) / steps);
-    draw(Math.min(0.05, passed));
+    const span = Math.min(2, passed);
+    const steps = Math.ceil(span / 0.05) || 1;
+    for (let i = 0; i < steps; i++) tick(span / steps);
+    if (!film.deferPaint) paint(Math.min(0.05, passed));
     requestAnimationFrame(frame);
   }
   return film;

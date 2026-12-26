@@ -1,86 +1,134 @@
 {
  "en": {
   "pencil": {
-   "line": "A pencil. It costs next to nothing. And nobody on Earth knows how to make everything that is in it.",
-   "seconds": 6.27
+   "line": "This is Nora’s pencil. An ordinary pencil. If we take it apart, where does the workshop that made it actually end?",
+   "seconds": 7.88
   },
   "apart": {
-   "line": "Somebody fells the tree. Somebody digs the graphite. Somebody boils the glue. And somebody made the saw, and the ship, and the coffee for the crew.",
-   "seconds": 9.61
+   "line": "One person fells a tree. Someone else mines graphite. A third makes glue. And who made the saw, built the ship or grew the coffee for the crew?",
+   "seconds": 10.24
   },
   "who": {
-   "line": "Thousands of people, and most of them have never met. So who planned it all?",
-   "seconds": 5.16
+   "line": "So many people. Most have never met. Who planned all this?",
+   "seconds": 4.29
   },
   "nobody": {
-   "line": "Nobody. The factory has a boss, but nobody is the boss of the whole pencil.",
-   "seconds": 5.5
+   "line": "The workshop has a plan. So does the shipping company. But nobody needed to hold all those plans in their head.",
+   "seconds": 7.18
   },
   "stepOne": {
-   "line": "Everybody knows only their own small piece.",
-   "seconds": 3.27
+   "line": "The miners know the rock. The woman in the workshop knows her machines. How does a message from the mine reach her?",
+   "seconds": 7.91
   },
   "stepTwo": {
-   "line": "When something gets scarce, its price goes up.",
-   "seconds": 3.0
+   "line": "The mine shuts down. Graphite is scarce. If buyers still want as much as before, the price can rise.",
+   "seconds": 7.91
   },
   "stepThree": {
-   "line": "Everybody sees the price and adapts. Some use less, others make more. Nobody has to explain to them why.",
-   "seconds": 9.15
+   "line": "Now it may pay to waste less graphite. Somewhere else it may pay to mine more. The workshop can react without knowing why the first mine closed.",
+   "seconds": 9.42
   },
   "prices": {
-   "line": "So a price is a message. It reaches people who will never talk to each other.",
-   "seconds": 4.85
+   "line": "The price conveyed something about scarcity. Friedrich Hayek asked how people could use knowledge scattered among strangers.",
+   "seconds": 7.53
+  },
+  "boards": {
+   "line": "Now look at the wood. Making a thousand pencils of equal quality takes ten boards. A different cut would take eight. Why aren’t they doing that already?",
+   "seconds": 10.79
+  },
+  "cost": {
+   "line": "Saving two boards saves twenty euros here. The extra work costs twenty-four. Four euros more for the same pencils.",
+   "seconds": 7.81
+  },
+  "storm": {
+   "line": "A storm blocks the road. The next shipment of wood costs more. A board now costs eighteen euros. What are those two boards worth now?",
+   "seconds": 10.23
+  },
+  "yield": {
+   "line": "Thirty-six euros. The extra work still costs twenty-four. Now the workshop saves twelve euros. And the same number of pencils takes twenty percent less wood.",
+   "seconds": 11.49
+  },
+  "pump": {
+   "line": "Hear the pump? In our example another part of production pollutes the water. People downstream pay to clean it. That expense never appears on the workshop’s bill.",
+   "seconds": 10.03
+  },
+  "common": {
+   "line": "Economists call these external costs. The neighbours share measurements and bills. Now everyone can compare. What would a filter cost up here? How much would it save down there?",
+   "seconds": 12.93
   },
   "take": {
-   "line": "Strangers can build something together without anybody planning it all. The price tells them what is needed.",
-   "seconds": 6.85
+   "line": "The price told them about the wood. It said nothing about the water.",
+   "seconds": 4.07
   },
   "next": {
-   "line": "But how do you find the right people for your own idea?",
-   "seconds": 3.04
+   "line": "And this very pencil draws the first line of Nora’s bridge. Who could help her with it?",
+   "seconds": 5.8
   }
  },
  "de": {
   "pencil": {
-   "line": "Ein Bleistift. Er kostet fast nichts. Und niemand auf der Welt weiß, wie man alles herstellt, was in ihm steckt.",
-   "seconds": 5.94
+   "line": "Dieser Bleistift gehört Nora. Ein ganz gewöhnlicher Stift. Wenn wir ihn in seine Einzelteile zerlegen, wo hört seine Werkstatt eigentlich auf?",
+   "seconds": 8.65
   },
   "apart": {
-   "line": "Jemand fällt den Baum. Jemand gräbt Graphit. Jemand kocht Leim. Und jemand macht die Säge, das Schiff und den Kaffee für die Crew.",
-   "seconds": 7.6
+   "line": "Jemand fällt einen Baum. Jemand anders fördert Graphit. Eine dritte Person kocht Leim. Und wer baute die Säge, wer das Schiff? Wer hat den Kaffee für die Mannschaft angebaut?",
+   "seconds": 10.78
   },
   "who": {
-   "line": "Tausende Menschen, und die meisten sind sich nie begegnet. Wer hat das alles geplant?",
-   "seconds": 4.83
+   "line": "So viele Menschen. Die meisten sind sich nie begegnet. Wer hat das alles geplant?",
+   "seconds": 5.44
   },
   "nobody": {
-   "line": "Niemand. Die Fabrik hat einen Chef, aber der ganze Bleistift hat keinen.",
-   "seconds": 4.07
+   "line": "Die Werkstatt hat einen Plan. Die Reederei auch. Aber niemand musste all diese Pläne im Kopf haben.",
+   "seconds": 5.73
   },
   "stepOne": {
-   "line": "Jeder kennt nur sein eigenes kleines Stück.",
-   "seconds": 2.38
+   "line": "Die Bergleute kennen das Gestein. Die Frau in der Werkstatt kennt ihre Maschinen. Wie erreicht sie eine Nachricht aus der Mine?",
+   "seconds": 7.34
   },
   "stepTwo": {
-   "line": "Wenn etwas knapp wird, steigt sein Preis.",
-   "seconds": 2.53
+   "line": "Die Mine fällt aus. Graphit wird knapp. Wenn die Käufer weiter so viel haben wollen wie bisher, kann der Preis steigen.",
+   "seconds": 6.97
   },
   "stepThree": {
-   "line": "Alle sehen den Preis und richten sich danach. Die einen verbrauchen weniger, die anderen fördern mehr. Warum, muss ihnen niemand erklären.",
-   "seconds": 8.87
+   "line": "Jetzt lohnt es sich vielleicht, weniger Graphit zu verschwenden. Woanders lohnt sich mehr Förderung. Warum die erste Mine ausfiel, muss dafür niemand in der Werkstatt wissen.",
+   "seconds": 10.36
   },
   "prices": {
-   "line": "Ein Preis ist also eine Nachricht. Er erreicht Leute, die nie miteinander reden werden.",
-   "seconds": 4.49
+   "line": "Der Preis hat etwas über die Knappheit verraten. Friedrich Hayek fragte, wie Menschen so ihr verstreutes Wissen füreinander nutzbar machen.",
+   "seconds": 7.11
+  },
+  "boards": {
+   "line": "Schauen wir auf das Holz. Für tausend gleich gute Stifte braucht die Werkstatt zehn Bretter. Mit einem anderen Schnitt reichen acht. Warum macht sie das nicht längst?",
+   "seconds": 9.75
+  },
+  "cost": {
+   "line": "Zwei Bretter sparen hier zwanzig Euro. Die zusätzliche Arbeit kostet vierundzwanzig. Vier Euro mehr für dieselben Stifte.",
+   "seconds": 7.7
+  },
+  "storm": {
+   "line": "Dann blockiert ein Sturm die Straße. Die nächste Holzlieferung wird teurer. Ein Brett kostet jetzt achtzehn Euro. Wie viel sind die beiden Bretter jetzt wert?",
+   "seconds": 9.14
+  },
+  "yield": {
+   "line": "Sechsunddreißig Euro. Die zusätzliche Arbeit kostet weiter vierundzwanzig. Jetzt spart die Werkstatt zwölf Euro. Und für die gleiche Zahl Stifte braucht sie zwanzig Prozent weniger Holz.",
+   "seconds": 11.55
+  },
+  "pump": {
+   "line": "Hörst du die Pumpe? In unserem Beispiel verschmutzt ein anderer Arbeitsschritt das Wasser. Die Nachbarn flussabwärts zahlen für die Reinigung. Auf der Rechnung der Werkstatt fehlt dieser Betrag.",
+   "seconds": 10.88
+  },
+  "common": {
+   "line": "Ökonomen nennen das externe Kosten. Die Nachbarn teilen Messwerte und Rechnungen. Jetzt können alle vergleichen. Was kostet ein Filter hier oben? Und was spart er dort unten?",
+   "seconds": 10.96
   },
   "take": {
-   "line": "Fremde können zusammen etwas bauen, ohne dass einer alles plant. Der Preis sagt ihnen, was gebraucht wird.",
-   "seconds": 6.12
+   "line": "Der Preis hat ihnen etwas über das Holz erzählt. Vom Wasser hat er geschwiegen.",
+   "seconds": 4.23
   },
   "next": {
-   "line": "Aber wie findest du die richtigen Leute für deine eigene Idee?",
-   "seconds": 2.75
+   "line": "Und mit genau diesem Stift zeichnet Nora jetzt ihren Steg. Wer könnte ihr dabei helfen?",
+   "seconds": 5.48
   }
  }
 }

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { fieldnotes } from "./fieldnotes.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -20,5 +21,20 @@ export async function bundle(name, options = {}) {
   const page = await readFile(`${to}/index.html`, "utf8");
   await writeFile(`${to}/index.html`, page.replace("<body>", '<body>\n<div id="together-wait"><img src="star.webp" alt="" draggable="false"></div>'));
   const banner = { js: 'await document.querySelector("#together-wait img").decode().catch(() => {}); await new Promise((seen) => setTimeout(seen, 350));' };
-  await build({ entryPoints: [`${from}/main.js`], outfile: `${to}/main.js`, bundle: true, minify: true, format: "esm", target: "es2022", legalComments: "eof", loader: { ".glsl": "text" }, banner, ...options });
+  // Each work travels alone. Only its own two pages go in the parcel.
+  const json = async (file, fallback) => existsSync(file) ? JSON.parse(await readFile(file, "utf8")) : fallback;
+  const cues = await json(from + "/sound.json", []);
+  if (cues.length) {
+    await mkdir(to + "/sound");
+    for (const cue of cues) {
+      if (!/^[a-z0-9-]+$/.test(cue)) throw new Error("Unknown recording " + cue);
+      await cp(root + "shared/together/recordings/" + cue + ".mp3", to + "/sound/" + cue + ".mp3");
+    }
+  }
+  const define = {
+    __FIELD_NOTE__: JSON.stringify(fieldnotes[name] ?? null),
+    __WORDS_AT__: JSON.stringify(await json(from + "/timing.json", {})),
+    __CUES__: JSON.stringify(cues),
+  };
+  await build({ entryPoints: [`${from}/main.js`], outfile: `${to}/main.js`, bundle: true, minify: true, format: "esm", target: "es2022", legalComments: "eof", loader: { ".glsl": "text" }, banner, define, ...options });
 }

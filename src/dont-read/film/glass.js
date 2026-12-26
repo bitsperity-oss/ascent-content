@@ -68,7 +68,7 @@ void main(){ vLook = look; n = normal; v = eye - position * ${EM}.; reach = glas
 void main(){ float far = length(v), flat_ = 1. - abs(dot(normalize(n), v / far)), d = vLook.x;
  vec3 c = vec3(.001,.045,.30) * exp(-d * 1.2) + vec3(.01,.20,.85) * exp(-d * 5.);
  flat_ = max(flat_, 0.); c *= vLook.y * (.10 + 1.7 * flat_ * flat_ * flat_) * (.12 + 1.2 * vLook.z * vLook.z) * smoothstep(1.5, .5, d) * mix(.45, 1., smoothstep(50., 190., far));
- c += star * vec3(.9,.45,.16) * exp(-d * 2.) * pow(vLook.z, 5.) * .35;
+ c += star * vec3(.9,.45,.16) * exp(-d * 2.) * pow(max(0., vLook.z), 5.) * .35;
  gl_FragColor = vec4(c * strong * reach, 1.); }`,
   }, [0, 0.75], -4));
 
@@ -108,8 +108,8 @@ void main(){ float far = length(v), flat_ = 1. - abs(dot(normalize(n), v / far))
 void main(){ vLook = look; v = eye - position * ${EM}.; reach = glassNow(position); gl_Position = reach <= 0. || look.z * (.10 + look.w) < .05 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(position * ${EM}., 1.); }`,
     fragmentShader: `varying vec4 vLook; varying vec3 v; uniform float strong; ${SEEN}
 void main(){ float u = clamp(vLook.x, 0., 1.), w = clamp(vLook.y, 0., 1.); float thin = max(fwidth(w), .004);
- float fade = smoothstep(0., .04, u) * pow(1. - u, 1.3);
- float line = exp(-pow(w / (thin * 1.3), 2.)) * min(1., .03 / thin + .35);
+ float fade = smoothstep(0., .04, u) * pow(max(0., 1. - u), 1.3);
+ float line = exp(-pow(abs(w) / (thin * 1.3), 2.)) * min(1., .03 / thin + .35);
  vec3 c = mix(vec3(.015,.17,.70), vec3(.20,.42,.85), vLook.w * vLook.w) * (exp(-w * 3.6) * smoothstep(1., .55, w) * .30 + line * .55);
  gl_FragColor = vec4(c * vLook.z * fade * (.10 + 1.0 * vLook.w) * strong * reach, 1.); }`,
   }, [1.35, 0.6], -3));

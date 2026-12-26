@@ -1,9 +1,5 @@
-/**
- * Plays the film twice over: a person who answers with a click, and with MOMENT=idle one who only watches.
- * It throws when an answer did nothing or when a line of the narrator never came.
- */
+// No choice is required. Verify both scopes with the actual signed posts.
 export default async function ({ page, work, snap, size }) {
-  const isIdle = process.env.MOMENT === "idle";
   await work.waitForFunction(() => globalThis.film, null, { timeout: 20000 });
   const ask = (code) => work.evaluate(code);
   const run = async (seconds, what) => {
@@ -15,16 +11,16 @@ export default async function ({ page, work, snap, size }) {
     if (!(await ask(`film.to(() => ${test}, ${most})`))) throw new Error(`This never came: ${test}. Act: ${await ask("film.act")}, line: ${await ask("film.line")}`);
     await page.waitForTimeout(260);
   };
-  const press = async (what) => {
-    if (isIdle) return;
-    const button = work.locator(`.sheet .${what}`);
-    await (size.startsWith("phone") ? button.tap() : button.click());
-  };
+  await ask("film.paused = true");
+  await work.waitForFunction(() => film.S.isSigned, null, { timeout: 95000 });
+  const says = (key) => 'document.querySelector("#together-line.shown")?.dataset.key === "' + key + '"';
   await ask(`film.sharpen(${size === "sharp" ? 2 : 1.4})`);
   await when("film.act === 'passwords' && film.S.others.length > 1 && film.S.others.every((one) => one.out < 0.02)");
   await run(0.8, "01-passwords");
   await when("document.querySelector('.ask.bad')");
   await run(1.2, "02-broken-into");
+  await run(.82, "02a-both");
+  if (!(await ask("document.querySelectorAll('.account.bad').length === 2"))) throw new Error("Missing shared password");
   await when("film.act === 'key'");
   await run(4, "03-stone");
   await when("document.querySelector('.ask.key')");
@@ -35,22 +31,31 @@ export default async function ({ page, work, snap, size }) {
   await run(0.3, "06-step-one");
   await when("film.asks === 'hello'");
   await run(1.2, "07-step-two");
-  await press("yes");
   await when("document.querySelector('.sheet.signed') && film.S.chargeTo === 0 && +document.querySelector('.sheet').style.opacity > 0.98");
   await run(0.7, "08-step-three");
+  await when(says("second"));
+  await run(2.4, "08-sale");
+  await when(says("scope"));
+  await run(4.5, "08-broad");
+  await when(says("once"));
+  await run(6.6, "08-limited");
+  if (!(await ask("film.decisions.flat().join() === 'true,true,true,false'"))) throw new Error("Wrong scope");
+  if (!(await ask("Promise.all(film.events.slice(0, 2).map(film.keys.check)).then(v => v.every(Boolean))"))) throw new Error("Wrong signature");
   await when("film.asks === 'letters'");
   await run(1, "09-too-much");
-  await press("no");
   await when("document.querySelector('.sheet.refused')");
   await run(1.9, "10-nothing");
   await when("film.act === 'agent' && film.S.plumb.come >= 1");
-  await run(3, "11-agent");
+  await run(2, "11-agent");
+  await when("film.S.plumb.sheets[0]?.pen > 0.92");
+  await run(0.25, "11-drawing");
+  if (!(await ask("film.S.refused"))) throw new Error("Plumb signed a kind outside its permission");
   await when("film.act === 'crowd' && film.S.crowd.lit[7] > 0.9");
   await run(2, "12-hundred");
   await when("film.act === 'box' && film.S.slab.sweep >= 1");
   await run(1, "13-app");
   await when("film.S.slab.changed >= 1");
-  await run(1, "14-app-approved");
+  await run(1, "14-app-revoked");
   await when("film.act === 'home'");
   await run(2.5, "15-take-home");
   await when("film.act === 'over' || film.words.isOver", 40);

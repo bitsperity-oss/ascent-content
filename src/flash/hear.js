@@ -17,8 +17,8 @@ export const hear = {
     const next = Math.round(k * 40) + Math.round(wet * 40) * 100 + (sound.isAwake ? 1e6 : 0);
     if (next === known) return;
     known = next;
-    rain.set({ frequency: mix(190, 2900, k), loud: wet * mix(0.10, 0.075, k) }, seconds);
-    wind.set({ loud: 0.05 + 0.07 * wet, frequency: mix(90, 230, k) }, seconds);
+    rain.set({ frequency: mix(190, 2900, k), loud: wet * mix(0.031, 0.021, k) }, seconds);
+    wind.set({ loud: 0.045 + 0.031 * wet, frequency: mix(90, 230, k) }, seconds);
     sea.set({ loud: 0.035 + 0.02 * k, frequency: mix(120, 460, k) }, seconds);
   },
   /** The leader has gone a step. x and y from 0 to 1 on the screen. */

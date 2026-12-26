@@ -1,10 +1,9 @@
 /**
- * Plays the film twice over: a person who stamps the envelope and points at a slip, and with MOMENT=idle one who only watches.
- * It throws when a touch did nothing, when a line of the narrator never came or when a slip is not real.
- * ACTS=try:2/5 looks at one act only, so many seconds after its beginning. SPEED=home says how many pictures a second there are.
+ * One continuous performance, including the actual issue, swap and
+ * rejection of the spent copy. Both phone and landscape run hands-free.
+ * ACTS=try:2/5 focuses on one act. SPEED=home measures its frame rate.
  */
 export default async function ({ page, work, snap, size }) {
-  const isIdle = process.env.MOMENT === "idle";
   await work.waitForFunction(() => globalThis.film?.now, undefined, { timeout: 60000 });
   const ask = (code) => work.evaluate(code);
   const now = () => work.evaluate(() => film.now());
@@ -16,10 +15,6 @@ export default async function ({ page, work, snap, size }) {
   const when = async (test, most = 60) => {
     if (!(await ask(`film.to(() => ${test}, ${most})`))) throw new Error(`This never came: ${test}. ${JSON.stringify(await now())}`);
     await page.waitForTimeout(200);
-  };
-  const press = async (n) => {
-    const button = work.locator("#hands button").nth(n);
-    await (size.startsWith("phone") ? button.tap() : button.click());
   };
   const says = (start) => `film.now().line.startsWith(film.words.of("${start}").slice(0, 20))`;
   const shown = (n = 1) => `document.querySelectorAll(".tag.shown").length >= ${n}`;
@@ -42,13 +37,7 @@ export default async function ({ page, work, snap, size }) {
   }
   await ask(`film.sharpen(${size === "sharp" ? 2 : 1.3})`);
   // From here on only the tour moves the clock: the film stands still while a picture is taken.
-  await work.evaluate(() => {
-    let loop;
-    globalThis.requestAnimationFrame = (then) => {
-      loop ??= then;
-      return then === loop ? 0 : setTimeout(() => then(performance.now()));
-    };
-  });
+  await ask("{ const real = requestAnimationFrame, now = performance.now(); globalThis.requestAnimationFrame = draw => real(() => draw(now)); }");
   await page.waitForTimeout(300);
   if (process.env.ACTS) {
     await when("film.state.act !== 'opening'", 40);
@@ -76,11 +65,11 @@ export default async function ({ page, work, snap, size }) {
   await run(0.95, "05-not-through-the-internet");
   await when(says("idea"));
   await run(2.6, "06-envelope");
-  await when(`film.layers.front >= 1 && ${shown(3)}`);
+  await when(`film.envelopeLayers.front >= 1 && ${shown(3)}`);
   await run(0.6, "07-carbon-paper");
   await when(says("stepOne"));
   await run(1.9, "08-secret-number");
-  await when("film.layers.isOpen === false");
+  await when("film.envelopeLayers.isOpen === false");
   await run(0.6, "09-sealed");
   await when("film.now().act === 'number' && document.querySelectorAll('.tag.shown').length >= 2 && !film.desk.pad.visible");
   await run(0.9, "10-to-the-mint");
@@ -90,16 +79,11 @@ export default async function ({ page, work, snap, size }) {
   await run(0.4, "12-the-mint-keeps-it");
   await when("film.near.now.at.x < 0.3");
   await run(0.5, "13-her-ticket");
-  await when("film.state.ask === 'stamp'");
-  await run(0.8, "14-stamp-it");
-  if (!isIdle) {
-    await press(0);
-    await run(0.1);
-    if (!(await now()).byHand) throw new Error("The touch did not stamp");
-  }
+  await when("film.state.act === 'stamp' && film.desk.seal.visible");
+  await run(0.39, "14-stamp-it");
   await when("film.state.pressed === 1", 12);
   await run(0.4, "15-stamped");
-  await when("film.layers.front >= 1");
+  await when("film.envelopeLayers.front >= 1");
   await run(1.0, "16-goes-through");
   if (size === "sharp") {
     // The picture for the preview: nothing over it, neither words nor labels.
@@ -111,36 +95,41 @@ export default async function ({ page, work, snap, size }) {
   await run(0.7, "17-on-the-slip");
   await when("film.state.act === 'paid'");
   await run(2.4, "18-her-slip");
+  await when(says("hand"));
+  await when("film.paper?.duplicate === 1");
+  await run(0.27, "18b-two-files");
   await when(says("stepThree"));
   await run(1.2, "19-the-baker");
   await when("document.querySelector('.tag.good.shown')");
   await run(0.6, "20-real");
-  await when("film.desk.ticket.position.y < 0.3 && film.desk.ticket.position.x > 0.6 && document.querySelector('.tag.good.shown')");
-  await run(0.5, "21-once");
-  await when("document.querySelector('.tag.loud.shown')");
+  await when("film.state.exchanged && film.state.replacement && document.querySelector('.tag.good.shown')");
+  await run(0.31, "21-once");
+  await when(says("copy"));
+  await when("film.state.copyIsReal && film.state.secondRejected && film.paper?.safe === 1");
+  await run(0.3, "21b-spent-copy");
+  await when("film.state.act === 'try' && document.querySelector('.tag.loud.shown')");
   await run(0.8, "22-whose");
   await when("film.state.act === 'try' && film.state.pressed >= 6");
   await run(0.05, "23-twelve-envelopes");
-  await when("film.state.ask === 'slip'");
+  await when("film.state.checked === 12");
   if (!(await ask("film.isReal()")) || (await now()).checked !== 12) throw new Error("Not every slip carries the real stamp");
   await run(0.6, "24-which");
-  if (!isIdle) {
-    await press(8);
-    await run(0.1);
-    if ((await now()).picked !== 7) throw new Error("The touch did not pick the slip");
-  }
   await when("film.state.picked >= 0", 9);
   await run(1.2, "25-hers");
   await when("film.state.isIn", 12);
   await run(0.6, "26-nobody-can-tell");
   await when(says("name"));
   await run(3.9, "27-cashu");
+  await when(says("drawer"));
+  await when("film.paper?.known === 1");
+  await run(0.4, "27b-no-accounts");
   await when(says("honest"));
   await run(1.8, "28-the-mint-keeps-it");
-  await when("[...document.querySelectorAll('.tag.loud.shown')].some((one) => /all of it|alle oder/.test(one.textContent))", 9);
+  await when("[...document.querySelectorAll('.tag.loud.shown')].some((one) => /everyone holding slips|alle übrigen Inhaber betroffen/.test(one.textContent))", 9);
   await run(1.3, "28b-all-of-it");
   await when(says("everybody"));
-  await run(6.2, "28c-not-just-you");
+  await when("film.paper?.lost === 1");
+  await run(0.64, "28c-one-swap");
   await when("document.querySelector('.tag.good.shown')");
   await run(0.5, "29-pocket-money");
   await when("film.state.act === 'home'");
@@ -152,7 +141,7 @@ export default async function ({ page, work, snap, size }) {
   await when("film.now().isOver", 40);
   await page.waitForTimeout(1300);
   await snap("33-end");
-  console.log(`  ${isIdle ? "alone" : "by hand"}: ${Math.round((await now()).time)} seconds, ending included`);
+  console.log(`  hands free: ${Math.round((await now()).time)} seconds, ending included`);
   await work.click("#together-ask");
   await page.waitForTimeout(500);
   await snap("34-truth");

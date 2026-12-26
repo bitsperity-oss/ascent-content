@@ -1,4 +1,5 @@
 // The most boring page in the world, and what is behind its words. Lengths are in em: one em is the size of its letters.
+import { DESK, folio } from "./folio.js";
 import { noise, renderer, THREE, world } from "./stage.js";
 import { quad, set, TYPE_FRAGMENT, TYPE_VERTEX, typeUniforms, widthOf } from "./type.js";
 
@@ -120,10 +121,10 @@ export function createPage(sheet) {
   const plane = new THREE.PlaneGeometry(170, 150, 480, 420);
   plane.translate(0, sheet.low / 2, 0);
   const page = new THREE.Mesh(plane, new THREE.ShaderMaterial({
-    uniforms,
+    uniforms: { ...uniforms, ...folio },
     alphaToCoverage: true,
     vertexShader: VERTEX,
-    fragmentShader: `varying vec3 at, vN; varying vec2 p; ${PAPER}
+    fragmentShader: `varying vec3 at, vN; varying vec2 p; ${PAPER} ${DESK}
 void main(){
   float up = 0.; float rim = 9.; vec3 spill = vec3(0.); vec4 fine = texture2D(noise, p * .9), rough = texture2D(noise, p * .31);
   for (int i = 0; i < ${HOLES}; i++) { if (open[i] <= 0.) continue; float d = outside(p, i); if (d < rim) { rim = d; up = smoothstep(.2, .55, open[i]); }
@@ -137,12 +138,12 @@ void main(){
   float near = smoothstep(95., 22., length(eye - at));
   n = normalize(n + vec3(a.r - .5, a.g - .5, 0.) * .065 * near + vec3(b.b - .5, b.r - .5, 0.) * .055 * near);
   float light = dot(n, KEY) / KEY.z, lit = litAt(at.xy, gl_FragCoord.xy);
-  vec3 c = paperAt(p, near);
+  vec3 c = oldBook(paperAt(p, near), p);
   float wool = smoothstep(.34, .0, torn) * up;
   c = mix(c, vec3(.965,.955,.935) * (.80 + .4 * fine.a), wool * .85);
   c *= mix(vec3(1.), vec3(1.05,1.02,.98) * light, .9) * mix(vec3(.60,.66,.80), vec3(1.), lit);
   // A dark line where the paper turns up.
-  c *= 1. - .16 * exp(-pow((torn - .55) / .35, 2.)) * up;
+  c *= 1. - .16 * exp(-pow(abs(torn - .55) / .35, 2.)) * up;
   c *= mix(vec3(1.), vec3(.50,.50,.54), dim);
   c += spill * c;
   // Light from behind comes through.
@@ -163,7 +164,7 @@ void main(){
       c *= mix(vec3(1.), vec3(.78,.95,.965), film * min(s.r * 1.6, 1.));
       vec3 v = normalize(eye - at), h = normalize(v + KEY);
       c += film * (pow(max(dot(wn, h), 0.), 260.) * 2.2 + pow(max(dot(wn, normalize(v + vec3(.5,.35,.75))), 0.), 60.) * .22) * vec3(1.,.98,.94);
-      c += film * vec3(.55,.75,.85) * pow(1. - max(dot(wn, v), 0.), 3.) * .7;
+      c += film * vec3(.55,.75,.85) * pow(1. - clamp(dot(wn, v), 0., 1.), 3.) * .7;
       c *= 1. - .34 * film * smoothstep(.02, .30, length(slope)) * step(0., dot(slope, vec2(.4, -.6)));
     }
   }

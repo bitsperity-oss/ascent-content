@@ -130,7 +130,13 @@ else if (kind < 1.5) { c = vec3(.80, .70, .50) * (.72 + .4 * fract(sin(floor(uv.
 else {
   float cell = loc.x < 0. ? cells_.x : uv.x < written ? cells_.z : cells_.y;
   if (kind > 2.5) { cell = written < 1.5 && uv.x < written ? cells_.z : cells_.y; if (!gl_FrontFacing) { cell = cells_.x; uv.x = 1. - uv.x; }  }
-  c = pow(texture2D(pages, vec2((mod(cell, grid.x) + uv.x) / grid.x, 1. - (floor(cell / grid.x) + 1. - uv.y) / grid.y)).rgb, vec3(2.2)) * .74; soft = .3;
+  // The atlas index is an integer. In a perspective-correct varying,
+  // 3 can become 2.9999998 and sample the end of the preceding row.
+  // Compute derivatives in local coordinates for the moving ink edge.
+  cell = floor(cell + .5);
+  vec2 page = vec2(mod(cell, grid.x), grid.y - 1. - floor(cell / grid.x));
+  vec2 local = uv / grid;
+  c = pow(textureGrad(pages, page / grid + local, dFdx(local), dFdy(local)).rgb, vec3(2.2)) * .74; soft = .3;
   c = mix(c, vec3(dot(c, vec3(.4, .4, .2))) * .45, mood_.y); glow = c * mood_.x * ${glowing.toFixed(2)};
   if (mood_.w > 0.) { vec2 q = vec2(loc.x, loc.y / ${(HIGH / 2).toFixed(3)}); float d = min(abs(q.x - q.y), abs(q.x + q.y)); c = mix(c, vec3(.55, .02, .02), smoothstep(.075, .055, d) * step(abs(q.y), min(.86, mood_.w))); }
 }`,

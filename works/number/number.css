@@ -1,7 +1,4 @@
 #picture { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-/* What can be touched, once, is the whole heap. */
-#pick { position: fixed; inset: 0; z-index: 5; padding: 0; cursor: pointer; }
-#pick:focus-visible { outline: 0; box-shadow: inset 0 0 0 3px var(--gold); }
 #together-line { z-index: 21; }
 
 /* What a thing in the picture is. */

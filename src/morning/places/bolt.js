@@ -40,7 +40,7 @@ export function makeBolt(stops) {
     head: "attribute vec3 along; attribute vec2 way; uniform float grown, strong; varying vec2 on;",
     vertex: `void main(){ at = position; on = way; vec4 a = projectionMatrix * viewMatrix * vec4(at, 1.), b = projectionMatrix * viewMatrix * vec4(at + along, 1.); float wide = projectionMatrix[1][1] / projectionMatrix[0][0];
       vec2 d = normalize((b.xy / b.w - a.xy / a.w) * vec2(wide, 1.) + 1e-6); a.xy += vec2(-d.y / wide, d.x) * way.y * .030 * a.w; gl_Position = a; }`,
-    fragment: "void main(){ if (on.x > grown) discard; float r = abs(on.y); float tip = exp(-pow((on.x - grown) * 16., 2.)); gl_FragColor = vec4((vec3(1.) * exp(-r * r * 130.) * 5. + vec3(.46, .34, 1.2) * exp(-r * 4.6) * 1.1) * strong * (1. + tip * 1.5), 1.); }",
+    fragment: "void main(){ if (on.x > grown) discard; float r = abs(on.y); float u = (on.x - grown) * 16.; float tip = exp(-u * u); gl_FragColor = vec4((vec3(1.) * exp(-r * r * 130.) * 5. + vec3(.46, .34, 1.2) * exp(-r * 4.6) * 1.1) * strong * (1. + tip * 1.5), 1.); }",
   }));
   mesh.frustumCulled = false;
   mesh.renderOrder = 7;
@@ -53,7 +53,10 @@ export function makeBolt(stops) {
       t += dt;
       // Out and back: there the promise, back the proof. Then it glows out.
       uniforms.grown.value = Math.min(1, t / 0.7) * 1.02;
-      uniforms.strong.value = t > 3.2 ? 0 : isCalm ? 0.7 * Math.sin(Math.min(1, t / 3.2) * Math.PI) : t < 0.7 ? 0.9 : (0.45 + 0.75 * Math.exp(-(t - 0.7) * 3)) * (0.86 + 0.14 * Math.sin(t * 47)) * Math.min(1, (3.2 - t) * 1.4);
+      const rise = Math.min(1, t / 0.52), tail = Math.max(0, t - 0.7);
+      const sustain = 0.36 + 0.56 * Math.exp(-tail * tail * 3);
+      uniforms.strong.value = t >= 3.2 ? 0 : isCalm ? 0.62 * Math.sin(t / 3.2 * Math.PI)
+        : rise * rise * (3 - 2 * rise) * sustain * Math.min(1, (3.2 - t) * 1.4);
       mesh.visible = uniforms.strong.value > 0.003;
     },
   };

@@ -244,10 +244,3 @@ export function drawSheets(g) {
     }),
   ];
 }
-
-/** Pictures of the app, small enough to come along. */
-export async function loadPicture(g, name) {
-  const image = Object.assign(new Image(), { src: name });
-  await image.decode();
-  return { map: g.texture({ from: image, mips: true }), wide: image.naturalWidth, high: image.naturalHeight };
-}

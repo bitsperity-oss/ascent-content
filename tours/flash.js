@@ -1,28 +1,13 @@
-/**
- * Plays the film as somebody who puts the money into the box with a click, and with MOMENT=idle as one who only watches.
- * It throws when the click did nothing, when somebody was paid wrongly, or when a line of the narrator never came.
- */
+// Check both executions, including conservation of the amount in
+// each channel, while looking at the film from the audience seats.
 export default async function ({ page, work, snap, size }) {
-  const isIdle = process.env.MOMENT === "idle";
   await work.waitForFunction(() => globalThis.film, null, { timeout: 40000 });
   const ask = (code) => work.evaluate(code);
   // Between the pictures the film stands still, however slowly this machine draws.
-  await work.evaluate(async () => {
-    const go = requestAnimationFrame;
-    const seen = new Map();
-    let isHeld = false;
-    let frame;
-    globalThis.requestAnimationFrame = (step) => {
-      seen.set(step, (seen.get(step) ?? 0) + 1);
-      return isHeld && step === frame ? 0 : go(step);
-    };
-    do await new Promise((done) => setTimeout(done, 500)); while (![...seen.values()].some((times) => times > 3));
-    [[frame]] = [...seen].sort((a, b) => b[1] - a[1]);
-    isHeld = true;
-  });
+  await ask("{ const real = requestAnimationFrame, now = performance.now(); globalThis.requestAnimationFrame = draw => real(() => draw(now)); }");
   const run = async (seconds, what) => {
     await work.evaluate((seconds) => film.run(seconds), seconds);
-    await page.waitForTimeout(950);
+    await page.waitForTimeout(600);
     if (what) await snap(what);
   };
   const when = async (test, most = 60) => {
@@ -51,6 +36,13 @@ export default async function ({ page, work, snap, size }) {
   await run(1.2, "04-much-later");
   await when("film.shot.name === 'bay' && film.shot.k >= 1");
   await run(1.5, "05-lightning");
+  await when("film.act === 'bank' && film.canal.loaf === 1");
+  await run(0.7, "05a-direct");
+  if (!(await ask("film.canal.channel.join() === '2,10' && film.amounts.join() === '7,6,5'"))) throw new Error("The direct and indirect balances are wrong");
+  await when("film.act === 'route' && film.canal.liquidity === 1");
+  await run(0.25, "05b-short");
+  await when("film.canal.detour === 1");
+  await run(0.2, "05c-way");
   await when("film.act === 'problem' && film.shot.k >= 1");
   await run(0.4, "06-strangers");
   await when("document.querySelector('.note.bad')");
@@ -64,15 +56,10 @@ export default async function ({ page, work, snap, size }) {
   await piles("7,6,5,0,0,0,0", "Before the payment");
   await when("film.path.boxes[2].is > 0.95 && !film.path.boxes[2].lock.way");
   await run(0.8, "11-a-lock-for-each");
-  await when("film.waits === 'fill'");
-  await run(0.8, "12-put-it-in");
-  if (!isIdle) {
-    const button = work.locator(".press button");
-    await (size.startsWith("phone") ? button.tap() : button.click());
-  }
-  await when("film.waits !== 'fill'");
-  if ((await ask("film.isTouched")) === isIdle) throw new Error("The button did not count");
-  await run(0.6, "13-coins-go-in");
+  await when("film.act === 'two'");
+  await run(0.21, "12-boxes");
+  await when("film.deal.steps[0].box?.state === 'shut'");
+  await run(0.41, "13-coins-go-in");
   await when("!film.path.boxes[0].lock.isOpen");
   await run(0.35, "14-ida-has-locked");
   await when("!film.path.boxes[1].lock.isOpen");
@@ -97,6 +84,16 @@ export default async function ({ page, work, snap, size }) {
   if (!(await ask("film.deal.steps.every(({ box }) => box.state === 'open')"))) throw new Error("A lock stayed shut");
   await when("film.flash.state.back > film.flash.state.long * 0.55");
   await run(0.1, "23-flash-climbs");
+  await when("film.act === 'fees' && film.canal.fee === 1");
+  await run(0.4, "23a-fees");
+  await when("film.canal.same === 1");
+  if (!(await ask(`(() => {
+    const { before, after, delta, fees } = film.payment.receipt();
+    return [before, after].every(rows => rows.every(([a,b]) => a+b === 12)) &&
+      before.flat().join() === '9,3,7,5,10,2' && after.flat().join() === '2,10,1,11,5,7' &&
+      delta.join() === '-7,1,1,5' && fees.join() === '1,1' && film.hands.all === 48;
+  })()`))) throw new Error("Channel accounting failed");
+  await run(0.25, "23b-split");
   await when("film.act === 'safe' && document.querySelector('.note.bad')", 40);
   await run(0.7, "24-stays-shut");
   await when("film.path.people[2].backTo === 1");
@@ -104,6 +101,9 @@ export default async function ({ page, work, snap, size }) {
   await when("document.querySelector('.note.good')");
   await run(0.4, "26-back-with-ida");
   await piles("7,6,5,0,0,0,0", "When somebody drops out");
+  await when("film.act === 'time' && film.canal.buffer === 1");
+  if (!(await ask("film.attempt.bank.all === 48 && film.attempt.retry.steps.every(s => s.box.state === 'returned') && film.canal.ends.join() === '120,80,40'"))) throw new Error("The timeout or returned balances are wrong");
+  await run(0.34, "26a-stagger");
   await when("film.act === 'quick' && document.querySelector('.phone')");
   await run(1.6, "27-scan");
   await when("document.querySelector('.phone[data-is=done]')");
@@ -117,6 +117,12 @@ export default async function ({ page, work, snap, size }) {
   await run(1.5, "31-end");
   await work.locator("#together-ask").click();
   await run(0.3, "32-real");
-  await ask("document.querySelector('#together-truth').close()");
+  // The dialog posts a real close event. Let it run before advancing
+  // forty simulated seconds within a single browser task.
+  await work.evaluate(() => new Promise((resolve) => {
+    const dialog = document.querySelector("#together-truth");
+    dialog.addEventListener("close", () => resolve(), { once: true });
+    dialog.close();
+  }));
   await when("film.words.isOver", 40);
 }

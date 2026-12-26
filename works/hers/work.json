@@ -1,20 +1,42 @@
 {
   "name": "hers",
-  "title": { "en": "Which One Was Hers?", "de": "Welche war ihre?" },
+  "title": {
+    "en": "Which One Was Hers?",
+    "de": "Welche war ihre?"
+  },
   "summary": {
-    "en": "How can you pay online without anyone keeping a list? With a sealed envelope, carbon paper and a stamp.",
-    "de": "Wie zahlst du im Internet, ohne dass jemand eine Liste führt? Mit einem zugeklebten Umschlag, Kohlepapier und einem Stempel."
+    "en": "Twelve genuine stamps. Which slip did Ida get? Behind the counter of a Cashu mint one crucial clue is missing.",
+    "de": "Zwölf echte Stempel. Welchen Zettel bekam Ida? Hinter dem Tresen einer Cashu-Mint fehlt ein entscheidender Hinweis."
   },
   "description": {
-    "en": "Your bank statement tells a lot about you: your doctor, your worries, your plans. Cash never did that, but you can't send cash through the internet. Is there money for your phone that is as private as cash?\n\nThis short film shows how it works. Ida puts a secret number into an envelope. The mint, somebody who looks after her bitcoin, stamps it without looking inside. Later you are the mint yourself and try to find out which slip was hers.\n\nYou tap twice. If you'd rather just watch, the film goes on by itself. The technique is called Cashu, and the film also says what you have to trust. The stamps are really computed while you watch. You don't need to know anything beforehand.",
-    "de": "Dein Kontoauszug erzählt viel über dich: deine Ärztin, deine Sorgen, deine Pläne. Bargeld hat das nie getan, aber Bargeld passt nicht durchs Internet. Gibt es Geld fürs Handy, das so privat ist wie Bargeld?\n\nDieser kurze Film zeigt, wie das geht. Ida steckt eine geheime Nummer in einen Umschlag. Die Mint, also jemand, der auf ihre Bitcoin aufpasst, stempelt ihn, ohne hineinzusehen. Später bist du selbst die Mint und versuchst herauszufinden, welcher Zettel ihrer war.\n\nDu tippst zweimal. Willst du nur zuschauen, läuft der Film von allein weiter. Die Technik heißt Cashu, und der Film sagt auch, worauf du vertrauen musst. Die Stempel werden wirklich gerechnet, während du zusiehst. Vorwissen brauchst du keines."
+    "en": "Ida pays at the bakery. A hidden number and a stamp become digital cash. The mint can check authenticity without requiring a personal account.\n\nA second look separates privacy at issuance, checking for duplicates, shared backing and the trust involved in a single swap.",
+    "de": "Ida bezahlt beim Bäcker. Aus einer geheimen Nummer und einem Stempel wird digitales Bargeld. Die Mint kann seine Echtheit prüfen, auch ohne persönliches Konto.\n\nEin zweiter Blick unterscheidet den Schutz bei der Ausgabe, die Prüfung auf Kopien, die gemeinsame Deckung und das Vertrauen beim einzelnen Tausch."
   },
   "kind": "film",
-  "place": ["Economics", "Money"],
-  "tags": ["cashu", "privacy", "ecash", "cash", "carbon paper", "blind signature", "bitcoin", "mint", "bitsperity"],
-  "languages": ["en", "de"],
+  "place": [
+    "Economics",
+    "Money"
+  ],
+  "tags": [
+    "cashu",
+    "privacy",
+    "ecash",
+    "cash",
+    "carbon paper",
+    "blind signature",
+    "bitcoin",
+    "mint",
+    "bitsperity"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
-  "minutes": 3,
-  "devices": ["phone", "desktop"],
+  "minutes": 4,
+  "devices": [
+    "phone",
+    "desktop"
+  ],
   "license": "MIT AND CC-BY-SA-4.0"
 }

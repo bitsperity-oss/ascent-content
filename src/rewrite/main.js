@@ -5,7 +5,9 @@ import { sound } from "../../shared/together/sound.js";
 import { opening } from "../../shared/together/star.js";
 import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
-import { consequences, forged, foundFor, hashOf, isValid, last, PIZZA, TRUE } from "./chain/blocks.js";
+import { performanceOf } from "../../shared/together/typeset.js";
+import { branches, intervals, stakes } from "./canopy.js";
+import { consequences, foundFor, hashOf, isValid, last, PIZZA, TRUE } from "./chain/blocks.js";
 import { createLocks, WHEELS } from "./chain/locks.js";
 import { air, bar, crumbs, dome, HIGH, letters, otherTowers, ownTower, SHOWN, WIDE } from "./chain/tower.js";
 import { voice } from "./chain/voice.js";
@@ -68,17 +70,11 @@ const S = {
   safer: 0,
   lock: { shut: 0, spin: 0, isThere: false }, // of the page with the payment. Before step two nobody knows of locks, and there are none
   latest: new Map(), // locks of the newest pages, as long as they turn
-  isTrying: false, // the wheels show what this device tries right now
+  isTrying: false, // a mechanical illustration of many attempts
   crossed: 0, // how far the one person has struck the payment out
 };
 let changed; // the seals that follow from the change
 let act = "opening";
-const forge = { tries: 0, last: "", nonce: 0, found: undefined };
-const smith = new Worker("forge.js");
-smith.onmessage = ({ data }) => Object.assign(forge, data, { found: forge.found ?? data.found });
-const setForging = (isOn) => smith.postMessage({ isOn });
-document.addEventListener("visibilitychange", () => document.hidden && setForging(false));
-
 // ---------------------------------------------------------------- what moves
 
 /** The real number of a level. In between they rush by. */
@@ -109,16 +105,6 @@ function wheelsFor(nonce, spin) {
   }
   return wheels;
 }
-const tried = Array(WHEELS).fill(0);
-/** The wheels while this device searches: they run after the numbers that are tried at this moment. */
-function wheelsTrying() {
-  for (let i = 0; i < WHEELS; i++) {
-    const goal = ((Math.floor(forge.nonce / 10 ** (WHEELS - 1 - i)) % 10) / 10) * Math.PI * 2;
-    const way = (((goal - tried[i]) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    tried[i] += way * 0.34;
-  }
-  return tried;
-}
 const block = { x: 0, y: 0, z: 0, yaw: 0, roll: 0 };
 /** The padlock of a page. An open one hangs in its page, and turns with it. */
 function moveLock(row, level, age, isWrong, isHidden) {
@@ -127,7 +113,7 @@ function moveLock(row, level, age, isWrong, isHidden) {
   let shut = own_ ? own_.shut : isWrong ? 1 - outBack(age * 1.6, 2.4) : 1;
   if (level === 0 && S.isTrying) shut += 0.34 * Math.max(0, Math.sin(film.time * 7.5)) ** 6;
   const nonce = foundFor(heightOf(level)) ?? Math.floor(chance(level * 3.3) * 99999);
-  locks.set(row, block, shut, level === 0 && S.isTrying && forge.tries ? wheelsTrying() : wheelsFor(nonce, own_?.spin ?? 0));
+  locks.set(row, block, shut, wheelsFor(nonce, level === 0 && S.isTrying ? (isCalm ? 0.1 : Math.sqrt(film.time % 73)) : own_?.spin ?? 0));
 }
 /** A lock turns its wheels until the number is there, and snaps shut. */
 async function shutLock(lock, seconds, loud = 0.3) {
@@ -155,7 +141,7 @@ function moveTower(time) {
     const isZero = level === 0;
     const isWrong = level >= 0 && level <= S.broken && level < S.whole;
     let hash;
-    if (isZero) hash = S.isBlank ? "" : S.forging > 0.3 && forge.last ? forge.last : S.digit > 0.5 && !(S.whole <= 0) ? changed.get(PIZZA) : TRUE.get(PIZZA);
+    if (isZero) hash = S.isBlank ? "" : S.digit > 0.5 && !(S.whole <= 0) ? changed.get(PIZZA) : TRUE.get(PIZZA);
     const signature = isZero ? `0${hash}${words.language}` : `${level}${isWrong}${words.language}`;
     if (carried[row] !== signature) {
       if (level > 0 && Math.abs(level * HIGH - eye.y) < 26 && carried[row] === `${level}${!isWrong}${words.language}` && time - lastCrack > 0.03) {
@@ -232,6 +218,7 @@ const film = createFilm({
 });
 const words = createWords(film, sound, spoken, () => queueMicrotask(name));
 const teller = createTeller(film, sound, words, times);
+const read = performanceOf(film, teller, words);
 const { tell } = teller;
 canvas.addEventListener("pointerdown", () => film.touched());
 
@@ -361,18 +348,9 @@ function layTags() {
     box.dataset.side = side;
     box.style.transform = `translate(${Math.round(clamp(left, 10, Math.max(10, film.W - w - 10)))}px, ${Math.round(Math.max(8, top))}px)`;
   }
-  if (!button.hidden) {
-    const [a, b] = [atBar(-0.75, 0.34, 0.78)(), atBar(1.7, -0.34, 0.78)()];
-    const wide = Math.max(64, Math.abs(b.x - a.x));
-    const high = Math.max(64, Math.abs(b.y - a.y) + 20);
-    Object.assign(button.style, { width: `${wide}px`, height: `${high}px`, transform: `translate(${(a.x + b.x - wide) / 2}px, ${(a.y + b.y - high) / 2}px)` });
-  }
 }
-const button = Object.assign(document.createElement("button"), { type: "button", id: "payment", hidden: true });
-document.body.append(button);
 function name() {
   if (!words.of) return;
-  button.setAttribute("aria-label", words.of("touch"));
   const mark = words.language === "de" ? "." : ",";
   gold.set.mark.value = mark === "." ? 16 : 17;
   yard.desk.draw.mark = mark;
@@ -384,7 +362,7 @@ function cue(line, what, begun = film.time) {
   const text = words.of(line);
   const from = text.indexOf(words.of("cues")[what]);
   if (from < 0) throw new Error(`${line} does not say ${what}`);
-  return film.wait(Math.max(0, begun + 0.15 + (from / text.length) * times[words.language][line] - film.time));
+  return film.wait(Math.max(0, begun + teller.at(line, from) - film.time));
 }
 
 // ---------------------------------------------------------------- the pages
@@ -623,14 +601,7 @@ async function seals() {
   voice.slide(0.9);
   await film.during(1, (k) => (S.pull = 0.66 * smoother(k)));
   const old = tag(atBar(0.45, -0.34, 0.78), "old", "down", "fire");
-  let isTapped = false;
-  button.hidden = false;
-  layTags();
-  button.onclick = () => (film.touched(), (isTapped = true));
-  film.asks = true;
-  await film.until(() => isTapped, 0.4 + times[words.language].stepTwo * 0.35 + 6);
-  film.asks = false;
-  button.hidden = true;
+  await film.wait(0.82);
   await change(old);
   await said;
 }
@@ -662,20 +633,16 @@ async function change(old) {
   quiet(after);
 }
 
-/** Step three: the work. First close by and for real on this device, then somewhere in the world, then all of it once more. */
+/** The lock is a visual metaphor. Its wheels turn with the film clock. */
 async function work() {
   act = "work";
   teller.steps(["s1", "s2", "s3"], 3);
-  teller.ready("stepThree", "race");
-  smith.postMessage({ header: forged(0) });
-  setForging(true);
+  teller.ready("stepThree", "pace", "race");
   S.isTrying = true;
   sound.mood("dark", { loud: 0.45, open: 480, seconds: 1.2 });
   void film.during(1.2, (k) => ((S.forging = smooth(k)), (S.heat = 0.35 * smooth(k))));
   await go({ x: tall(-1.5, -1.15), y: tall(-0.2, -0.3), yaw: 0.34, pitch: 0.1, far: tall(0.72, 0.8) }, 1.6);
-  let tries = 0;
-  const count = tag(() => seen(tall(locks.at.x, -0.25), tall(0.78, 0.48), 2.3), () => (forge.found ? words.of("fits") : words.of("tries")(number((tries = Math.max(tries, forge.tries))))), tall("up", "right"), "fire");
-  void film.until(() => (count.isGone || fill(count), count.isGone));
+  const count = tag(() => seen(tall(locks.at.x, -0.25), tall(0.78, 0.48), 2.3), "tries", tall("up", "right"), "fire");
   await film.wait(0.6);
   const begun = film.time;
   const said = tell("stepThree", { rest: 0.7 });
@@ -683,38 +650,54 @@ async function work() {
   await cue("stepThree", "machines", begun - 0.45);
   const lock = { shut: 0, spin: 3 };
   await through(() => {
-    setForging(false);
     S.latest.set(TOP, lock);
     Object.assign(S, { isTrying: false, forging: 0, broken: -1, fell: 9 });
   }, { x: tall(-0.3, 0), y: TOP * HIGH + tall(-0.2, 0), yaw: 0.5, pitch: 0.2, far: tall(0.72, 0.86), open: 0.3 });
   quiet(count);
   sound.mood("warm", { loud: 0.5, open: 800, seconds: 0.8 });
-  let minute = 1;
-  const clock = tag(() => seen(locks.at.x, TOP * HIGH + 0.95, 2.3), () => words.of("minute")(minute), "up");
-  const text = words.of("stepThree");
-  const most = Math.max(1.4, begun + (text.indexOf(words.of("cues").again) / text.length) * times[words.language].stepThree - film.time - 1);
-  void film.during(most, (k) => ((minute = 1 + Math.floor(k * 8.99)), fill(clock)));
+  const clock = tag(() => seen(locks.at.x, TOP * HIGH + 0.95, 2.3), "looking", "up");
+  const most = Math.max(1.42, begun + teller.at("stepThree", words.of("cues").again) - film.time - 0.64);
   await shutLock(lock, most);
-  minute = 10;
-  retag(clock, clock.lines, "fire");
+  retag(clock, "fits", "fire");
   S.latest.delete(TOP);
   S.glow.set(TOP, 2.4);
   voice.thud(0.5);
   // And whoever has changed an old page stands in front of all these open locks.
-  await cue("stepThree", "again", begun - 0.1);
+  await cue("stepThree", "again", begun + 0.36);
+  quiet(clock);
   await through(() => Object.assign(S, { broken: TOP + 99, heat: 0 }), { x: tall(0, 0.3), y: 5, yaw: 0.5, pitch: 0.05, far: tall(1.05, 1.1), open: 0 });
   sound.mood("tense", { loud: 0.5, open: 420, seconds: 0.6 });
   const above = tag(() => ({ x: film.W * 0.5, y: Math.max(88, film.H * tall(0.24, 0.17)) }), () => words.of("above")(number(last - PIZZA)), "none", "dead");
-  await fly(FIELD(TOP), 4.2);
+  await fly(FIELD(TOP), 3.05);
   await said;
   quiet(above);
+}
+
+/** Five illustrative intervals. Their arithmetic mean is ten minutes. */
+async function pace() {
+  act = "pace";
+  teller.noSteps();
+  const shot = intervals(film, words);
+  film.exampleMinutes = shot.minutes;
+  film.clock = shot.state;
+  await shot.fade(1);
+  const saying = read("pace", [["Ziel", "target"]], 1.18);
+  const pace = Math.max(0.44, saying.times[0] / shot.minutes.length);
+  for (const [i, minute] of shot.minutes.entries()) {
+    await film.during(pace, (k) => (shot.state.blocks = i + k));
+    sound.note("wood", 46 + minute, { loud: 0.17, pan: i * 0.2 - 0.4, wet: 0.43 });
+  }
+  await film.during(0.86, (k) => (shot.state.mean = smooth(k)));
+  await saying.done;
+  await shot.fade(0);
+  shot.remove();
 }
 
 /** The others do not wait. Three pictures: they build, they are far ahead, and what counts is what they have. */
 async function race() {
   act = "race";
   teller.noSteps();
-  teller.ready("race", "deeper", "honest");
+  teller.ready("race", "fork", "choice");
   sound.mood("lift", { loud: 0.55, open: 900, seconds: 1.5 });
   void go({ yaw: 1.35 }, 3, (k) => k);
   const begun = film.time;
@@ -733,7 +716,7 @@ async function race() {
   }
   await said;
   quiet(them, cheat);
-  // What everybody else has is what counts: the changed copy is not accepted.
+  // The changed copy has neither the original links nor a replacement history of comparable work.
   await through(() => {}, { x: tall(0, -0.1), y: (TOP - 1.1) * HIGH, yaw: 0.5, pitch: 0.12, far: tall(1.05, 1.18), open: 0.25 });
   const refused = tag(() => seen(tall(-0.9, -2.1), (TOP - tall(-0.7, 0.4)) * HIGH, 2.2), "refused", tall("up", "left"), "dead");
   await film.wait(1.7);
@@ -743,6 +726,49 @@ async function race() {
   await film.during(2, (k) => (S.whole = TOP + 2.5 - 9 * k));
   sound.thump({ note: 38, loud: 0.6 });
   await film.wait(0.7);
+}
+
+/** Two equally valid tips. No theft, error or vote is needed. */
+async function competing() {
+  act = "fork";
+  teller.ready("work", "again", "deeper", "honest");
+  const shot = branches(film, words);
+  film.branch = shot.branch;
+  const move = (which, seconds) => film.during(seconds, (k) => (shot.state[which] = smooth(k)));
+  sound.mood("open", { loud: 0.19, seconds: 1.5 });
+  await shot.fade(1);
+  void sound.cue("branches");
+  const fork = read("fork", [["fast gleichzeitig", "almost simultaneously"], ["Zahlung", "payment"]]);
+  await fork.until(0, 0.93);
+  await move("fork", 1.36);
+  await fork.until(1, 0.52);
+  await move("seal", 0.81);
+  void sound.cue("wood", { level: 0.47 });
+  await fork.done;
+  act = "choice";
+  const choice = read("choice", [["eine Bestätigung", "one confirmation"], ["noch keine", "none"]]);
+  await choice.until(0, 0.46);
+  void move("a", 0.72);
+  await choice.until(1, 0.34);
+  await move("b", 0.73);
+  await choice.done;
+  act = "more";
+  const work = read("work", [["gültigen", "valid chains"], ["Bestätigung", "confirmation"]], 1.11);
+  await move("more", 1.31);
+  void sound.cue("page", { level: 0.75 });
+  await work.until(0, 0.26);
+  await move("valid", 0.68);
+  await work.until(1, 0.75);
+  await move("select", 1.09);
+  await work.done;
+  act = "again";
+  const again = read("again", [["in einen Block", "later block"]], 1.16);
+  await again.until(0, 0.4);
+  await move("again", 1.33);
+  void sound.cue("wood", { level: 0.6 });
+  await again.done;
+  await shot.fade(0);
+  shot.remove();
 }
 
 /** Every new page lies on top of the old one, and holds it. */
@@ -765,35 +791,18 @@ async function deeper() {
   quiet(mine, depth);
 }
 
-/** The other side of it: nobody can help either. */
+/** The cost of losing a sale varies. No prescribed number fits every sale. */
 async function honest() {
   act = "honest";
-  const { you } = yard;
-  await through(() => {
-    S.ownTop = S.othersTop = 1;
-    S.safer = 0;
-    standOn(1);
-    yard.group.scale.setScalar(0.95);
-    yard.show("you");
-    you.group.position.set(1.62, 0, 0.75);
-    you.group.rotation.y = Math.PI / 2 - 0.5;
-    you.pose("bow", 0.75);
-    you.lookAt(gold);
-  }, { x: tall(0.9, 1.1), y: tall(2.2, 2.0), yaw: 0.72, pitch: 0.12, far: tall(1.08, 1.16), open: 0 });
-  sound.mood("alone", { loud: 0.45, open: 460, seconds: 1.4 });
-  const mine = tag(() => seen(2, tall(-0.4, 0), tall(0, -0.9)), "mistake", tall("down", "right"), "fire");
-  const me = tag(() => { const v = you.head(new THREE.Vector3()); return seen(v.x, v.y + 0.25, v.z); }, "you", "up");
-  const said = tell("honest", { rest: 0.7 });
-  for (let i = 0; i < 2; i++) {
-    await film.wait(i ? 0.9 : 1.2);
-    voice.slide(0.5);
-    await film.during(1.1, (k) => ((S.jolt = Math.sin(k * Math.PI)), (S.pull = 0.045 * Math.sin(k * Math.PI))));
-    voice.snap(0.4);
-    S.pull = S.jolt = 0;
-  }
-  you.pose("stand");
-  await said;
-  quiet(mine, me);
+  sound.mood("alone", { loud: 0.31, open: 460, seconds: 1.4 });
+  const canvas = stakes(film, words);
+  await canvas.fade(1, 0.8);
+  const said = read("honest", [["Auto", "car"]], 0.98);
+  await said.until(0, 0.43);
+  await film.during(0.9, (k) => (canvas.state.car = smooth(k)));
+  await said.done;
+  await canvas.fade(0);
+  canvas.remove();
 }
 
 /** Down all the pages, to the one from the beginning. It is still there. */
@@ -802,7 +811,7 @@ async function take() {
   teller.ready("take", "next");
   await through(() => {
     yard.show();
-    Object.assign(S, { ownTop: TOP, othersTop: TOP, fell: 9, heat: 1 });
+    Object.assign(S, { ownTop: TOP, othersTop: TOP, fell: 9, heat: 1, safer: 0 });
   }, FIELD(TOP + 1, { yaw: 1.4, far: 3.3 }));
   sound.mood("home", { loud: 0.7, open: 1000, seconds: 2 });
   void go({ yaw: 1.3 }, 1.6, (k) => k);
@@ -854,7 +863,7 @@ async function next() {
 
 film.start(renderer);
 globalThis.film = Object.assign(film, {
-  S, eye, forge, words, yard, isValid, PIZZA,
+  S, eye, words, yard, isValid, PIZZA,
   /** Whether the page gives its own seal, and another payment does not. */
   isReal: () => hashOf(10000) === TRUE.get(PIZZA) && isValid(TRUE.get(PIZZA)) && !isValid(hashOf(0)) && consequences(0).size > 60 && consequences(0).get(PIZZA) === hashOf(0),
   /** For the tour: runs until something is so. */
@@ -872,7 +881,9 @@ await book();
 await pages();
 await seals();
 await work();
+await pace();
 await race();
+await competing();
 await deeper();
 await honest();
 await take();

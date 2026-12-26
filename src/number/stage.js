@@ -133,7 +133,15 @@ void main(){
   float d = 2. * near * far / (far + near - z * (far - near));
   gl_FragColor = vec4(min(texture2D(picture, uv_).rgb, vec3(9.)), clamp(abs(1. - sharp / d) * open, 0., ${WIDEST}));
 }`);
-const plain = pass(lens, "varying vec2 uv_; uniform sampler2D picture; void main(){ gl_FragColor = vec4(texture2D(picture, uv_).rgb, 1.); }");
+// Keep the direct path in the same scene-light range as the lens.
+// A subpixel face of a falling crystal can produce an isolated, extreme
+// sample. Do not scatter it through the five levels of the glow.
+const plain = pass(lens, `varying vec2 uv_; uniform sampler2D picture;
+void main(){
+  vec3 c = texture2D(picture, uv_).rgb;
+  if (any(isinf(c)) || any(isnan(c))) c = vec3(0.);
+  gl_FragColor = vec4(clamp(c, 0., 9.), 1.);
+}`);
 /** The strongest blur in each block, and then in each block and its neighbours: nothing else can reach a point. */
 const strongest = pass({ from: { value: veiled.texture }, block }, `uniform sampler2D from; uniform int block;
 void main(){

@@ -4,7 +4,7 @@ import { clamp, createFilm, follow, isCalm, mix, smoother } from "../../shared/t
 import { sound, SCALE } from "../../shared/together/sound.js";
 import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
-import { camera, canvas, draw, fit, glass, lens, setHour, world } from "./stage.js";
+import { camera, draw, fit, glass, lens, setHour, world } from "./stage.js";
 import { bedAt, coastAt, flowOn, look, mark, sea, weave } from "./beach.js";
 import { crab, grains, gulls, HIGH, jonas, others, paper, rays, scatter, stick, tower, ufo, WIDE } from "./crew.js";
 import { layLabels } from "./labels.js";
@@ -47,9 +47,8 @@ function flyTo(name, seconds, ease = smoother) {
 }
 
 // ------------------------------------------------------------------------------------------------------------------ the hand
-const hand = { isDown: false, x: 0, z: 0, speed: 0 };
-const written = { lines: [], long: 0, idle: 0, isGone: false, under: 0, byHand: false };
-const rules = { canWrite: false };
+const hand = { speed: 0 };
+const written = { lines: [], long: 0, idle: 0, isGone: false, under: 0 };
 const tide = { wish: 0, now: 0, front: 0 };
 const ray = new THREE.Raycaster();
 /** The place on the sand under a point of the window. */
@@ -144,36 +143,6 @@ function ghostStep(dt) {
   if (!ghost.lines.length) ghost.isOn = false;
 }
 
-// A finger writes. Nothing else on the beach wants to be touched.
-canvas.addEventListener("pointerdown", (event) => {
-  if (hand.isDown || !rules.canWrite) return;
-  canvas.setPointerCapture(event.pointerId);
-  const at = groundAt(event.clientX, event.clientY);
-  Object.assign(hand, { isDown: true, id: event.pointerId, x: at.x, z: at.z });
-  // What the stick had begun is no longer meant. What counts is what the hand writes.
-  if (!written.byHand) (written.lines = []), (written.long = 0);
-  ghost.isOn = false;
-  written.byHand = true;
-  stick.down = 0.05;
-  isNewLine = true;
-  write(at.x, at.z);
-});
-canvas.addEventListener("pointermove", (event) => {
-  if (!hand.isDown || event.pointerId !== hand.id) return;
-  const steps = event.getCoalescedEvents?.() ?? [];
-  for (const one of steps.length ? steps : [event]) {
-    const at = groundAt(one.clientX, one.clientY);
-    [hand.x, hand.z] = [at.x, at.z];
-    if (rules.canWrite) write(at.x, at.z);
-  }
-});
-for (const kind of ["pointerup", "pointercancel"]) canvas.addEventListener(kind, (event) => {
-  if (event.pointerId !== hand.id) return;
-  hand.isDown = false;
-  isNewLine = true;
-});
-
-// ------------------------------------------------------------------------------------------------------------------ the world
 const act = { name: "open", hour: 0, beat: 0 };
 const film = createFilm({
   step(dt, time) {
@@ -189,7 +158,7 @@ const film = createFilm({
     let flying = 0;
     for (const gull of gulls) {
       const [hx, hz] = gull.home;
-      if (!gull.isAway && (water > bedAt(hx, hz) + 0.16 || (hand.isDown && Math.hypot(hand.x - hx, hand.z - hz) < 0.8)) && gull.scare()) noises.gull(hx * 0.12);
+      if (!gull.isAway && (water > bedAt(hx, hz) + 0.16) && gull.scare()) noises.gull(hx * 0.12);
       if (gull.isAway && gull.t > 7 && water < bedAt(hx, hz) + 0.02 && !act.keepsGulls) gull.isAway = false;
       gull.step(dt, time, water);
       flying += gull.flight;
@@ -308,7 +277,7 @@ const isUnder = (it) => crab.x > it.left && crab.x < it.right && crab.z > it.top
 function stepCrab(dt, time) {
   if (!crab.isHeld) {
     // It does not like sticks, hands and water.
-    const foe = hand.isDown ? hand : ghost.isOn ? stick : undefined;
+    const foe = ghost.isOn ? stick : undefined;
     const edge = edgeOf(tide.front) + 0.5;
     act.wide ??= 3;
     const it = taken();
@@ -456,5 +425,5 @@ function groundOf(u, v) {
   return at;
 }
 
-export { act, crab, film, flyTo, ghost, ghostWrite, gulls, hand, isLow, jonas, laid, jumpTo, long, others, paper, pointAt, POST, posted, rays, rules, stick, teller, tide, TOWER, tower, ufo, words, written, grains, HIGH, WIDE };
+export { act, crab, film, flyTo, ghost, ghostWrite, gulls, isLow, jonas, laid, jumpTo, long, others, paper, pointAt, POST, posted, rays, stick, teller, tide, TOWER, tower, ufo, words, written, grains, HIGH, WIDE };
 

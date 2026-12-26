@@ -41,7 +41,9 @@ export const effort = (() => {
   return times.sort((a, b) => a - b)[1];
 })();
 /** A slow card draws the same film with fewer samples: softer grain in the shadows and the lens, nothing left out. */
-export const isPlain = effort > 2.5;
+// The projector can wait for every lens sample. Real-time playback
+// adapts to the device, including when a phone is on battery.
+export const isPlain = !matchMedia("print").matches && effort > 2.5;
 export const pixelsOf = (many) => (isPlain || isSmall ? many / 2 : many);
 
 /** Four different clouds of value noise, tileable, in one picture. */
@@ -196,7 +198,6 @@ export function newSet({ air, key, uniforms: own = {}, glow = [0.35, 0.6, 0.8] }
   let isTranslated = false;
   let seen = [];
   let rest = 0;
-  let made = 0;
   // Once in a picture is enough, see shadows().
   scene.matrixWorldAutoUpdate = false;
   const set = {
@@ -306,9 +307,9 @@ void main(){
     shadows() {
       const lamp = key.camera;
       if (key.aim) key.aim(lamp);
-      // A slow card makes new ones for every other picture at most.
-      if ((isPlain && performance.now() - made < 45) || !set.hasMoved()) return;
-      made = performance.now();
+      // A cached shadow of the raised paper briefly blacks out the
+      // envelope as it closes. Keep the shadow and the paper in step.
+      if (!set.hasMoved()) return;
       lamp.updateMatrixWorld();
       uniforms.keyView.value.multiplyMatrices(lamp.projectionMatrix, lamp.matrixWorldInverse);
       const swapped = [];

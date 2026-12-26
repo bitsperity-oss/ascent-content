@@ -1,86 +1,206 @@
 {
  "en": {
   "who": {
-   "line": "How many euros will there be in ten years? Nobody can tell you. When a bank lends money, new ones are made. When it is paid back, they vanish again. But an upper limit is written down nowhere.",
-   "seconds": 12.62
+   "line": "How many euros will there be in ten years? A new bank loan can create a deposit. Repaying the principal can extinguish it. There’s no fixed ceiling for that.",
+   "seconds": 10.66
   },
   "idea": {
-   "line": "With bitcoin it was written down before the first one existed. Picture a waterfall that gets thinner by a plan.",
-   "seconds": 6.63
+   "line": "With Bitcoin you can work out the upper limit. Imagine you could watch new money come into being.",
+   "seconds": 5.96
   },
   "stepOne": {
-   "line": "About every ten minutes, new bitcoin appear. The machines that seal the pages of the book get them, as their wage.",
-   "seconds": 7.93
+   "line": "Each block can create new bitcoin. The miner who finds it can claim that amount. Fees come on top, paid out of existing bitcoin.",
+   "seconds": 9.41
   },
   "stepTwo": {
-   "line": "Roughly every four years, that amount is cut in half.",
-   "seconds": 4.59
+   "line": "It began at fifty bitcoin per block. Every two hundred and ten thousand blocks the flow halves. That takes about four years.",
+   "seconds": 7.72
+  },
+  "lake": {
+   "line": "Look at the lake. The waterfall is half as wide now. And the water level? Still rising.",
+   "seconds": 5.88
   },
   "stepThree": {
-   "line": "Around the year 2140 the last tiny piece appears. Then there are just under 21 million. And that’s it.",
-   "seconds": 8.63
+   "line": "Around the year twenty-one forty the last drop falls. All the new bitcoin ever allowed add up to just under twenty-one million. Then the flow stops.",
+   "seconds": 10.12
   },
   "check": {
-   "line": "Nobody has to promise that. Every computer that keeps the book checks the rule, and refuses what breaks it.",
-   "seconds": 6.99
+   "line": "What if a miner tries to claim more? Each computer checking the full set of rules will reject that block.",
+   "seconds": 7.04
   },
   "parts": {
-   "line": "And you never need a whole one. A bitcoin can be split into a hundred million parts.",
-   "seconds": 5.65
+   "line": "A bitcoin splits into a hundred million satoshis. Nora calls them sats for short.",
+   "seconds": 6.23
   },
   "honest": {
-   "line": "What one will be worth, nobody can tell you. The price jumps up and down. But how many there will be, you can work out yourself.",
-   "seconds": 8.56
+   "line": "How much can Nora buy with them? The price moves. The issuance rule can’t tell us how many people will want bitcoin tomorrow.",
+   "seconds": 8.58
+  },
+  "young": {
+   "line": "Bitcoin has been around since two thousand and nine. How does something so young become money? One possible story begins in winter.",
+   "seconds": 9.24
+  },
+  "save": {
+   "line": "Nora sets some sats aside for next winter. She hopes to preserve purchasing power. That’s the first role. A store of value.",
+   "seconds": 9.08
+  },
+  "bread": {
+   "line": "In spring Nora pays for bread in sats. Now they’re a medium of exchange. But look at the price tag.",
+   "seconds": 6.8
+  },
+  "unit": {
+   "line": "Three euros. Tomás converts the price every time. Later he works out the cost of flour and labour in sats and uses that to price his loaf. Now sats are also his unit of account.",
+   "seconds": 12.54
+  },
+  "path": {
+   "line": "That’s one way monetisation could unfold. Other people may take the steps in a different order. The three roles can overlap.",
+   "seconds": 8.34
+  },
+  "speed": {
+   "line": "Does that calm the price? Nora and Tomás make ten payments to each other in a day with the same sats. High velocity. And still just two people.",
+   "seconds": 10.69
+  },
+  "depth": {
+   "line": "Let’s look at two markets. Someone sells the same amount in each. Here there are plenty of bids close to the last price. Over there, a gap.",
+   "seconds": 9.8
+  },
+  "impact": {
+   "line": "The sale moves the price much further there. That’s market depth at work. More people around the world can add to it if they’re willing to trade.",
+   "seconds": 8.65
+  },
+  "measure": {
+   "line": "What do the data show? We measure how widely daily percentage changes in price vary. A taller wave means more volatility.",
+   "seconds": 9.31
+  },
+  "sample": {
+   "line": "On this dollar market, volatility was much lower in twenty twenty-five than in twenty thirteen. But look at twenty twenty-four. It went back up.",
+   "seconds": 9.35
+  },
+  "days": {
+   "line": "One dot for each day. Two periods of seven years. How often did the price move by more than ten percent from one day’s close to the next? Up or down.",
+   "seconds": 10.39
+  },
+  "jumps": {
+   "line": "In the first seven years, we count 126 days like that. In the next seven years, just 43.",
+   "seconds": 8.02
+  },
+  "typical": {
+   "line": "What about a typical day? Let’s sort the moves by size. The value right in the middle is called the median.",
+   "seconds": 7.05
+  },
+  "median": {
+   "line": "It fell from 1.59 to 1.42 percent. Big jumps became much rarer. A typical day got a little quieter.",
+   "seconds": 9.59
   },
   "take": {
-   "line": "Nobody can simply make more of it.",
-   "seconds": 2.47
+   "line": "Issuance follows a schedule. How steady the price becomes also depends on the people trading.",
+   "seconds": 6.59
   },
   "next": {
-   "line": "And what happens to money when there is suddenly too little of it, or too much?",
-   "seconds": 4.99
+   "line": "What if there’s suddenly too little money? Or a lot of new money? Who gets it first?",
+   "seconds": 5.91
   }
  },
  "de": {
   "who": {
-   "line": "Wie viele Euro gibt es in zehn Jahren? Das kann dir niemand sagen. Verleiht eine Bank Geld, entstehen neue. Wird es zurückgezahlt, verschwinden sie wieder. Aber eine Obergrenze steht nirgends.",
-   "seconds": 11.33
+   "line": "Wie viele Euro gibt es in zehn Jahren? Gibt eine Bank einen Kredit, kann neues Guthaben entstehen. Wird der Kredit getilgt, verschwindet es wieder. Eine feste Obergrenze gibt es dafür nicht.",
+   "seconds": 10.79
   },
   "idea": {
-   "line": "Bei Bitcoin stand es fest, bevor es den ersten gab. Stell dir einen Wasserfall vor, der nach Plan immer dünner wird.",
-   "seconds": 5.8
+   "line": "Bei Bitcoin lässt sich die Obergrenze ausrechnen. Stell dir vor, du könntest dem Geld beim Entstehen zusehen.",
+   "seconds": 5.28
   },
   "stepOne": {
-   "line": "Ungefähr alle zehn Minuten entstehen neue Bitcoin. Sie sind der Lohn für die Maschinen, die die Seiten des Buchs versiegeln.",
-   "seconds": 6.71
+   "line": "Mit jedem Block können neue Bitcoin entstehen. Wer ihn findet, darf sich diesen Betrag gutschreiben. Dazu kommen Gebühren aus bestehenden Bitcoin.",
+   "seconds": 8.06
   },
   "stepTwo": {
-   "line": "Etwa alle vier Jahre halbiert sich diese Menge.",
-   "seconds": 2.21
+   "line": "Anfangs fünfzig Bitcoin je Block. Nach jeweils zweihundertzehntausend Blöcken halbiert sich der Zufluss. Das dauert ungefähr vier Jahre.",
+   "seconds": 8.26
+  },
+  "lake": {
+   "line": "Sieh auf den See. Der Wasserfall ist nur noch halb so breit. Und der Pegel? Der steigt weiter.",
+   "seconds": 6.67
   },
   "stepThree": {
-   "line": "Um das Jahr 2140 kommt das letzte winzige Stück. Dann sind es knapp 21 Millionen. Und dabei bleibt es.",
-   "seconds": 7.81
+   "line": "Ungefähr im Jahr zweitausendeinhundertvierzig fällt der letzte Tropfen. Insgesamt dürfen so knapp einundzwanzig Millionen Bitcoin entstehen. Dann endet der Zufluss.",
+   "seconds": 9.29
   },
   "check": {
-   "line": "Das muss niemand versprechen. Jeder Computer, der das Buch führt, prüft die Regel und lehnt ab, was gegen sie verstößt.",
-   "seconds": 6.95
+   "line": "Was, wenn jemand mehr verlangt? Jeder Rechner, der alle Regeln selbst prüft, lehnt so einen Block ab.",
+   "seconds": 5.68
   },
   "parts": {
-   "line": "Und du brauchst nie einen ganzen. Ein Bitcoin lässt sich in hundert Millionen Teile teilen.",
-   "seconds": 5.23
+   "line": "Ein Bitcoin lässt sich in hundert Millionen Satoshis teilen. Nora nennt sie kurz Sats.",
+   "seconds": 5.22
   },
   "honest": {
-   "line": "Was einer einmal wert ist, kann dir niemand sagen. Der Preis springt auf und ab. Aber wie viele es geben wird, kannst du selbst ausrechnen.",
-   "seconds": 7.88
+   "line": "Und was kann Nora dafür kaufen? Der Preis schwankt. Die Ausgaberegel verrät uns nichts darüber, wie viele Menschen morgen Bitcoin haben wollen.",
+   "seconds": 7.4
+  },
+  "young": {
+   "line": "Bitcoin gibt es seit zweitausendneun. Wie wird aus etwas so Jungem Geld? Eine mögliche Geschichte beginnt im Winter.",
+   "seconds": 7.17
+  },
+  "save": {
+   "line": "Nora legt Sats für den nächsten Winter zurück. Sie hofft, damit Kaufkraft aufzubewahren. Das ist die erste Rolle. Ein Wertspeicher.",
+   "seconds": 7.62
+  },
+  "bread": {
+   "line": "Im Frühjahr bezahlt Nora ihr Brot in Sats. Jetzt sind sie Tauschmittel. Aber schau, was auf dem Schild steht.",
+   "seconds": 6.24
+  },
+  "unit": {
+   "line": "Drei Euro. Tomás rechnet jedes Mal um. Später rechnet er Mehl und Arbeitszeit in Sats und setzt so den Brotpreis fest. Jetzt sind Sats auch seine Recheneinheit.",
+   "seconds": 10.56
+  },
+  "path": {
+   "line": "So könnte eine Monetarisierung verlaufen. Bei anderen Menschen kann die Reihenfolge anders sein. Die drei Rollen können sich überlappen.",
+   "seconds": 7.54
+  },
+  "speed": {
+   "line": "Wird der Preis dabei ruhiger? Nora und Tomás bezahlen sich an einem Tag zehnmal mit denselben Sats. Hohe Umlaufgeschwindigkeit. Und immer noch nur zwei Menschen.",
+   "seconds": 9.83
+  },
+  "depth": {
+   "line": "Schauen wir auf zwei Märkte. Jemand verkauft dieselbe Menge. Hier warten viele Kaufangebote dicht am letzten Preis. Drüben klafft eine Lücke.",
+   "seconds": 9.1
+  },
+  "impact": {
+   "line": "Dort fällt der Preis beim Verkauf viel weiter. Das ist Markttiefe. Mehr Menschen weltweit können dazu beitragen, wenn sie bereit sind, zu handeln.",
+   "seconds": 8.0
+  },
+  "measure": {
+   "line": "Und was zeigen die Daten? Wir messen, wie stark die täglichen prozentualen Kursänderungen streuen. Je höher die Welle, desto größer die Schwankung.",
+   "seconds": 9.08
+  },
+  "sample": {
+   "line": "Auf diesem Dollar-Markt war die Schwankung zweitausendfünfundzwanzig viel kleiner als zweitausenddreizehn. Aber schau auf zweitausendvierundzwanzig. Da stieg sie wieder.",
+   "seconds": 9.06
+  },
+  "days": {
+   "line": "Ein Punkt für jeden Tag. Zweimal sieben Jahre. Wie oft hat sich der Kurs von einem Tagesende zum nächsten um mehr als zehn Prozent bewegt? Nach oben oder unten.",
+   "seconds": 10.27
+  },
+  "jumps": {
+   "line": "In den ersten sieben Jahren zählen wir 126 solche Tage. In den sieben Jahren danach noch 43.",
+   "seconds": 6.31
+  },
+  "typical": {
+   "line": "Und ein typischer Tag? Sortieren wir die Bewegungen nach ihrer Größe. Der Wert genau in der Mitte heißt Median.",
+   "seconds": 7.16
+  },
+  "median": {
+   "line": "Er sinkt von 1,59 auf 1,42 Prozent. Die großen Sprünge werden viel seltener. Ein typischer Tag wird ein bisschen ruhiger.",
+   "seconds": 8.76
   },
   "take": {
-   "line": "Niemand kann einfach mehr davon machen.",
-   "seconds": 1.59
+   "line": "Die Ausgabe neuer Bitcoin folgt einem Plan. Wie ruhig der Preis wird, hängt auch von den Menschen am Markt ab.",
+   "seconds": 6.09
   },
   "next": {
-   "line": "Und was passiert mit Geld, wenn es auf einmal zu wenig davon gibt oder zu viel?",
-   "seconds": 4.06
+   "line": "Und wenn auf einmal zu wenig Geld da ist? Oder sehr viel neues? Bei wem kommt es zuerst an?",
+   "seconds": 5.6
   }
  }
 }

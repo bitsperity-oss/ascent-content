@@ -5,12 +5,12 @@
     "de": "Nimm es zurück"
   },
   "summary": {
-    "en": "Bitcoin’s book of payments is kept by thousands of computers. Could somebody secretly change an old page? Try it, and watch what breaks.",
-    "de": "Tausende Computer führen das Buch aller Bitcoin-Zahlungen. Kann jemand heimlich eine alte Seite ändern? Versuch es und sieh zu, was zerbricht."
+    "en": "The car is gone. Two computers have both checked correctly, yet they disagree. How can a confirmation disappear?",
+    "de": "Ein Auto ist schon unterwegs. Zwei Rechner haben richtig geprüft und sind sich trotzdem uneinig. Wie kann eine Bestätigung wieder verschwinden?"
   },
   "description": {
-    "en": "Somebody buys your car, pays with bitcoin, and a week later wants the payment to never have happened. Why does that not work, when there is no bank and no boss who would stop them?\n\nThis short film shows it on a tower of stone. Every block is a page full of payments, and every page is sealed onto the one below. A narrator explains the three steps: how payments become a page, how the pages hang together, and why each one takes so much work. Once you may tap an old payment and change it. The seals are drawn as padlocks. What breaks them is computed for real on your device, with a real page from the year 2010.\n\nYou need to know nothing beforehand.",
-    "de": "Jemand kauft dein Auto, zahlt mit Bitcoin, und eine Woche später soll es die Zahlung nie gegeben haben. Warum klappt das nicht, obwohl keine Bank und kein Chef da ist, der es verhindert?\n\nDieser kurze Film zeigt es an einem Turm aus Stein. Jeder Block ist eine Seite voller Zahlungen, und jede Seite ist auf die darunter gesiegelt. Eine Erzählerin erklärt die drei Schritte: wie aus Zahlungen eine Seite wird, wie die Seiten zusammenhängen und warum jede so viel Arbeit macht. Einmal darfst du eine alte Zahlung antippen und ändern. Die Siegel sind als Zahlenschlösser gezeichnet. Was sie aufspringen lässt, rechnet dein Gerät wirklich aus, an einer echten Seite aus dem Jahr 2010.\n\nVorwissen brauchst du keins."
+    "en": "One block includes the payment, the other leaves it out. Follow both branches until one carries more work.\n\nSee how proof of work, validity and confirmations fit together, and why selling a car can call for a different decision from selling bread.",
+    "de": "Ein Block enthält die Zahlung, der andere noch nicht. Wir folgen beiden Zweigen, bis einer mehr Arbeit enthält.\n\nWas Arbeitsnachweis, Gültigkeit und Bestätigungen miteinander zu tun haben. Und warum es einen Unterschied macht, ob man ein Brot oder ein Auto verkauft."
   },
   "kind": "film",
   "place": [
@@ -34,7 +34,7 @@
     "de"
   ],
   "preview": "preview.webp",
-  "minutes": 2,
+  "minutes": 3,
   "devices": [
     "phone",
     "desktop"

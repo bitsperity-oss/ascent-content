@@ -96,16 +96,16 @@ export function createSmallPages(of) {
   });
 }
 
-export const LARGE = { accounts: 0, before: 1, after: 2, oldLeft: 3, old: 4, forged: 5 };
+export const LARGE = { accounts: 0, before: 1, after: 2, first: 3, fresh: 4, other: 5 };
 /** Where the pen writes, as a part of the height from the top. */
-export const ROW = { after: 0.585, forged: 0.66 };
+export const ROW = { after: 0.585, other: 0.66 };
 export function createLargePages(of) {
   const w = isSmall ? 680 : 1000;
   return createPages({
     cells: 6, columns: 3, w, h: Math.round(w * 1.3),
     paint(c, i, w, h) {
-      paper(c, w, h, i === LARGE.accounts || i === LARGE.oldLeft, i >= LARGE.oldLeft ? "#ead9b4" : undefined);
-      const [l, r] = i === LARGE.accounts || i === LARGE.oldLeft ? [0.08, 0.86] : [0.14, 0.92];
+      paper(c, w, h, i === LARGE.accounts || i === LARGE.first, i >= LARGE.first ? "#ead9b4" : undefined);
+      const [l, r] = i === LARGE.accounts || i === LARGE.first ? [0.08, 0.86] : [0.14, 0.92];
       const row = (y, k) => {
         rule(c, w * l, h * (y + 0.026), w * (r - l), w * 0.002);
         scribble(c, w * l, h * y, w * (0.2 + 0.14 * Math.abs(Math.sin(k * 2.7))), w * 0.05, k);
@@ -125,16 +125,15 @@ export function createLargePages(of) {
         line(0.42, of("you"), of("before"), w * 0.13, true);
         rule(c, w * l, h * (ROW.after + 0.05), w * (r - l), w * 0.003);
         if (i === LARGE.after) line(ROW.after, of("spent"), of("after"), w * 0.105);
-      } else if (i === LARGE.oldLeft) {
-        write(c, of("old"), w * 0.47, h * 0.12, w * 0.085, { weight: 500, wide: w * 0.8 });
-        stone(c, w * 0.47, h * 0.42, w * 0.3);
-        for (let k = 0; k < 4; k++) row(0.72 + k * 0.066, k + 30);
       } else {
-        write(c, of("stone"), w * 0.53, h * 0.2, w * 0.15, { weight: 700 });
-        write(c, of("belongs"), w * 0.53, h * 0.37, w * 0.13, { weight: 600 });
-        const key = i === LARGE.old ? "ida" : "me";
-        patch(c, w * 0.53, h * ROW.forged, w * 0.8, h * 0.22, OWNER[key]);
-        write(c, of(key), w * 0.53, h * (ROW.forged + 0.01), w * 0.25, { wide: w * 0.7, weight: 700, ink: key === "me" ? "#fff4ea" : INK });
+        const left = i === LARGE.first;
+        const x = w * (left ? 0.47 : 0.53);
+        write(c, of(left ? "versionA" : "versionB"), x, h * 0.18, w * 0.123, { weight: 650, wide: w * 0.75 });
+        write(c, of("payment"), x, h * 0.4, w * 0.1, { weight: 490, wide: w * 0.7 });
+        if (i === LARGE.fresh) return;
+        patch(c, x, h * ROW.other, w * 0.8, h * 0.22, left ? OWNER.ida : OWNER.amara);
+        write(c, of(left ? "included" : "later"), x, h * (ROW.other + 0.01), w * 0.125, { wide: w * 0.7, weight: 680, ink: INK });
+
       }
     },
   });

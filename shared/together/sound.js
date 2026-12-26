@@ -1,4 +1,4 @@
-// One hall, one key, one theme. Every sound is made here while the work runs. Only `silence` brings files: voices its own program sang before.
+// One hall, one key, one theme. The voices and the shore are recorded. The score is played live.
 //
 // THE THEME belongs to the whole series. Four notes ask, four answer: D A B F# / G A E D.
 // Every work plays it once at its great moment, in its own voice:
@@ -26,15 +26,18 @@ export const CHORDS = {
 };
 export const hertz = (note) => 440 * 2 ** ((note - 69) / 12);
 
-/** The narrator's way out. Her own limiter holds her, so that no blow in the music ever pushes her down. */
-const LOUD = 1.8;
-/** The music against the narrator, who is what one comes for: alone, and while she speaks. */
-const [MUSIC, UNDER] = [1.15, 0.72];
+// The mono masters are measured at −18 LUFS. This identical, fixed route
+// feeds both speakers during the film AND when revisiting a sentence.
+import { NARRATION, MUSIC } from "./balance.js";
 
-let audio, all, out, music, dry, hall, noise, isMuted = false;
+let audio, all, out, mix, music, dry, hall, noise, isMuted = false;
+let replay;
+const recordings = new Map();
+let held = false;
 let pad = [];
 let mood = { chord: "alone", loud: 0, open: 500 };
 const plucked = new Map();
+let water;
 
 const gain = (value, to) => {
   const node = new GainNode(audio, { gain: value });
@@ -42,25 +45,27 @@ const gain = (value, to) => {
   return node;
 };
 
-// Untouched up to 0.7, bent softly after that, never above 0.97: the limiter lets sudden peaks through.
-function ceiling(to) {
+// A memoryless safety curve, linear across the entire range of the spoken
+// word. A drum hit cannot change the gain of the following vowel.
+function bus(context) {
   const curve = Float32Array.from({ length: 4097 }, (_, i) => {
     const x = (i / 2048 - 1) * 2;
     const loud = Math.abs(x);
-    return loud <= 0.7 ? x : Math.sign(x) * (0.7 + 0.27 * Math.tanh((loud - 0.7) / 0.27));
+    return loud <= 0.596 ? x : Math.sign(x) * (0.596 + 0.081 * Math.tanh((loud - 0.596) / 0.081));
   });
-  const bend = new WaveShaperNode(audio, { curve });
-  bend.connect(to);
-  return gain(0.5, bend);
+  const bend = new WaveShaperNode(context, { curve, oversample: "2x" });
+  const master = new GainNode(context, { gain: isMuted ? 0 : 1, channelCount: 2, channelCountMode: "explicit" });
+  const voice = new GainNode(context, { gain: NARRATION });
+  voice.connect(master);
+  master.connect(new GainNode(context, { gain: 0.5 })).connect(bend).connect(context.destination);
+  return { master, voice, output: bend };
 }
 
 function start() {
   audio = new AudioContext({ latencyHint: "interactive" });
-  all = gain(isMuted ? 0 : 1, ceiling(audio.destination));
-  const limit = new DynamicsCompressorNode(audio, { threshold: -14, knee: 12, ratio: 6, attack: 0.004, release: 0.25 });
-  limit.connect(all);
-  out = gain(LOUD, limit);
-  // Everything but the narrator goes through here. The quiet is lifted and the loud held, so that no hole opens when a line ends.
+  ({ master: all, voice: out, output: mix } = bus(audio));
+  // Only live instruments enter the orchestral compressor. The recorded
+  // music, atmosphere and speech keep their measured balance throughout.
   music = gain(MUSIC, all);
   const even = new DynamicsCompressorNode(audio, { threshold: -34, knee: 20, ratio: 3, attack: 0.02, release: 0.5 });
   even.connect(music);
@@ -99,7 +104,7 @@ function start() {
   }
   // The air of the place. It is always there, so that a rest in the music sounds like a rest and not like a fault.
   const place = new AudioBufferSourceNode(audio, { buffer: noise, loop: true });
-  place.connect(new BiquadFilterNode(audio, { type: "lowpass", frequency: 650, Q: 0.2 })).connect(gain(0.14, all));
+  place.connect(new BiquadFilterNode(audio, { type: "lowpass", frequency: 650, Q: 0.2 })).connect(gain(0.072, all));
   place.start();
   setPad(0.05);
 }
@@ -164,18 +169,87 @@ export const sound = {
   /** Runs when the film begins and at every touch: Ascent lets a work sound at once, other places only after a touch. */
   wake() {
     if (!audio) start();
-    if (audio.state !== "running" && !document.hidden) void audio.resume();
+    if (!held && audio.state !== "running" && !document.hidden) void audio.resume();
+  },
+  hold(value) {
+    held = value;
+    if (!audio) return;
+    if (held || document.hidden) void audio.suspend();
+    else void audio.resume();
+  },
+  /** The river joins the two ends of the story. */
+  async shore(returning = false) {
+    const began = audio.currentTime;
+    water ??= fetch("shore.mp3").then((response) => response.arrayBuffer())
+      .then((bytes) => audio.decodeAudioData(bytes)).catch(() => undefined);
+    const buffer = await water;
+    const duration = returning ? 8 : 3.8;
+    const elapsed = audio.currentTime - began;
+    if (!buffer || elapsed >= duration - 1 || !sound.isAwake) return;
+    const wave = new AudioBufferSourceNode(audio, { buffer });
+    const level = gain(0, music);
+    wave.connect(level);
+    const now = audio.currentTime;
+    const end = began + duration;
+    level.gain.linearRampToValueAtTime(0.27, now + 0.45);
+    level.gain.setTargetAtTime(0, Math.max(now + 0.45, end - 1.5), 0.28);
+    wave.start(now, (returning ? 5 : 0) + elapsed, end - now);
+  },
+  load(name) {
+    if (!recordings.has(name)) {
+      recordings.set(name, fetch("sound/" + name + ".mp3").then((response) => {
+        if (!response.ok) throw new Error("Missing cue " + name);
+        return response.arrayBuffer();
+      }).then((bytes) => audio.decodeAudioData(bytes)));
+    }
+    return recordings.get(name);
+  },
+  /** One local recording at its edit point. A late decoder joins in time. */
+  async cue(name, { level = 1, late = 0, offset = 0, duration = Infinity, fade = 0.04, pan = 0 } = {}) {
+    const start = audio.currentTime + late;
+    const buffer = await sound.load(name);
+    if (!sound.isAwake) return;
+    const when = Math.max(start, audio.currentTime);
+    const length = Math.min(buffer.duration - offset, duration) - (when - start);
+    if (length <= 0) return;
+    const source = new AudioBufferSourceNode(audio, { buffer });
+    const fader = gain(0, all);
+    if (pan) source.connect(new StereoPannerNode(audio, { pan })).connect(fader);
+    else source.connect(fader);
+    const edge = Math.min(length / 2, fade);
+    fader.gain.setValueAtTime(0, when);
+    fader.gain.linearRampToValueAtTime(level, when + Math.min(edge, 0.18));
+    fader.gain.setValueAtTime(level, when + length - edge);
+    fader.gain.linearRampToValueAtTime(0, when + length);
+    source.start(when, offset + when - start, length);
   },
   get isAwake() {
     return Boolean(audio) && audio.state === "running";
   },
   /** For a work that builds a voice of its own: { audio, dry, hall, noise }, or nothing before the first touch. */
   get inside() {
-    return audio ? { audio, out, dry, hall, noise, gain } : undefined;
+    return audio ? { audio, out, mix, dry, hall, noise, gain } : undefined;
+  },
+  get muted() {
+    return isMuted;
+  },
+  /** While the film clock is suspended the reader needs its own clock. */
+  review() {
+    if (!replay) {
+      const context = new AudioContext({ latencyHint: "interactive" });
+      replay = { context, ...bus(context) };
+    }
+    void replay.context.resume();
+    return replay;
+  },
+  finishReview() {
+    if (replay) void replay.context.close();
+    replay = undefined;
   },
   toggle() {
     isMuted = !isMuted;
     all?.gain.setTargetAtTime(isMuted ? 0 : 1, audio.currentTime, 0.08);
+    if (replay) replay.master.gain.setTargetAtTime(isMuted ? 0 : 1, replay.context.currentTime, 0.02);
     return !isMuted;
   },
   /** The bed under everything. chord: a name of CHORDS or notes. loud 0 to 1, open: how bright in hertz, seconds: how slowly. */
@@ -183,21 +257,13 @@ export const sound = {
     mood = { chord, loud, open };
     setPad(seconds);
   },
-  /** The music steps back a little for a line of so many seconds. It is on its way back when the line ends, and slowly, so that nobody hears it move. */
-  duck(seconds = 0) {
-    if (!music) return;
-    const { gain } = music;
-    gain.cancelAndHoldAtTime?.(audio.currentTime) ?? gain.cancelScheduledValues(audio.currentTime);
-    if (seconds > 0) gain.setTargetAtTime(MUSIC * UNDER, audio.currentTime, 0.3);
-    gain.setTargetAtTime(MUSIC, audio.currentTime + Math.max(0, seconds - 0.3), 0.9);
-  },
-  /** The music holds its breath before the great moment. It gets thin and never stops, or it sounds as if something broke. */
+  /** Change the colour, never the gain, ahead of a reveal or a cut. */
   hush(seconds = 0.25) {
-    mood = { ...mood, loud: mood.loud * 0.45 };
+    mood = { ...mood, open: Math.min(mood.open, 440) };
     setPad(seconds);
   },
   rest() {
-    mood = { ...mood, loud: mood.loud * 0.35 };
+    mood = { ...mood, open: Math.min(mood.open, 510) };
     setPad(2.5);
   },
   /**
@@ -344,4 +410,4 @@ export const sound = {
 
 for (const kind of ["pointerdown", "pointerup", "keydown"]) addEventListener(kind, () => sound.wake(), { capture: true });
 sound.wake();
-document.addEventListener("visibilitychange", () => audio && void (document.hidden ? audio.suspend() : audio.resume()));
+document.addEventListener("visibilitychange", () => sound.hold(held));

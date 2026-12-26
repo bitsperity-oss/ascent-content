@@ -37,47 +37,16 @@
 .ask.blink b { animation: blink .9s both; }
 @keyframes blink { 0% { color: #ffcf82; scale: 1.34; } 100% { scale: 1; } }
 
-/* Lines that belong to the picture: the plan on the rock, and a price that jumps. */
+/* Lines that belong to the picture: the plan on the rock. */
 #drawn { position: fixed; inset: 0; z-index: 8; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 #drawn text { fill: #ffe3b0; font: 550 clamp(21px, 2.3vw, 34px)/1 Fraunces, Georgia, serif; font-variant-numeric: tabular-nums lining-nums; paint-order: stroke; stroke: rgb(3 6 15 / .75); stroke-width: 5px; stroke-linejoin: round; }
 #drawn .head { font-size: clamp(24px, 2.6vw, 38px); fill: #fff; }
 #drawn .under { font-size: clamp(17px, 1.6vw, 24px); fill: #eaf1ff; }
 #drawn .ground { fill: rgb(12 22 48 / .72); stroke: rgb(255 207 130 / .35); }
 #drawn .bar { fill: #ffcf82; stroke: #ffe9c4; stroke-width: 1.5px; filter: drop-shadow(0 0 8px rgb(255 180 80 / .7)); }
-#drawn .price { fill: none; stroke: #cfe0ff; stroke-width: 3px; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 7px rgb(150 190 255 / .9)); }
-#drawn .head-of-price { fill: #fff; filter: drop-shadow(0 0 10px #fff); }
 
-/* The one thing to touch. */
-#time {
-  position: fixed;
-  z-index: 25;
-  left: 50%;
-  top: 57%;
-  translate: -50% -50%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 8px 30px 8px 24px;
-  border: 1.5px solid #ffcf82;
-  border-radius: 40px;
-  color: #ffe9c4;
-  background: rgb(8 12 26 / .82);
-  font-size: clamp(20px, 1.8vw, 26px);
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity .5s, scale .25s, background .25s;
-  animation: call 1.9s infinite ease-out;
-}
-#time[hidden], #sum[hidden] { display: none; }
-#time svg { width: 28px; fill: #ffcf82; }
-#time.shown { opacity: 1; }
-#time:hover { background: rgb(40 34 30 / .92); }
-#time.pressed { scale: .95; animation: none; background: #ffcf82; color: #10131f; }
-#time.pressed svg { fill: #10131f; }
-@keyframes call { 0% { box-shadow: 0 0 0 0 rgb(255 207 130 / .55); } 80%, 100% { box-shadow: 0 0 0 26px rgb(255 207 130 / 0); } }
-@media (prefers-reduced-motion: reduce) { #time { animation: none; } .ask.blink b { animation: none; } }
-
+#sum[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .ask.blink b { animation: none; } }
 .ask.gone small { font-size: .92em; color: #ffcf82; }
 
 /* The sum anybody can do. */
@@ -108,5 +77,5 @@
 #together-steps { padding: 7px 18px 7px 9px; border-radius: 30px; background: rgb(6 10 24 / .62); }
 #together-steps li { opacity: .66; }
 #together-steps li[aria-current] { color: #fff; }
-@media (max-aspect-ratio: 95/100) { .ask::before { background: radial-gradient(closest-side, rgb(3 6 15 / .82) 40%, rgb(3 6 15 / 0)); } .ask.big.long b { font-size: 22px; } #time { top: 55%; } #sum { top: 38%; } #sum td, #sum th { padding-inline: 4px; } #sum th:nth-child(3) { min-width: 5.8em; } #together-steps { top: 12px; left: 12px; border-radius: 20px; padding: 8px 14px 8px 8px; } }
-@media (max-height: 500px) { #drawn text { font-size: 19px; } #drawn .head { font-size: 21px; } #drawn .under { font-size: 16px; } .ask { font-size: 16px; max-width: 24vw; } .ask.mid, .ask.big { max-width: none; } .ask.big b { font-size: 28px; } .ask.mid b { font-size: 20px; } #time { min-height: 50px; } #sum { top: 41%; font-size: 16px; line-height: 1.16; } #sum caption { padding-bottom: 3px; } }
+@media (max-aspect-ratio: 95/100) { .ask::before { background: radial-gradient(closest-side, rgb(3 6 15 / .82) 40%, rgb(3 6 15 / 0)); } .ask.big.long b { font-size: 22px; } #sum { top: 38%; } #sum td, #sum th { padding-inline: 4px; } #sum th:nth-child(3) { min-width: 5.8em; } #together-steps { top: 12px; left: 12px; border-radius: 20px; padding: 8px 14px 8px 8px; } }
+@media (max-height: 500px) { #drawn text { font-size: 19px; } #drawn .head { font-size: 21px; } #drawn .under { font-size: 16px; } .ask { font-size: 16px; max-width: 24vw; } .ask.mid, .ask.big { max-width: none; } .ask.big b { font-size: 28px; } .ask.mid b { font-size: 20px; } #sum { top: 41%; font-size: 16px; line-height: 1.16; } #sum caption { padding-bottom: 3px; } }

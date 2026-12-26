@@ -6,7 +6,7 @@ import { heightAt } from "./land.js";
 
 const PLAIN = { stick: false };
 /** The twelve of the seats. The named ones sit where the camera comes close. */
-const TWELVE = [{ who: "nora" }, { seed: 43, child: true }, { who: "elif" }, { seed: 61 }, { who: "amara" }, { seed: 18 }, { who: "jonas" }, { seed: 47, child: true }, { who: "ida" }, { seed: 25 }, { who: "yuki" }, { seed: 72 }];
+const TWELVE = [{ who: "nora" }, { seed: 43, child: true }, { who: "mira" }, { seed: 61 }, { who: "amara" }, { seed: 18 }, { who: "jonas" }, { seed: 47, child: true }, { who: "ida" }, { seed: 25 }, { who: "yuki" }, { seed: 72 }];
 export function createFolk(scene) {
   const all = TWELVE.map((one) => {
     const person = createPerson({ detail: 0.6, props: false, look: PLAIN, ...one });

@@ -1,20 +1,43 @@
 {
   "name": "seabed",
-  "title": { "en": "The Stone at the Bottom of the Sea", "de": "Der Stein am Meeresgrund" },
+  "title": {
+    "en": "The Stone at the Bottom of the Sea",
+    "de": "Der Stein am Meeresgrund"
+  },
   "summary": {
-    "en": "Who keeps the books if there is no bank? A stone at the bottom of the sea shows how a whole village can do it, and how Bitcoin does.",
-    "de": "Wer führt Buch, wenn keine Bank da ist? Ein Stein am Meeresgrund zeigt, wie ein ganzes Dorf das kann, und wie Bitcoin es macht."
+    "en": "Ida spends 3,000 of her 10,000 sats. How much remains in the original entry? A stone in the Pacific leads us to Bitcoin change.",
+    "de": "Ida gibt 3.000 von 10.000 Sats aus. Wie viel bleibt vom alten Eintrag? Ein Stein in der Südsee führt uns zum Wechselgeld bei Bitcoin."
   },
   "description": {
-    "en": "What is in your bank account is a line in a book that only the bank writes in. Does it need the bank for that?\n\nMore than a hundred years ago, a man on the island of Yap told a visitor about a big stone that lies at the bottom of the sea. It still counted as wealth, because everybody knew whose it was. The film imagines that everybody in the village writes that down in a book of their own. You see how a payment goes from book to book, how everybody checks it, and why a lie gets nowhere. Then it shows the same thing on thousands of computers: that is Bitcoin.\n\nNo knowledge needed. A narrator tells it in about two minutes. Best with sound.",
-    "de": "Was auf deinem Konto liegt, ist eine Zeile in einem Buch, in das nur die Bank schreibt. Braucht es dafür eine Bank?\n\nVor mehr als hundert Jahren erzählte ein Mann auf der Insel Yap einem Besucher von einem großen Stein, der auf dem Meeresgrund liegt. Er galt trotzdem als Reichtum, weil alle wussten, wem er gehört. Der Film stellt sich vor, dass jeder im Dorf das in ein eigenes Buch schreibt. Du siehst, wie eine Zahlung von Buch zu Buch geht, wie jeder sie prüft und warum eine Lüge nicht weit kommt. Dann zeigt er dasselbe auf Tausenden Computern: Das ist Bitcoin.\n\nDu brauchst kein Vorwissen. Eine Stimme erzählt es in ungefähr zwei Minuten. Am schönsten mit Ton."
+    "en": "Who can pass something on if it never moves? An account from Yap and an imaginary village lead us to Bitcoin’s spending rules.\n\nFollow a payment down to its last satoshi. The difference between what goes in and what comes out is the fee.",
+    "de": "Wer darf etwas weitergeben, wenn es sich nicht bewegt? Eine Überlieferung aus Yap und ein erfundenes Dorf führen zu den Regeln einer Bitcoin-Zahlung.\n\nWir verfolgen einen Betrag bis zu seinem letzten Satoshi und finden die Gebühr in der Lücke zwischen Eingang und Ausgängen."
   },
   "kind": "film",
-  "place": ["Economics", "Money"],
-  "tags": ["bitcoin", "ledger", "bank", "yap", "rai", "stone money", "money", "trust", "bitsperity", "three.js"],
-  "languages": ["en", "de"],
+  "place": [
+    "Economics",
+    "Money"
+  ],
+  "tags": [
+    "bitcoin",
+    "ledger",
+    "bank",
+    "yap",
+    "rai",
+    "stone money",
+    "money",
+    "trust",
+    "bitsperity",
+    "three.js"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
-  "minutes": 2,
-  "devices": ["phone", "desktop"],
+  "minutes": 3,
+  "devices": [
+    "phone",
+    "desktop"
+  ],
   "license": "MIT AND CC-BY-SA-4.0"
 }

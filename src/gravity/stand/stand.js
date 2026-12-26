@@ -11,10 +11,10 @@ const FOV = 22;
 export const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 200);
 
 export const nora = createPerson({ who: "nora", detail: isSmall ? 1 : 1.4, pointLight: true });
-export const elif = createPerson({ who: "elif", detail: isSmall ? 1 : 1.4, pointLight: true });
-/** off: metres from the usual place, turn: where they look (0 is at us). Seen from the middle: Nora stands on the left, Elif on the right. */
-export const places = { nora: { off: 0, turn: 1.05, x: 0 }, elif: { off: 6, turn: -1.05, x: 0 } };
-/** close: 0 both ledges, 1 Elif from near by. warm: how much light comes from the ring behind. dim: how far the sky steps back. */
+export const mira = createPerson({ who: "mira", detail: isSmall ? 1 : 1.4, pointLight: true });
+/** off: metres from the usual place, turn: where they look (0 is at us). Seen from the middle: Nora stands on the left, Mira on the right. */
+export const places = { nora: { off: 0, turn: 1.05, x: 0 }, mira: { off: 6, turn: -1.05, x: 0 } };
+/** close: 0 both ledges, 1 Mira from near by. warm: how much light comes from the ring behind. dim: how far the sky steps back. */
 export const eye = { close: 0, warm: 0, dim: 0, shown: 1, front: 1 };
 
 // ---------------------------------------------------------------------------------------------------------------- rock
@@ -95,7 +95,7 @@ behind.position.set(0, 1.1, -6);
 const front = new THREE.DirectionalLight(new THREE.Color(1, 0.86, 0.72), 1);
 front.position.set(0.5, 3.4, 7);
 const sky = new THREE.HemisphereLight(new THREE.Color(0.42, 0.5, 0.8), new THREE.Color(0.2, 0.13, 0.1), 0.6);
-scene.add(behind, front, sky, nora.group, elif.group);
+scene.add(behind, front, sky, nora.group, mira.group);
 
 // ---------------------------------------------------------------------------------------------------------------- things
 
@@ -110,7 +110,7 @@ export const coins = Array.from({ length: 8 }, (_, i) => {
   scene.add(coin);
   return coin;
 });
-/** The sheet with Elif's sums, as somebody writes them who does them every day. */
+/** The sheet with Mira's sums, as somebody writes them who does them every day. */
 export const sums = (() => {
   const page = Object.assign(document.createElement("canvas"), { width: 512, height: 660 });
   const pen = page.getContext("2d");
@@ -169,7 +169,7 @@ export function stepStand(dt, isHere) {
   ledges[0].position.set(-home + wide.edge, 0, 0);
   ledges[1].position.set(home - wide.edge, 0, 0);
   if (!isHere) return;
-  for (const [one, place, side] of [[nora, places.nora, -1], [elif, places.elif, 1]]) {
+  for (const [one, place, side] of [[nora, places.nora, -1], [mira, places.mira, 1]]) {
     place.x = side * (home + place.off);
     one.group.position.set(place.x, 0, 0);
     one.group.rotation.y = place.turn;
@@ -177,7 +177,7 @@ export function stepStand(dt, isHere) {
   }
   const k = eye.close;
   const tall = mix(wide.tall, near.tall, k);
-  const x = mix(0, places.elif.x - (near.on - 0.5) * near.tall * aspect, k);
+  const x = mix(0, places.mira.x - (near.on - 0.5) * near.tall * aspect, k);
   const y = (mix(wide.ground, near.ground, k) - 0.5) * tall;
   camera.position.set(x, y, tall / 2 / Math.tan((FOV * Math.PI) / 360));
   camera.rotation.set(0, 0, 0);

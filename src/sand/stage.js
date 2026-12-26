@@ -195,6 +195,22 @@ export const MIRRORED = 2;
 const inMirror = new THREE.PerspectiveCamera();
 
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.7, 1.0);
+// A single saturated sample used to spread over a whole side of the
+// picture for one frame. Bound the glow *before* it enters the mip chain.
+// The sun reaches 9 scene units. Preserve the colour of the lantern.
+bloom.materialHighPassFilter.fragmentShader = `
+  uniform sampler2D tDiffuse;
+  uniform float luminosityThreshold, smoothWidth;
+  varying vec2 vUv;
+  void main() {
+    vec3 light = texture2D(tDiffuse, vUv).rgb;
+    if (any(isnan(light)) || any(isinf(light))) light = vec3(0.);
+    light = max(vec3(0.), light);
+    light *= 16. / max(16., max(light.r, max(light.g, light.b)));
+    float open = smoothstep(luminosityThreshold, luminosityThreshold + smoothWidth, luminance(light));
+    gl_FragColor = vec4(light * open, open);
+  }
+`;
 export const lens = { picture: { value: raw.texture }, time: world.time, dark: { value: 0 }, shape: { value: 1 }, night: world.night, bright: { value: 1 }, warm: { value: 0 } };
 const print = new THREE.ShaderMaterial({
   depthTest: false,
@@ -207,7 +223,7 @@ void main(){
   vec2 d = uv_ - .5; vec2 o = d * vec2(min(shape, 1.35), 1.); float r = dot(o, o);
   vec3 c = vec3(texture2D(picture, uv_ - d * r * .0020).r, texture2D(picture, uv_).g, texture2D(picture, uv_ + d * r * .0020).b);
   c *= 1. - smoothstep(.12, .95, r) * mix(.42, .62, night);
-  c = film(c * bright * (1. - dark));
+  c = film(clamp(c, 0., 32.) * bright * (1. - dark));
   c = pow(c, vec3(1. / 2.2));
   c = mix(c, c * c * (3. - 2. * c), .22);
   float l = dot(c, vec3(.3,.59,.11)); c = mix(vec3(l), c, 1.12);

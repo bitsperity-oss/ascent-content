@@ -24,7 +24,7 @@ export async function makeHill(valley, crowd, isTall) {
     jonas: await add({ who: "jonas" }, 25.6, 661.6, Math.PI * 1.1),
     ida: await add({ who: "ida" }, 27.6, 662.4, Math.PI * 1.05),
     child: await add({ seed: 12, child: true }, 17.6, 661.2, Math.PI * 0.9),
-    elif: await add({ who: "elif" }, 11.2, 665.5, Math.PI * 0.95),
+    mira: await add({ who: "mira" }, 11.2, 665.5, Math.PI * 0.95),
     other: await add({ seed: 58 }, 9.6, 665.9, Math.PI * 0.8),
   };
   cast.nora.pose("sit", 1, { seat: WALL.high, seconds: 0.01 });

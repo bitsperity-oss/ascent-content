@@ -1,20 +1,43 @@
 {
   "name": "silence",
-  "title": { "en": "Silence Her", "de": "Bring sie zum Schweigen" },
+  "title": {
+    "en": "Silence Her",
+    "de": "Bring sie zum Schweigen"
+  },
   "summary": {
-    "en": "Where are your posts kept if no company keeps them? A singer, a valley full of windows, and you may try to make her quiet.",
-    "de": "Wo liegen deine Beiträge, wenn keine Firma sie aufbewahrt? Eine Sängerin, ein Tal voller Fenster, und du darfst versuchen, sie zum Schweigen zu bringen."
+    "en": "Amara’s song is still there. Why can’t Ida hear it? A paper theatre about Nostr and one last open window.",
+    "de": "Amaras Lied ist noch da. Warum kann Ida es nicht mehr hören? Ein Papiertheater über Nostr und das letzte offene Fenster."
   },
   "description": {
-    "en": "If a platform deletes you, you are gone for everybody at once, because everything you wrote is stored with that one company. This short film shows how it works without one.\n\nOn Nostr, an open network that belongs to nobody, your app sends what you write to several computers at the same time. They are called relays, and anybody can run one. Amara sings from her rock, and in a valley cut out of paper you can watch her song go to the windows and on to the people who follow her. Each window may say no. Then you try it yourself: tap the windows dark, one after the other.\n\nYou need to know nothing beforehand. A narrator explains every step. Turn the sound on for this one.",
-    "de": "Löscht dich eine Plattform, bist du auf einen Schlag für alle weg, denn alles, was du geschrieben hast, liegt bei dieser einen Firma. Dieser kurze Film zeigt, wie es ohne sie geht.\n\nBei Nostr, einem offenen Netz, das niemandem gehört, schickt deine App alles, was du schreibst, an mehrere Computer gleichzeitig. Sie heißen Relays, und jeder darf einen betreiben. Amara singt auf ihrem Felsen, und in einem Tal aus Papier siehst du, wie ihr Lied zu den Fenstern fliegt und von dort zu den Leuten, die ihr folgen. Jedes Fenster darf Nein sagen. Dann probierst du es selbst: Tipp die Fenster dunkel, eins nach dem anderen.\n\nVorwissen brauchst du keins. Eine Erzählerin erklärt jeden Schritt. Hier unbedingt den Ton anmachen."
+    "en": "A chorus of windows carries Amara’s message through the night. One by one the windows close until only one remains.\n\nDifferent operators decide which Nostr posts to keep. A list of addresses gives Ida’s app a way to find the remaining copy.",
+    "de": "Ein Chor aus Fenstern trägt Amaras Nachricht durch die Nacht. Die Fenster schließen sich, bis nur eines übrig ist.\n\nFür einen Beitrag auf Nostr entscheiden verschiedene Betreiber, was sie speichern. Eine Liste mit Adressen hilft Idas App, den Weg zur verbliebenen Kopie zu finden."
   },
   "kind": "film",
-  "place": ["Technology", "Nostr"],
-  "tags": ["nostr", "relay", "posts", "platform", "censorship", "song", "choir", "paper", "voice", "bitsperity"],
-  "languages": ["en", "de"],
+  "place": [
+    "Technology",
+    "Nostr"
+  ],
+  "tags": [
+    "nostr",
+    "relay",
+    "posts",
+    "platform",
+    "censorship",
+    "song",
+    "choir",
+    "paper",
+    "voice",
+    "bitsperity"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
   "minutes": 2,
-  "devices": ["phone", "desktop"],
+  "devices": [
+    "phone",
+    "desktop"
+  ],
   "license": "MIT AND CC-BY-SA-4.0"
 }

@@ -12,7 +12,7 @@ const pen = face.getContext("2d", { willReadFrequently: true });
 const texture = new THREE.CanvasTexture(face);
 texture.colorSpace = THREE.NoColorSpace;
 texture.anisotropy = 8;
-const pictures = new Image();
+export const pictures = new Image();
 pictures.crossOrigin = "anonymous"; // the window is locked, so its own files count as foreign
 pictures.src = "profile.webp";
 await Promise.all([pictures.decode(), document.fonts.load("600 40px Fraunces"), document.fonts.load("400 40px Fraunces")]);

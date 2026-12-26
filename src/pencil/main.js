@@ -17,6 +17,7 @@ import { LIES, along, glint, pencil, stepPencil } from "./rig.js";
 import { sign, stepSign, write } from "./sign.js";
 import { GLOBE, aim, draw, fine, fit, isSmall, lens, onScreen, renderer, view, world } from "./stage.js";
 import { layTags, quiet, quietAll, refill, retag, tag } from "./tags.js";
+import { sawmill } from "./sawmill.js";
 import times from "./voice.json";
 import { spoken } from "./words.js";
 
@@ -144,12 +145,11 @@ const film = createFilm({
     if (!film.isBlind || ++tick % 8 === 0) muster(sees);
   },
   draw(dt) {
-    if (film.isBlind) return;
+    if (film.isBlind || film.reading) return;
     settle();
     measure();
     draw(dt);
     layTags(film.W);
-    layMine();
   },
   resize(next) {
     shape = next;
@@ -158,25 +158,19 @@ const film = createFilm({
     size();
   },
 });
-const button = document.querySelector("#mine");
-const words = createWords(film, sound, spoken, (name, lines) => {
+const words = createWords(film, sound, spoken, (name) => {
   language(name);
   refill();
-  const [what, how] = lines.mine;
-  button.querySelector(".tag span").replaceChildren(Object.assign(document.createElement("b"), { textContent: what }), Object.assign(document.createElement("small"), { textContent: how }));
 });
 const teller = createTeller(film, sound, words, times);
 const { tell } = teller;
 const STEPS = ["s1", "s2", "s3"];
 /** Waits until the narrator comes to a word of the line that begins now. */
-const cue = (line, name) => {
-  const text = words.of(line);
-  const from = text.indexOf(words.of("cues")[name]);
-  if (from < 0) throw new Error(`${line} does not say ${name}`);
-  return film.wait(0.3 + (from / text.length) * times[words.language][line]);
-};
+const cue = (line, name) => film.wait(teller.at(line, words.of("cues")[name]));
 /** Several words of one line, each with what happens at it. */
-const cues = (line, what) => Promise.all(Object.entries(what).map(([name, then]) => cue(line, name).then(then)));
+const cues = (line, what, origin = film.time) => Promise.all(Object.entries(what).map(([name, then]) =>
+  film.wait(Math.max(0, origin + teller.at(line, words.of("cues")[name]) - film.time)).then(then),
+));
 
 // ---- labels ----
 /** Under the feet of somebody on the paper, or over the head. */
@@ -184,16 +178,6 @@ const under = (one, dz = 1.1) => () => { const { x, y } = onScreen(one.px ?? one
 const text = (key) => () => [words.of(key)].flat();
 const partTag = (one) => tag(() => { const { x, y } = onScreen(one.px + (one.id === "core" ? 2.6 : 0), 0, one.pz + 1.5); return { x, y }; }, () => [words.of("parts")[one.id]]);
 const penTag = (key) => tag(() => { const { x, y } = film.isTall ? along(1.6) : along(3.4); const off = film.isTall ? 84 : film.H < 500 ? 34 : 62; return { x: x + (film.isTall ? 44 : 0), y: y + off }; }, text(key), { kind: "file" });
-
-// ---- the mine that can be closed ----
-let isAsked = false;
-function layMine() {
-  if (!isAsked) return;
-  const { mine } = cast;
-  const { x, y, unit } = onScreen(mine.x, 2, mine.z);
-  const [wide, tall] = [Math.max(120, unit * 6.4), Math.max(110, unit * 6)];
-  Object.assign(button.style, { width: `${wide}px`, height: `${tall}px`, transform: `translate(${(x - wide / 2).toFixed(1)}px, ${(y - tall / 2).toFixed(1)}px)` });
-}
 
 // ---- the price of graphite ----
 let shownPrice;
@@ -226,7 +210,7 @@ async function pencilAct() {
   teller.ready("pencil", "apart", "who");
   let file;
   const said = tell("pencil", { rest: 0.3 });
-  void cue("pencil", "costs").then(() => {
+  void cue("pencil", "nora").then(() => {
     file = penTag("file");
     sound.note("wood", 69, { loud: 0.14, wet: 0.3 });
   });
@@ -317,11 +301,10 @@ async function whoAct() {
     }
     world.front.value = mix(60, 330, smooth((k - 0.45) / 0.55) ** 1.5);
   });
-  await film.wait(2.6);
+  await film.wait(3.66);
   boss.goal = 1;
   const said = tell("who", { rest: 0.4 });
-  void growing;
-  await cue("who", "so");
+  await Promise.all([growing, cue("who", "so")]);
   act = "chair";
   sound.mood("alone", { loud: 0.3, open: 380, seconds: 2 });
   state.names = 0;
@@ -333,7 +316,7 @@ async function whoAct() {
   const sheet = tag(() => { const { x, y } = onScreen(0, 3.3, 0); return { x, y }; }, text("boss"), { kind: "ask", up: true });
   await said;
   sound.hush(1);
-  // Nobody comes.
+  // Multiple plans can fit together without a single planner.
   await film.wait(1.5);
   void cue("nobody", "boss").then(() => {
     boss.goal = 0;
@@ -407,20 +390,12 @@ async function scarceAct() {
   await film.wait(0.9);
   const maker = tag(under(pencilmaker, 0.6), text("maker"));
   await film.wait(0.5);
-  // The one thing to touch.
-  let isClosed = false;
-  button.hidden = false;
-  isAsked = true;
-  button.onclick = () => (isClosed = true);
-  void button.offsetWidth;
-  button.classList.add("shown");
-  film.idle = 0;
-  film.asks = "mine";
-  await film.until(() => isClosed || film.idle > 5.5, 12);
-  film.asks = undefined;
-  isAsked = false;
-  button.classList.remove("shown");
-  void film.wait(0.5).then(() => (button.hidden = true));
+  const mining = tag(under(mine, 3), text("mine"));
+  await film.wait(1.72);
+  quiet(mining);
+  const began = film.time;
+  const said = tell("stepTwo", { rest: 1 });
+  await cue("stepTwo", "closure");
   act = "scarce";
   shop.isClosed = true;
   ways.near.flow = 0;
@@ -431,9 +406,7 @@ async function scarceAct() {
   music.closed();
   sound.mood("tense", { loud: 0.36, open: 520, seconds: 1.2 });
   const closed = tag(under(mine, 3), text("closed"), { kind: "no" });
-  await film.wait(0.7);
   ways.near.goal = 0;
-  const said = tell("stepTwo", { rest: 1 });
   await cues("stepTwo", {
     scarce() {
       quiet(maker);
@@ -444,7 +417,7 @@ async function scarceAct() {
       shop.pace = 0.7;
       sign.speed += 7;
     },
-  });
+  }, began);
   await film.until(() => shop.price > 1.8, 4);
   shop.pace = 0.02;
   await said;
@@ -456,7 +429,7 @@ async function adaptAct() {
   act = "adapt";
   const { mine, heap, pencilmaker, hers, finder, farMine } = cast;
   teller.steps(STEPS, 3);
-  teller.ready("prices", "take");
+  teller.ready("prices", "boards");
   const said = tell("stepThree", { rest: 0.6 });
   look(seeing([...whole(pencilmaker), ...whole(hers, 1, 1.6), [heap.x - 3.2, 0, heap.z + 2], [heap.x, 7.2 * sign.full, sign.z]], { down: film.isTall ? 0.64 : 0.52 }), 1.2);
   ways.hers.hot = 1.6;
@@ -717,6 +690,7 @@ async function ideaAct() {
   const strokes = sketch();
   let bars = 0;
   void film.during(7, (k) => { while (bars < k * 16) sound.note("pluck", [50, 57, 62, 66, 64, 57, 59, 66][bars++ % 8] + (bars > 12 ? 12 : 0), { loud: 0.1, wet: 0.6, pan: Math.sin(bars) * 0.4 }); });
+  void sound.cue("nib", { level: 0.63 });
   const drawing = drawStrokes(strokes.slice(0, 8), 40).then(() => drawStrokes(strokes.slice(8), 110));
   let mine;
   void film.wait(2.4).then(() => (mine = tag(() => { const { x, y } = onScreen(0, 0, 2.2); return { x, y }; }, text("idea"))));
@@ -777,6 +751,7 @@ await scarceAct();
 await adaptAct();
 await pricesAct();
 await fallAct();
+await sawmill({ film, sound, words, teller, action: (name) => (act = name) });
 await takeAct();
 await ideaAct();
 quietAll();

@@ -1,94 +1,118 @@
 {
  "en": {
   "shoes": {
-   "line": "You have bread, and you need shoes. The shoemaker has shoes, but he isn't hungry. What now?",
-   "seconds": 8.11
+   "line": "You’ve got bread and a hole in your shoes. The shoemaker has a new pair. He’s also just had lunch. What now?",
+   "seconds": 7.81
   },
   "swap": {
-   "line": "When two people swap because both of them want to, each one gets something they like better.",
-   "seconds": 5.43
+   "line": "At the next stall the potter would love a loaf. The baker needs a jug. They look at each other.",
+   "seconds": 6.44
   },
   "richer": {
-   "line": "Nothing was added. And still both are happier than before.",
-   "seconds": 4.09
+   "line": "One loaf. One jug. Just like before. What changed?",
+   "seconds": 5.61
   },
   "why": {
-   "line": "Because the same thing isn’t worth the same to everybody. The baker has twenty loaves. If you are hungry, one of them is worth a lot to you.",
-   "seconds": 8.44
+   "line": "The baker had twenty loaves. To him that jug was worth more than his twentieth loaf. For the hungry potter it was the other way round.",
+   "seconds": 7.83
+  },
+  "edge": {
+   "line": "Now imagine that was the last loaf he had for supper. Same jug. Same bread. He might have said no.",
+   "seconds": 7.59
   },
   "stepOne": {
-   "line": "So people swap whenever it suits both.",
-   "seconds": 2.33
+   "line": "A trade can happen when both expect to gain.",
+   "seconds": 3.26
   },
   "stepTwo": {
-   "line": "But most of the time it doesn't fit. What you have, the other one doesn't need.",
-   "seconds": 5.68
+   "line": "But both wants have to line up at the same time. The person with shoes might be looking for a blanket.",
+   "seconds": 5.99
   },
   "stepThree": {
-   "line": "Until somebody shows a pretty shell. Even those who don't need it take it, because they know that somebody else will want it.",
-   "seconds": 7.5
+   "line": "There’s a shell. The singer likes it. Someone else takes it because he knows the singer likes it.",
+   "seconds": 5.72
   },
   "money": {
-   "line": "And that is money. It is simply the thing that everybody takes, because everybody else does.",
-   "seconds": 6.13
+   "line": "Each time the shell changes hands, it gets easier to trade. Eventually people take it for that very reason. That’s one way Carl Menger thought money might emerge.",
+   "seconds": 10.83
+  },
+  "pairs": {
+   "line": "Ten goods. Compare each one with every other and there are forty-five pairs.",
+   "seconds": 5.03
+  },
+  "prices": {
+   "line": "Ten prices in shells give you all those comparisons. Two shells for bread and six for the jug. That’s three loaves to a jug.",
+   "seconds": 8.43
   },
   "good": {
-   "line": "It works best if it is rare, if it lasts, and if nobody can just make more of it.",
-   "seconds": 5.67
+   "line": "Something you keep for tomorrow should last. And it helps if more is hard to make. Being rare on its own won’t do.",
+   "seconds": 7.61
   },
   "take": {
-   "line": "People trade when both expect to be better off. Money makes that possible between strangers.",
-   "seconds": 6.01
+   "line": "The shell separates two moments. You sell your bread today. You buy shoes tomorrow.",
+   "seconds": 5.7
   },
   "next": {
-   "line": "So what happens if somebody can make more of it?",
-   "seconds": 2.87
+   "line": "How much will today’s work buy you later on?",
+   "seconds": 3.75
   }
  },
  "de": {
   "shoes": {
-   "line": "Du hast Brot und brauchst Schuhe. Der Schuster hat Schuhe, aber er ist satt. Und jetzt?",
-   "seconds": 5.87
+   "line": "Du hast Brot. Deine Schuhe haben ein Loch. Der Schuster hat ein neues Paar und gerade zu Mittag gegessen. Was jetzt?",
+   "seconds": 7.93
   },
   "swap": {
-   "line": "Wenn zwei tauschen, weil beide es wollen, bekommt jeder etwas, das ihm lieber ist.",
-   "seconds": 3.97
+   "line": "Am Stand nebenan wünscht sich die Töpferin einen Laib. Der Bäcker braucht einen Krug. Beide schauen einander an.",
+   "seconds": 6.54
   },
   "richer": {
-   "line": "Dazugekommen ist nichts. Und trotzdem sind beide froher als vorher.",
-   "seconds": 3.99
+   "line": "Ein Brot. Ein Krug. Genau wie eben. Was hat sich verändert?",
+   "seconds": 4.52
   },
   "why": {
-   "line": "Denn dasselbe Ding ist nicht jedem gleich viel wert. Der Bäcker hat zwanzig Brote. Wenn du Hunger hast, ist dir eins davon sehr viel wert.",
-   "seconds": 7.48
+   "line": "Der Bäcker hatte zwanzig Brote. Für ihn war der Krug wertvoller als das zwanzigste Brot. Für die hungrige Töpferin war es umgekehrt.",
+   "seconds": 7.37
+  },
+  "edge": {
+   "line": "Stell dir vor, es wäre sein letztes Brot fürs Abendessen gewesen. Derselbe Krug. Dasselbe Brot. Vielleicht hätte er abgelehnt.",
+   "seconds": 8.0
   },
   "stepOne": {
-   "line": "Also wird getauscht, sobald es beiden passt.",
-   "seconds": 2.15
+   "line": "Ein Tausch gelingt, wenn beide sich davon etwas versprechen.",
+   "seconds": 3.28
   },
   "stepTwo": {
-   "line": "Nur passt es meistens nicht. Was du hast, braucht der andere gerade nicht.",
-   "seconds": 3.91
+   "line": "Nur müssen die Wünsche auf beiden Seiten gleichzeitig zusammenpassen. Wer Schuhe hat, sucht vielleicht eine Decke.",
+   "seconds": 5.91
   },
   "stepThree": {
-   "line": "Bis jemand eine schöne Muschel zeigt. Auch wer sie nicht braucht, nimmt sie, denn man weiß: Irgendjemand will sie haben.",
-   "seconds": 6.38
+   "line": "Da ist eine Muschel. Die Sängerin mag sie. Jemand anders nimmt sie, weil er weiß, dass die Sängerin sie mag.",
+   "seconds": 6.33
   },
   "money": {
-   "line": "Und das ist Geld. Einfach das, was jeder nimmt, weil alle anderen es auch nehmen.",
-   "seconds": 4.37
+   "line": "Mit jeder Erfahrung wird die Muschel leichter einzutauschen. Irgendwann nehmen Leute sie eigens dafür an. So könnte Geld entstehen, meinte Carl Menger.",
+   "seconds": 7.66
+  },
+  "pairs": {
+   "line": "Zehn Waren. Willst du jede mit jeder vergleichen, gibt es fünfundvierzig Paare.",
+   "seconds": 4.66
+  },
+  "prices": {
+   "line": "Mit zehn Preisen in Muscheln kannst du alle diese Verhältnisse ausrechnen. Zwei Muscheln fürs Brot, sechs für den Krug. Also drei Brote für einen Krug.",
+   "seconds": 8.7
   },
   "good": {
-   "line": "Am besten geht das mit etwas, das selten ist, das hält und von dem keiner einfach mehr machen kann.",
-   "seconds": 4.88
+   "line": "Was du bis morgen aufhebst, sollte haltbar sein. Und möglichst schwer zu vermehren. Nur selten zu sein genügt noch lange nicht.",
+   "seconds": 7.11
   },
   "take": {
-   "line": "Menschen tauschen, wenn beide glauben, dass sie danach besser dran sind. Mit Geld geht das auch unter Fremden.",
-   "seconds": 5.48
+   "line": "Die Muschel trennt zwei Momente. Heute verkaufst du dein Brot. Morgen kaufst du Schuhe.",
+   "seconds": 5.5
   },
   "next": {
-   "line": "Und was passiert, wenn doch jemand mehr davon machen kann?",
-   "seconds": 2.45
+   "line": "Wie viel kannst du dir für deine Arbeit von heute später noch leisten?",
+   "seconds": 3.67
   }
  }
 }

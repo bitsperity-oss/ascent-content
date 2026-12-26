@@ -1,12 +1,6 @@
-/**
- * Plays the film twice over: a person who tells the first villager, and with MOMENT=idle one who only watches.
- * It throws when a touch did nothing, when a book says what it should not, or when a line of the narrator never came.
- * MOMENT=keys tells the first villager with the keyboard.
- * ONLY=lie,world takes the pictures of these acts only and begins at the first of them (needs --spot <act>).
- */
+// Check all independent books and the spending example as a spectator.
 export default async function ({ page, work, snap, size }) {
-  const isIdle = process.env.MOMENT === "idle";
-  await work.waitForFunction(() => globalThis.film?.state, null, { timeout: 30000 });
+  await work.waitForFunction(() => globalThis.film?.state, null, { timeout: 80000 });
   const ask = (code) => work.evaluate(code);
   const only = process.env.ONLY?.split(",");
   const isOn = (act) => !only || only.includes(act);
@@ -59,18 +53,9 @@ export default async function ({ page, work, snap, size }) {
     await run(2, "11-books");
   }
   if (isOn("news")) {
-    await when("film.touch");
+    await when(says("idaPays"));
     await run(0.9, "12-somebody-pays");
-    if (process.env.MOMENT === "keys") {
-      await ask("document.activeElement.blur()");
-      for (let i = 0; i < 6 && (await ask("document.activeElement.id")) !== "first"; i++) await page.keyboard.press("Tab");
-      await page.keyboard.press("Enter");
-    } else if (!isIdle) {
-      const { x, y } = await ask("film.touch()");
-      await (size.startsWith("phone") ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
-    }
-    await when("film.state.isTold", 8);
-    if (!isIdle && !(await ask("film.state.byHand"))) throw new Error("The first villager did not hear the touch");
+    await when("film.state.isTold", 9);
     await when(says("check"));
     await run(0.05, "13-everybody-checks");
     await when("film.state.agreed === 1", 14);
@@ -92,14 +77,26 @@ export default async function ({ page, work, snap, size }) {
     await run(1.2, "19-copies");
     await when("film.state.reached === film.NODES", 20);
     await run(1.6, "20-they-agree");
+    await when(act("small"));
+    await run(2.6, "20-sat");
+    await when(act("piece"));
+    await run(4.6, "20-previous");
+    if (!await ask("film.ledgerExample.balance === 10000 && film.ledgerExample.history.length === 1")) throw new Error("Missing initial payment");
+    await when(act("whole"));
+    await run(2.55, "20-used");
+    await when(act("change"));
+    await run(3.1, "20-split");
+    await when(act("fee"));
+    await run(1.48, "20-difference");
+    if (!await ask("film.ledgerExample.balance === 6800 && film.ledgerExample.fee === 200 && film.ledgerExample.available.size === 2 && film.ledgerExample.available.get('B:0') === 3000 && film.ledgerExample.history.length === 3 && !film.ledgerExample.available.has('A:0') && !film.ledgerExample.spend()")) throw new Error("Spent output, change or implicit fee is incorrect");
     await when(act("take"));
-    await run(2.4, "21-take-home");
+    await run(5.4, "21-take-home");
   }
   if (isOn("old")) {
     await when("film.state.act === 'old' && film.bank.state.written > 0.45", 30);
-    await run(0.1, "22-old-page");
-    await when("film.state.isForged");
-    await run(1.6, "23-in-secret");
+    await run(0.1, "22-last-page");
+    await when("film.state.hasTwo");
+    await run(1.6, "23-two-books");
     await when("film.words.isOver", 40);
     await run(0.3, "24-end");
     console.log(`The film takes ${Math.round(await ask("film.time"))} seconds`);

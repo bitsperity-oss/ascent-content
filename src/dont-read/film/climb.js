@@ -36,7 +36,10 @@ void main(){ q = position.xy + vec2(.5, 0.); vOpen = opened; vWhich = which; wid
  float back = isLamp > .5 ? 0. : .13; vec3 up = vec3(-to * sin(back), cos(back)); float roll = isLamp > .5 ? 0. : sin(which * 5.1) * .030; vec3 r2 = r * cos(roll) + up * sin(roll), u2 = up * cos(roll) - r * sin(roll); vN = cross(r2, u2);
  vec3 at = place.xyz + (r2 * position.x * wide + u2 * position.y * .82 * smoothstep(0., .5, opened) + vec3(0., 0., .15 + .012 * sin(time * .8 + which))) * place.w; v = eye - at; gl_Position = opened <= 0. || (isLamp > .5 ? opened > .42 : opened < .17) ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(at, 1.); }`,
     fragmentShader: `varying vec2 q; varying vec3 vN, v; varying float vOpen, vWhich, wide; uniform float isLamp; uniform sampler2D picture; uniform float time;
-vec3 seen(vec2 u){ vec2 cell = vec2(mod(vWhich, 4.), 2. - floor(vWhich / 4.)); return texture2D(picture, (cell + clamp(u, .004, .996)) / vec2(4., 3.)).rgb; }
+vec3 seen(vec2 u){ float i = floor(vWhich + .5);
+ vec2 cell = vec2(mod(i, 4.), 2. - floor(i / 4.));
+ vec2 scale = vec2(.25, 1. / 3.);
+ return textureGrad(picture, (cell + clamp(u, .004, .996)) * scale, dFdx(u) * scale, dFdy(u) * scale).rgb; }
 void main(){
  if (isLamp > .5) { float lamp = 1. - smoothstep(.17, .42, vOpen), r = length(q - .5) * 2.; gl_FragColor = vec4(vec3(3.4,1.75,.62), (exp(-r * r * 14.) + exp(-r * 4.) * .5 * smoothstep(1., .6, r)) * lamp * smoothstep(0., .15, vOpen)); return; }
  // A cut pane: corners taken off, and all around a facet that bends what one sees through it.
@@ -47,10 +50,10 @@ void main(){
  vec3 c = seen(q + out_ / (size * 2.) * -(.055 * bevel)) * mix(1.10, .62, bevel);
  // Each facet has its own light, the upper ones that of the stars
  float turned = dot(out_, normalize(vec2(-.55, .83))); c += bevel * (vec3(.05,.20,.58) * (.45 + .55 * turned) + vec3(.55,.80,1.25) * pow(max(turned, 0.), 3.) * .55);
- float inner = exp(-pow((edge - .030) / max(w, .0022), 2.)), outer = exp(-pow((edge - w * .6) / max(w * .9, .0026), 2.));
+ float inner = exp(-pow(abs(edge - .030) / max(w, .0022), 2.)), outer = exp(-pow(abs(edge - w * .6) / max(w * .9, .0026), 2.));
  c += vec3(.35,.70,1.2) * inner * (.20 + .35 * max(turned, 0.)) + vec3(.55,.85,1.3) * outer * (.45 + .5 * max(turned, 0.));
  // The sky lies on it, a slanted sheen that wanders as one passes.
- vec3 l = normalize(v), n = normalize(vN); float side = dot(l.xy, vec2(-n.y, n.x)); float sheen = q.x + q.y * .42 - .75 + side * 1.6; float flat_ = 1. - abs(dot(l, n));
+ vec3 l = normalize(v), n = normalize(vN); float side = dot(l.xy, vec2(-n.y, n.x)); float sheen = q.x + q.y * .42 - .75 + side * 1.6; float flat_ = 1. - min(1., abs(dot(l, n)));
  c += vec3(.10,.22,.48) * (smoothstep(.10, .085, abs(sheen)) * .22 + smoothstep(.030, .018, abs(sheen + .17)) * .16) + vec3(.06,.20,.55) * pow(flat_, 2.5);
  c = mix(vec3(1.7,.95,.40), c, smoothstep(.45, .95, vOpen)); c += vec3(.5,.8,1.) * smoothstep(.10, 0., abs(q.x + q.y * .35 - 1.6 + 1.9 * smoothstep(.6, 1., vOpen))) * .25 * step(vOpen, .999);
  gl_FragColor = vec4(c, there * smoothstep(.17, .42, vOpen)); }`,
@@ -147,7 +150,7 @@ void main(){ vec4 a = back * vec4(n, 1., 1.); vec3 d = normalize(a.xyz / a.w); i
   float r = length(g), th = atan(g.y, g.x); float arm = .5 + .5 * cos(2. * (th - r * 5.)); float mist = texture2D(noise, g * .35 + float(i) * .17).r * .6 + texture2D(noise, g * 1.1).g * .4; float lane = .5 + .5 * cos(2. * (th - r * 5. + .55));
   float body = exp(-r * 3.1) * smoothstep(1.35, .5, r); vec3 hue = mix(vec3(1.25,1.0,.80), hues[i], smoothstep(.0, .42, r));
   c += shown * hue * (body * (.10 + 1.0 * pow(arm, 2.2) * (.35 + 1.1 * mist)) * (1. - .55 * pow(lane, 5.) * smoothstep(.08, .3, r)) * .75 + exp(-r * r * 90.) * .85 + exp(-r * 8.) * .28); }
- float e = length(n * vec2(shape, 1.) - hole.xy); c *= mix(1., smoothstep(hole.z * .8, hole.z * 1.5, e), hole.w); c += vec3(.05,.22,.62) * hole.w * exp(-pow((e - hole.z) / (hole.z * .10), 2.)) * .16;
+ float e = length(n * vec2(shape, 1.) - hole.xy); c *= mix(1., smoothstep(hole.z * .8, hole.z * 1.5, e), hole.w); c += vec3(.05,.22,.62) * hole.w * exp(-pow(abs(e - hole.z) / (hole.z * .10), 2.)) * .16;
  gl_FragColor = vec4(c * shown, 1.); }`,
   });
   const cloudy = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });

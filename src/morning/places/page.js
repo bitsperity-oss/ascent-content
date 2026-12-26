@@ -20,7 +20,7 @@ export async function makePage(ground, words) {
     pen.fillRect(0, 0, w, h);
     pen.fillStyle = "#3b3834";
     pen.font = "600 62px Fraunces, Georgia, serif";
-    const { head, body, word } = words.of("page");
+    const { head, body, word, foot } = words.of("page");
     pen.fillText(head, 90, 118);
     pen.font = "400 37px Fraunces, Georgia, serif";
     let [x, line] = [90, 190];
@@ -32,7 +32,7 @@ export async function makePage(ground, words) {
         x += wide;
       }
     };
-    for (let i = 0; line < 760; i++) fill(body[i % body.length]);
+    for (const part of body) fill(part);
     // The one word that is touched
     pen.font = "italic 600 84px Fraunces, Georgia, serif";
     pen.fillStyle = "#1d5fb0";
@@ -42,7 +42,7 @@ export async function makePage(ground, words) {
     pen.font = "400 37px Fraunces, Georgia, serif";
     pen.fillStyle = "#3b3834";
     [x, line] = [90, h - 62];
-    fill(body[1].split(" ").slice(0, 11).join(" "));
+    fill(foot);
   });
   const uniforms = { text: { value: text.texture }, open: { value: 0 }, glad: { value: 0 } };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, HIGH, 60, 44), paint({

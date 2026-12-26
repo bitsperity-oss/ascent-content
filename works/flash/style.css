@@ -23,11 +23,6 @@
 .note.good > .in { background: linear-gradient(175deg, #ffe2a0, #ffc454); }
 .note.bad > .in { background: #b9332f; color: #fff3e4; }
 
-/* The one thing to press. */
-.press button { min-height: 52px; padding: 8px 20px 10px; border-radius: 10px; background: #4b2f8f; color: #fff; font-size: 20px; font-weight: 580; line-height: 1.15; white-space: nowrap; pointer-events: auto; box-shadow: 0 4px 18px rgb(4 4 16 / .6); animation: here 1.5s infinite ease-out; }
-.press button:hover { background: #5d3cae; }
-@keyframes here { from { box-shadow: 0 0 0 0 rgb(255 214 130 / .95); } 70%, to { box-shadow: 0 0 0 18px rgb(255 214 130 / 0); } }
-
 /* The word. */
 .card > .in { padding: 8px 18px 11px; border-radius: 5px; text-align: center; color: #2a1505; background: linear-gradient(170deg, #ffe9ad, #ffc04a); box-shadow: 0 3px 5px rgb(4 4 16 / .5), 0 0 30px rgb(255 190 90 / .5); }
 .card small { display: block; font-size: 15px; font-weight: 520; }
@@ -78,6 +73,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .paper > .in { scale: 1; transition: opacity .4s; }
-  .press button, .page .hand, .phone .beam, .phone .dots i { animation: none; }
-  .press button { box-shadow: 0 0 0 4px #ffd682; }
+  .page .hand, .phone .beam, .phone .dots i { animation: none; }
 }

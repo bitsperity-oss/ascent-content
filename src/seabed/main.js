@@ -5,6 +5,8 @@ import { sound } from "../../shared/together/sound.js";
 import { opening, skip } from "../../shared/together/star.js";
 import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
+import { performanceOf } from "../../shared/together/typeset.js";
+import { currents } from "./currents.js";
 import { createBank } from "./film/bank.js";
 import { HOME, NODES, createHigh } from "./film/high.js";
 import { ME } from "./film/ledger.js";
@@ -239,39 +241,26 @@ const overBook = (i) => () => {
   return { x: at.x, y: at.y - tall(26, 16) };
 };
 
-// The one thing one can touch: the first villager, who has not heard the news yet.
-const button = Object.assign(document.createElement("button"), { type: "button", id: "first", hidden: true });
-button.append(Object.assign(document.createElement("span"), { className: "pulse" }), Object.assign(document.createElement("b"), {}));
-document.body.append(button);
-function layButton() {
-  if (button.hidden) return;
-  const p = shore.places[CAST.first];
-  const [top, low] = [onPage(p.x, p.y + 1.85, p.z), onPage(p.x, p.y, p.z)];
-  const size = Math.max(74, (low.y - top.y) * 0.82);
-  button.style.transform = `translate(${top.x}px, ${(top.y + low.y) / 2}px) translate(-50%, -50%)`;
-  button.style.width = button.style.height = `${size}px`;
-}
-
 const speak = () => {
   labels.forEach(({ key, box }) => (box.textContent = of(key)));
-  button.lastChild.textContent = of("tell");
   shore.pages.draw();
   bank.pages.draw();
 };
 words = createWords(film, sound, lines, () => queueMicrotask(speak));
 document.fonts?.load?.("600 40px Fraunces").then(speak).catch(() => {});
 const teller = createTeller(film, sound, words, times);
+const read = performanceOf(film, teller, words);
 const STEPS = ["s1", "s2", "s3"];
 const began = {};
 function tell(key, options) {
   began[key] = film.time;
   return teller.tell(key, options);
 }
-/** Waits until the narrator comes to sentence number n of a line that has begun. Measured by its letters, so it fits every language. */
+/** Use recorded word times for each language. */
 function sentence(key, n, early = 0) {
   const text = words.of(key);
   const before = text.split(/(?<=[.?!]) /).slice(0, n).join(" ").length;
-  return film.wait(Math.max(0, began[key] + times[words.language][key] * (before / text.length) - early - film.time));
+  return film.wait(Math.max(0, began[key] + teller.at(key, before + 1) - early - film.time));
 }
 
 // ---------------------------------------------------------------- the clock
@@ -299,7 +288,6 @@ function step(dt, time) {
   tellStone.value *= Math.exp(-dt * 1.1);
   lens.light.value = follow(lens.light.value, light, dt, 1.6);
   layLabels();
-  layButton();
 }
 /** A blow on the stone that runs through everything. */
 function ring(at, loud = 1) {
@@ -457,6 +445,7 @@ async function sink() {
   drops.clear();
   music.silence(0.12);
   music.under(1);
+  void sound.cue("deep-sea");
   sound.air({ from: 900, to: 140, seconds: 1.4, loud: 0.5, type: "lowpass", attack: 0.01, wet: 0.8 });
   sound.mood("alone", { loud: 0.4, open: 260, seconds: 1 });
   world.shafts.value = 2.0;
@@ -549,7 +538,7 @@ async function books() {
   quiet(own);
 }
 
-/** The payment goes from book to book. The person may tell the first one. */
+/** The payment goes from book to book, starting with Ida’s neighbour. */
 async function news() {
   state.act = "news";
   const { ledger, places } = shore;
@@ -568,21 +557,11 @@ async function news() {
   places[CAST.ida].arms = places[CAST.amara].arms = 1;
   shore.pay(places[CAST.amara], places[CAST.ida]);
   for (let i = 0; i < 12; i++) void film.wait(0.6 + i * 0.16).then(() => music.basket(-0.5));
-  let isTold = false;
-  button.hidden = false;
-  requestAnimationFrame(() => button.classList.add("shown"));
-  button.onclick = () => (isTold = true);
-  film.touch = () => { const { x, y, width, height } = button.getBoundingClientRect(); return { x: x + width / 2, y: y + height / 2 }; };
-  await film.until(() => isTold, 1.3);
+  await film.wait(0.52);
   const said = tell("stepTwo", { rest: 0.6 });
   const long = times[words.language].stepTwo;
-  await film.until(() => isTold, 4.4);
+  await sentence("stepTwo", 1, 0.13);
   state.isTold = true;
-  state.byHand = isTold;
-  button.classList.remove("shown");
-  button.onclick = null;
-  film.touch = undefined;
-  void film.wait(0.4).then(() => (button.hidden = true));
   music.start();
   Object.assign(ledger.pace, { look: 0.5, tell: 0.3 });
   places[CAST.ida].arms = 1;
@@ -648,7 +627,7 @@ function setHour(k) {
 /** From the island to the world: the same book on thousands of computers. */
 async function everywhere() {
   state.act = "rise";
-  teller.ready("name", "take", "next");
+  teller.ready("name", "small", "piece", "whole");
   const said = tell("name", { rest: 0.8 });
   sound.mood("open", { loud: 0.36, open: 700, seconds: 1 });
   look(shots.rise);
@@ -689,17 +668,76 @@ async function everywhere() {
   round();
   await film.wait(2.2);
   quiet(each);
-  state.act = "take";
-  await tell("take", { rest: 0.9 });
+  await wallet();
   await fade(0, 1, 0.6);
 }
 
-/** The question that remains: an old page, and nobody is looking. */
-async function secret() {
+/** One payment received, one consumed output, two new outputs.
+ * Names are a guide to this story only. They are not transaction fields. */
+async function wallet() {
+  const shot = currents(film, words);
+  const { motion, ledger } = shot;
+  const move = (which, seconds) => film.during(seconds, (k) => (motion[which] = k));
+  const glint = (note, pan = 0) => sound.note("glass", note, { loud: 0.085, pan, wet: 0.86 });
+  film.ledgerExample = ledger;
+  state.act = "small";
+  sound.mood("open", { loud: 0.24, open: 710, seconds: 2 });
+  await shot.fade(1, 1.24);
+  const small = read("small", [["zehntausend", "ten thousand"]]);
+  await small.until(0, 2.2);
+  glint(66);
+  await move("amount", 1.65);
+  await small.done;
+  state.act = "piece";
+  const piece = read("piece", [["Dreitausend", "three thousand"]]);
+  teller.ready("change", "fee", "take", "next");
+  await piece.until(0, 0.34);
+  glint(69, -0.27);
+  await move("shop", 0.96);
+  await piece.done;
+  state.act = "whole";
+  const whole = read("whole", [["ganze", "whole"], ["zwei neue", "Two new"]]);
+  ledger.spend();
+  await whole.until(0, 1.3);
+  void sound.cue("page", { level: 0.7 });
+  await move("used", 1.2);
+  await whole.until(1, 1.4);
+  void sound.cue("inlet", { level: 0.75 });
+  await move("divide", 2.18);
+  await whole.done;
+  state.act = "change";
+  const change = read("change", [["Sechstausend", "Six thousand"], ["fehlenden", "missing"]]);
+  glint(74, -0.45);
+  void move("first", 0.57);
+  await change.until(0, 0.1);
+  glint(78, 0.37);
+  void move("second", 0.57);
+  await change.until(1, 0.38);
+  await move("missing", 0.85);
+  await change.done;
+  state.act = "fee";
+  const fee = tell("fee", { rest: 0.83 });
+  glint(81);
+  await move("fee", 1.05);
+  await fee;
+  state.act = "take";
+  const take = read("take", [["zusammen", "adds up"], ["alte Eintrag", "old entry"]], 1.26);
+  await take.until(0, 0.66);
+  glint(74, 0.34);
+  await move("balance", 0.9);
+  await take.until(1, 0.44);
+  await move("history", 0.86);
+  await take.done;
+  await shot.fade(0);
+  shot.remove();
+}
+
+/** The next film follows two versions of the same recent history. */
+async function differentTips() {
   state.act = "old";
   show("evening");
   bank.lay(ROCK);
-  Object.assign(bank.state, { open: 1, leaf: 0.75, written: 0, hand: 0, lift: 1, tip: [0.16, ROW.forged], left: LARGE.oldLeft, before: LARGE.old, after: LARGE.forged, glow: 0 });
+  Object.assign(bank.state, { open: 1, leaf: 0.75, written: 0, hand: 0, lift: 1, tip: [0.16, ROW.other], left: LARGE.first, before: LARGE.fresh, after: LARGE.other, glow: 0 });
   setSun(19, -52);
   shadeAround(ROCK.x, ROCK.y, ROCK.z, 9);
   stage.bloom.strength = 0.2;
@@ -717,18 +755,18 @@ async function secret() {
   await film.during(1.0, (k) => (bank.state.hand = smoother(k)));
   await film.during(0.3, (k) => (bank.state.lift = 1 - smooth(k)));
   music.pen(1.4);
-  await film.during(1.5, (k) => (bank.state.written = mix(0.1, 0.97, k), bank.state.tip = [bank.state.written, ROW.forged]));
+  await film.during(1.5, (k) => (bank.state.written = mix(0.1, 0.97, k), bank.state.tip = [bank.state.written, ROW.other]));
   bank.state.written = 1;
-  state.isForged = true;
+  state.hasTwo = true;
   void film.during(0.3, (k) => (bank.state.lift = smooth(k)));
   await film.wait(0.3);
   void film.during(0.9, (k) => (bank.state.hand = 1 - smoother(k)));
   await said;
-  await words.end({ from: () => ({ ...bank.at(0.53, ROW.forged), size: tall(90, 60) }) });
+  await words.end({ from: () => ({ ...bank.at(0.53, ROW.other), size: tall(90, 60) }) });
   state.isOver = true;
 }
 
-const acts = { bank: account, stone, books, news, lie, world: everywhere, old: secret };
+const acts = { bank: account, stone, books, news, lie, world: everywhere, old: differentTips };
 const order = Object.keys(acts);
 async function play(from = "bank") {
   for (const name of order.slice(order.indexOf(from))) {
@@ -756,11 +794,16 @@ globalThis.film = Object.assign(film, {
   state, stage, world, shore, reef, bank, voyage, high, eye, shots, words, NODES, look, labels,
   /** For the tour: runs until test() is true, at most so many seconds of the film. */
   async to(test, most = 60) {
-    for (let t = 0; t < most; t += 0.1) {
-      if (test()) return true;
-      await film.run(0.1);
+    film.isBlind = true;
+    try {
+      for (let t = 0; t < most; t += 0.1) {
+        if (test()) return true;
+        await film.run(0.1);
+      }
+      return Boolean(test());
+    } finally {
+      film.isBlind = false;
     }
-    return Boolean(test());
   },
 });
 film.start(stage.renderer);

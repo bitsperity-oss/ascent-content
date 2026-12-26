@@ -27,15 +27,6 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
 .tag.dead span { background: #2a2724; color: #f4f1ea; }
 .tag.dead::before { background: #2a2724; }
 
-/* The old payment. Here one may tap. */
-#payment { position: fixed; z-index: 12; left: 0; top: 0; padding: 0; }
-#payment::before, #payment::after { content: ""; position: absolute; left: 17%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(90 30 0 / .35); animation: here 1.6s infinite ease-out; }
-#payment::after { animation-delay: .8s; }
-#payment[hidden] { display: none; }
-#payment:focus-visible { outline: 3px solid var(--ink); }
-@keyframes here { from { scale: .35; opacity: 1; } to { scale: 1.5; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #payment::before { animation: none; } #payment::after { display: none; } }
-
 @media (max-aspect-ratio: 95/100) { .tag { max-width: 78vw; } }
 @media (max-height: 480px) {
   #together-line.told { bottom: 12px; font-size: 20px; padding: 0 40px; }

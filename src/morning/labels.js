@@ -44,10 +44,15 @@ export function quiet(...some) {
     setTimeout(() => (one.box.remove(), all.delete(one)), 450);
   }
 }
-export function layLabels({ W, H, isTall }) {
+export function layLabels({ W, H, isTall }, dark = 0) {
   // The steps stay free above, the narrator below.
   const [top, low] = [isTall ? 118 : 62, H * (isTall ? 0.62 : H < 500 ? 0.6 : 0.7)];
-  for (const { box, put, up, side } of all) {
+  for (const { box, put, up, side, isGone } of all) {
+    // At a cut, the old labels belong to the old camera. Let them fade
+    // in place and retire them in the dark before the new lens opens.
+    if (isGone && dark > 0.96) box.hidden = true;
+    box.style.filter = dark > 0 ? `opacity(${(1 - dark).toFixed(3)})` : "";
+    if (isGone) continue;
     const at = put();
     const [w, h] = [box.offsetWidth, box.offsetHeight];
     const x = clamp(at.x + (side * w) / 2 - w / 2, 10, Math.max(10, W - w - 10));

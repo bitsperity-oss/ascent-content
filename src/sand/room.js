@@ -89,18 +89,84 @@ add(new RoundedBoxGeometry(92, 2.6, 9, 2, 0.5), plain, -48, -5 + 1, BACK + 4.5, 
   all.add(cup);
 }
 
-// Somebody's phone, leaning on the cat. Held on its side it shows one post as the real Beacon draws it.
+// An illustration of the very same signed post on Nora’s phone. Its URL will
+// outlive the file. The signed contents are kept separately in photograph.js.
+const face = Object.assign(document.createElement("canvas"), { width: 624, height: 1350 });
+// Y points down on the canvas and up in the room. Equal positive
+// quarter-turns leave the type upright when the phone reaches the eye.
+const LANDSCAPE = Math.PI / 2;
+const picture = new THREE.CanvasTexture(face);
+picture.anisotropy = 8;
+let language;
+function post(lang) {
+  if (lang === language) return;
+  language = lang;
+  const c = face.getContext("2d");
+  c.save();
+  c.translate(face.width, 0);
+  c.rotate(LANDSCAPE);
+  const background = c.createLinearGradient(0, 0, 1350, 620);
+  background.addColorStop(0, "#10262e");
+  background.addColorStop(1, "#122029");
+  c.fillStyle = background;
+  c.fillRect(0, 0, 1350, 624);
+  c.strokeStyle = "#487078";
+  c.lineWidth = 3;
+  c.beginPath();
+  c.roundRect(41, 38, 1268, 552, 50);
+  c.stroke();
+
+  // A miniature of the lighthouse to come.
+  const beam = c.createLinearGradient(151, 110, 229, 139);
+  beam.addColorStop(0, "#ffd695");
+  beam.addColorStop(1, "#dcb35900");
+  c.fillStyle = beam;
+  c.beginPath();
+  c.moveTo(143, 125);
+  c.lineTo(220, 92);
+  c.lineTo(220, 145);
+  c.fill();
+  c.fillStyle = "#84cabb";
+  c.fill(new Path2D("M119 175L129 128H153L163 175Z M124 103L141 90L158 103Z"));
+  c.fillStyle = "#f4cc84";
+  c.fillRect(132, 108, 18, 14);
+  c.fillStyle = "#f8edd6";
+  c.font = "600 63px Fraunces, serif";
+  c.fillText(lang === "de" ? "Noras App" : "Nora’s app", 233, 155);
+  c.textAlign = "right";
+  c.fillStyle = "#a6ceca";
+  c.font = "450 51px 'Plex Sans', sans-serif";
+  c.fillText(lang === "de" ? "9. Juli 2025" : "9 July 2025", 1220, 151);
+  c.textAlign = "left";
+  c.fillStyle = "#f4e6d3";
+  c.font = "450 84px Fraunces, serif";
+  c.fillText(lang === "de" ? "Hier stand das Wasser." : "The water rose this high.", 109, 316, 1128);
+  c.fillStyle = "#8cd9c9";
+  c.font = "430 57px 'Plex Sans', sans-serif";
+  c.fillText("https://tal.example/07.png", 110, 405);
+  c.fillStyle = "#f4cc84";
+  c.strokeStyle = "#f4cc84";
+  c.lineWidth = 6;
+  c.lineCap = c.lineJoin = "round";
+  c.beginPath();
+  c.moveTo(115, 503);
+  c.lineTo(129, 517);
+  c.lineTo(155, 485);
+  c.stroke();
+  c.font = "500 51px 'Plex Sans', sans-serif";
+  c.fillText(lang === "de" ? "Signierter Beitrag auf dem Handy" : "Signed post on this phone", 182, 521);
+  c.restore();
+  picture.needsUpdate = true;
+}
 const phone = new THREE.Group();
 {
-  const picture = new THREE.TextureLoader().load("beacon.webp");
-  picture.anisotropy = 8;
   const [w, h] = [9.6, 20.8];
   const glass_ = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({
     uniforms: { ...world, ...own, picture: { value: picture } },
     vertexShader: "varying vec2 u; varying vec3 at, n; void main(){ u = uv; vec4 p = modelMatrix * vec4(position, 1.); at = p.xyz; n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * p; }",
     fragmentShader: `varying vec2 u; varying vec3 at, n; uniform sampler2D picture; uniform float screen; ${GLSL} ${ROOM}
 void main(){ vec2 q = abs(u - .5) * vec2(${w.toFixed(1)}, ${h.toFixed(1)}) - vec2(${(w / 2 - 1).toFixed(2)}, ${(h / 2 - 1).toFixed(2)}); if (length(max(q, 0.)) > 1.) discard;
-  vec3 c = pow(texture2D(picture, u).rgb, vec3(2.0)) * 1.9 + vec3(.010,.009,.012); vec3 l = roomLight(at, normalize(n)); gl_FragColor = vec4(c * screen + l * .03, 1.); }`,
+  vec3 c = pow(texture2D(picture, u).rgb, vec3(2.12)) * 1.04 + vec3(.005,.007,.010); vec3 l = roomLight(at, normalize(n)); gl_FragColor = vec4(c * screen + l * .03, 1.); }`,
   }));
   glass_.position.z = 0.56;
   phone.add(new THREE.Mesh(paint(new RoundedBoxGeometry(w + 0.7, h + 0.7, 1.05, 4, 0.5), [0.05, 0.055, 0.06]), plain), glass_);
@@ -109,7 +175,7 @@ void main(){ vec2 q = abs(u - .5) * vec2(${w.toFixed(1)}, ${h.toFixed(1)}) - vec
   all.add(phone);
 }
 const LEANS = { at: phone.position.clone(), turn: phone.quaternion.clone() };
-const TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.05, -0.12, Math.PI / 2 + 0.02, "YXZ"));
+const TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.05, -0.12, LANDSCAPE + 0.02, "YXZ"));
 const inHand = new THREE.Vector3();
 const turned = new THREE.Quaternion();
 
@@ -276,6 +342,7 @@ all.visible = false;
 scene.add(all);
 
 export const room = {
+  post,
   own,
   show(is, shape) {
     kneadCat();

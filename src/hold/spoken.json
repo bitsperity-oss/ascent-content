@@ -1,94 +1,150 @@
 {
  "en": {
+  "letters": {
+   "line": "Ida has nineteen letters to send and fifteen euros twenty. In Germany in 2021, that was just enough.",
+   "seconds": 8.49
+  },
+  "three": {
+   "line": "Four years later a stamp for the same letter costs ninety-five cents. Three letters stay on the table.",
+   "seconds": 6.85
+  },
+  "basket": {
+   "line": "Postage is just one price. Over those four years, food and non-alcoholic drinks went up by nearly a third.",
+   "seconds": 8.02
+  },
   "drawer": {
-   "line": "Somebody puts a hundred euros into a drawer in 2002. Today they buy about forty percent less.",
-   "seconds": 7.81
+   "line": "Let’s go further back. A hundred euros have sat in a drawer since 2002, earning no interest. What will they buy in 2025?",
+   "seconds": 10.52
   },
   "same": {
-   "line": "Nobody stole anything. The notes are still there. So where did it go?",
-   "seconds": 5.45
+   "line": "The note still says a hundred. By Germany’s consumer price index, it buys what just over sixty-four euros bought back then.",
+   "seconds": 8.76
   },
   "idea": {
-   "line": "Imagine that your savings were made of ice.",
-   "seconds": 2.63
+   "line": "Imagine you could hold that purchasing power in your hand.",
+   "seconds": 3.37
   },
   "stepOne": {
-   "line": "Whenever a bank lends money, new money comes into the world. Almost every year there is more of it.",
-   "seconds": 6.26
+   "line": "Let’s run a little experiment. People spend ten coins on ten loaves. A new loan adds six coins.",
+   "seconds": 7.8
   },
   "stepTwo": {
-   "line": "But there isn’t just as much more to buy. So every single euro buys a little less.",
-   "seconds": 5.61
+   "line": "Now there are twelve loaves. If all sixteen coins are spent on them at the same price, a coin buys three quarters of a loaf.",
+   "seconds": 8.51
   },
   "stepThree": {
-   "line": "Two percent a year sounds like nothing. After thirty-five years, half of it has melted.",
-   "seconds": 6.02
+   "line": "Small changes add up too. If prices rise by two percent each year, after thirty-five years, money that earns no interest buys about half as much.",
+   "seconds": 9.41
   },
   "goal": {
-   "line": "That is no accident. The European Central Bank aims for two percent a year. That is its safety margin against falling prices, which can cost jobs.",
-   "seconds": 9.67
+   "line": "Prices can rise. They can stay level. Or they can fall as we get better at making things.",
+   "seconds": 5.69
   },
   "cost": {
-   "line": "But if you save, you pay for it, unless your interest keeps up. For a house, for the children, for old age.",
-   "seconds": 8.4
+   "line": "One person saves for a house. Others save for their children or for old age. Wages and interest matter too.",
+   "seconds": 8.27
   },
   "build": {
-   "line": "If money kept its worth, you could save for years and know what it will buy.",
-   "seconds": 4.95
+   "line": "What if Ida’s money bought the same amount in thirty-five years? What if it bought her more?",
+   "seconds": 5.82
+  },
+  "oven": {
+   "line": "An oven maker shows Tomás how to improve the airflow. With extra flour and the same hours of work he can bake a quarter more bread.",
+   "seconds": 8.49
+  },
+  "loaves": {
+   "line": "The idea spreads. A hundred loaves become a hundred and twenty-five. Customers still spend a thousand coins between them.",
+   "seconds": 8.81
+  },
+  "price": {
+   "line": "If every loaf sells at the same price, each one now costs eight coins instead of ten.",
+   "seconds": 6.01
+  },
+  "fifth": {
+   "line": "Ida didn’t get a raise. She doesn’t own a share of the bakery. Yet there’s a fifth loaf on her table.",
+   "seconds": 6.25
   },
   "take": {
-   "line": "Economists argue about how much melting is good. But if your money keeps, you can plan for a whole life.",
-   "seconds": 7.35
+   "line": "When a price falls, a stranger’s invention can reach all the way to your kitchen table.",
+   "seconds": 4.64
   },
   "next": {
-   "line": "Could there be money that nobody can simply make more of? For that, we first need a book.",
-   "seconds": 5.59
+   "line": "And if money is just an entry in a book, who gets to write in that book?",
+   "seconds": 4.76
   }
  },
  "de": {
+  "letters": {
+   "line": "Ida will neunzehn Briefe verschicken. Sie hat fünfzehn Euro zwanzig. In Deutschland hat das 2021 genau gereicht.",
+   "seconds": 7.32
+  },
+  "three": {
+   "line": "Vier Jahre später kostet die Marke für denselben Brief fünfundneunzig Cent. Drei Briefe bleiben liegen.",
+   "seconds": 5.4
+  },
+  "basket": {
+   "line": "Ein Preis erzählt nur einen Teil. Über denselben Zeitraum stiegen die Preise für Lebensmittel und alkoholfreie Getränke um fast ein Drittel.",
+   "seconds": 8.27
+  },
   "drawer": {
-   "line": "Jemand legt im Jahr 2002 hundert Euro in eine Schublade. Heute bekommt man dafür rund vierzig Prozent weniger.",
-   "seconds": 6.64
+   "line": "Gehen wir weiter zurück. Hundert Euro liegen seit 2002 unverzinst in einer Schublade. Was kaufen sie 2025 noch?",
+   "seconds": 8.71
   },
   "same": {
-   "line": "Gestohlen hat niemand etwas. Die Scheine liegen noch da. Wo ist es also hin?",
-   "seconds": 4.78
+   "line": "Auf dem Schein steht noch hundert. Gemessen am deutschen Verbraucherpreisindex kauft er so viel wie damals gut vierundsechzig Euro.",
+   "seconds": 6.82
   },
   "idea": {
-   "line": "Stell dir vor, dein Erspartes wäre aus Eis.",
-   "seconds": 2.53
+   "line": "Stell dir vor, du könntest die Kaufkraft in die Hand nehmen.",
+   "seconds": 3.4
   },
   "stepOne": {
-   "line": "Immer wenn eine Bank Geld verleiht, kommt neues Geld in die Welt. Fast jedes Jahr gibt es mehr davon.",
-   "seconds": 5.77
+   "line": "Ein kleines Modell. Zehn Münzen werden für zehn Brote ausgegeben. Jetzt kommen sechs Münzen aus einem neuen Kredit dazu.",
+   "seconds": 7.82
   },
   "stepTwo": {
-   "line": "Aber es gibt nicht genauso viel mehr zu kaufen. Also bekommst du für jeden einzelnen Euro ein bisschen weniger.",
-   "seconds": 5.75
+   "line": "Es gibt jetzt zwölf Brote. Werden alle sechzehn Münzen gleichmäßig dafür ausgegeben, kauft eine Münze noch drei Viertel eines Brotes.",
+   "seconds": 7.97
   },
   "stepThree": {
-   "line": "Zwei Prozent im Jahr, das klingt nach nichts. Nach fünfunddreißig Jahren ist die Hälfte weggeschmolzen.",
-   "seconds": 5.14
+   "line": "Auch kleine Veränderungen sammeln sich an. Steigen Preise jedes Jahr um zwei Prozent, hat unverzinstes Geld nach fünfunddreißig Jahren nur noch etwa die halbe Kaufkraft.",
+   "seconds": 8.82
   },
   "goal": {
-   "line": "Das ist kein Versehen. Die Europäische Zentralbank will zwei Prozent im Jahr. Das ist ihr Sicherheitsabstand zu fallenden Preisen, denn die können Arbeitsplätze kosten.",
-   "seconds": 9.59
+   "line": "Preise können steigen. Sie können gleich bleiben. Oder fallen, wenn uns eine Arbeit immer leichter von der Hand geht.",
+   "seconds": 5.95
   },
   "cost": {
-   "line": "Aber wer spart, bezahlt dafür, wenn die Zinsen nicht mithalten. Fürs Haus, für die Kinder, fürs Alter.",
-   "seconds": 6.58
+   "line": "Ein Mensch spart für ein Haus. Andere für die Kinder oder fürs Alter. Wie weit sie damit kommen, hängt auch von Löhnen und Zinsen ab.",
+   "seconds": 8.19
   },
   "build": {
-   "line": "Würde Geld seinen Wert behalten, könntest du jahrelang sparen und wüsstest, was du einmal dafür bekommst.",
-   "seconds": 5.43
+   "line": "Was wäre, wenn Ida für denselben Betrag in fünfunddreißig Jahren noch genauso viel bekäme? Und was, wenn sie sogar mehr bekäme?",
+   "seconds": 7.11
+  },
+  "oven": {
+   "line": "Eine Ofenbauerin zeigt Tomás, wie die heiße Luft besser zirkuliert. Mit mehr Mehl und in derselben Arbeitszeit backt er ein Viertel mehr Brot.",
+   "seconds": 8.15
+  },
+  "loaves": {
+   "line": "Die Idee verbreitet sich. Hundert Brote werden hundertfünfundzwanzig. Die Kunden geben weiterhin zusammen tausend Münzen aus.",
+   "seconds": 7.18
+  },
+  "price": {
+   "line": "Wenn alle Brote zum selben Preis verkauft werden, kostet eines jetzt acht Münzen statt zehn.",
+   "seconds": 5.36
+  },
+  "fifth": {
+   "line": "Ida hat keine Gehaltserhöhung bekommen. Sie besitzt keinen Anteil an der Backstube. Und trotzdem liegt da jetzt ein fünftes Brot.",
+   "seconds": 6.92
   },
   "take": {
-   "line": "Wie viel Schmelzen gut ist, darüber streiten Ökonomen. Aber mit Geld, das bleibt, kannst du für ein ganzes Leben planen.",
-   "seconds": 7.02
+   "line": "Wenn ein Preis fällt, kann die Erfindung eines fremden Menschen bis zu dir nach Hause kommen.",
+   "seconds": 4.39
   },
   "next": {
-   "line": "Kann es Geld geben, von dem niemand einfach mehr machen kann? Dafür brauchen wir erst einmal ein Buch.",
-   "seconds": 5.04
+   "line": "Und wenn Geld nur noch als Eintrag in einem Buch existiert, wer darf dann in dieses Buch schreiben?",
+   "seconds": 4.88
   }
  }
 }

@@ -1,9 +1,9 @@
 // The sea from very high above: thousands of islands to the edge of the world, and over the roofs the same small book.
-// There is one light for every computer with a copy of the Bitcoin ledger that answered on 24 December 2026.
+// A model of independent verification. Positions, connections and count are illustrative.
 import * as THREE from "three";
 import { camera, isSmall, useSky, world } from "./stage.js";
 
-export const NODES = 23553;
+export const NODES = 20000;
 const LINKS = 8;
 const R = 950;
 const CELL = 13;

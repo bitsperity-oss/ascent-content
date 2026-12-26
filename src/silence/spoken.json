@@ -1,94 +1,110 @@
 {
  "en": {
   "banned": {
-   "line": "If a platform deletes you, you are gone. For everybody, all at once.",
-   "seconds": 5.99
+   "line": "Amara has a song for the first party by the river. Today it’s gone from Ida’s app.",
+   "seconds": 6.01
   },
   "why": {
-   "line": "Because everything you wrote is stored with that one company.",
-   "seconds": 3.6
+   "line": "The platform took her post down. It’s the only place Ida knows to look.",
+   "seconds": 4.84
   },
   "idea": {
-   "line": "On Nostr, your words are in many places. Each of these windows is a computer that somebody runs: a club, a company, a neighbour. It is called a relay.",
-   "seconds": 12.03
+   "line": "On Nostr a club can keep messages. So can a company. Or a neighbour. Each of these computers is called a relay.",
+   "seconds": 8.6
   },
   "stepOne": {
-   "line": "Your app sends what you write to several relays at the same time.",
-   "seconds": 3.81
+   "line": "Amara’s app sends the same signed post to several relays. A window lights up each time a copy arrives.",
+   "seconds": 7.71
   },
   "stepTwo": {
-   "line": "Each of them may say no. It is their house, after all.",
-   "seconds": 4.19
+   "line": "Each operator can say no. They may be out of space, or they may only accept posts from members.",
+   "seconds": 6.9
   },
   "stepThree": {
-   "line": "But your followers’ apps simply look in at another window.",
-   "seconds": 3.89
+   "line": "Ida’s app tries a second relay. This time it finds the song.",
+   "seconds": 4.84
   },
   "try": {
-   "line": "Go on, try to silence her.",
-   "seconds": 2.71
+   "line": "Now imagine every window Ida knows about shuts.",
+   "seconds": 4.19
   },
   "one": {
-   "line": "You can close one. You can close ten. One that stays open is enough.",
-   "seconds": 6.27
+   "line": "The song is still there. One window is still open. Why can’t Ida hear it?",
+   "seconds": 6.0
+  },
+  "ridge": {
+   "line": "She’s looking on the wrong hillside. From here she can’t even see the last window.",
+   "seconds": 5.34
+  },
+  "list": {
+   "line": "That’s why Amara publishes a list. It tells people which relays she sends her posts to.",
+   "seconds": 6.1
   },
   "anybody": {
-   "line": "And anybody can open a new one, without asking for permission. You choose which ones you listen to.",
-   "seconds": 6.93
+   "line": "Ida’s app has a copy of that list. Now it knows where else to look. There it finds Amara’s post.",
+   "seconds": 6.95
   },
   "take": {
-   "line": "Each may say no. Nobody can say no for all.",
-   "seconds": 3.6
+   "line": "A copy has to survive. And someone has to know where to find it.",
+   "seconds": 4.56
   },
   "next": {
-   "line": "But what if one day all of them throw your words away?",
-   "seconds": 3.76
+   "line": "What if one morning even the last window is shut?",
+   "seconds": 3.58
   }
  },
  "de": {
   "banned": {
-   "line": "Löscht dich eine Plattform, bist du weg. Für alle, auf einen Schlag.",
-   "seconds": 3.81
+   "line": "Amara hat ein Lied für die erste Feier am Fluss. Heute ist es aus Idas App verschwunden.",
+   "seconds": 4.9
   },
   "why": {
-   "line": "Denn alles, was du geschrieben hast, liegt bei dieser einen Firma.",
-   "seconds": 3.68
+   "line": "Die Plattform hat ihren Beitrag entfernt. Ida kennt nur diesen einen Ort, an dem sie danach suchen kann.",
+   "seconds": 5.45
   },
   "idea": {
-   "line": "Bei Nostr liegen deine Worte an vielen Orten. Hinter jedem dieser Fenster steht ein Computer, den jemand betreibt: ein Verein, eine Firma, eine Nachbarin. So ein Computer heißt Relay.",
-   "seconds": 11.65
+   "line": "Auf Nostr kann ein Verein Nachrichten aufbewahren. Eine Firma. Eine Nachbarin. Jeder dieser Rechner heißt Relay.",
+   "seconds": 7.29
   },
   "stepOne": {
-   "line": "Was du schreibst, schickt deine App an mehrere Relays gleichzeitig.",
-   "seconds": 3.98
+   "line": "Amaras App schickt denselben unterschriebenen Beitrag an mehrere Relays. Hier leuchtet ein Fenster, wenn eine Kopie ankommt.",
+   "seconds": 6.74
   },
   "stepTwo": {
-   "line": "Jedes davon darf Nein sagen. Es ist ja sein Haus.",
-   "seconds": 3.22
+   "line": "Jeder Betreiber kann Nein sagen. Vielleicht ist sein Speicher voll. Vielleicht nimmt er nur Beiträge von Mitgliedern an.",
+   "seconds": 6.67
   },
   "stepThree": {
-   "line": "Aber die Apps deiner Follower schauen dann einfach bei einem anderen Fenster vorbei.",
-   "seconds": 3.75
+   "line": "Idas App fragt bei einem zweiten Relay nach. Diesmal findet sie das Lied.",
+   "seconds": 4.02
   },
   "try": {
-   "line": "Na los, versuch mal, sie zum Schweigen zu bringen.",
-   "seconds": 2.53
+   "line": "Aber stell dir vor, die Fenster, die Ida kennt, gehen alle zu.",
+   "seconds": 3.06
   },
   "one": {
-   "line": "Du kannst eins zumachen. Du kannst zehn zumachen. Es genügt, wenn eins offen bleibt.",
-   "seconds": 5.05
+   "line": "Das Lied ist noch da. Ein Fenster steht noch offen. Warum hört Ida nichts?",
+   "seconds": 4.58
+  },
+  "ridge": {
+   "line": "Sie sucht am falschen Hang. Von hier aus sieht sie das letzte Fenster gar nicht.",
+   "seconds": 4.34
+  },
+  "list": {
+   "line": "Deshalb veröffentlicht Amara eine Liste. Darauf stehen die Adressen der Relays, an die sie schreibt.",
+   "seconds": 5.68
   },
   "anybody": {
-   "line": "Und jeder darf ein neues aufmachen, ohne jemanden zu fragen. Bei welchen du zuhörst, suchst du dir aus.",
-   "seconds": 6.42
+   "line": "Ida hat diese Liste in ihrer App. Jetzt weiß die App, wo sie suchen kann. Dort bekommt sie Amaras Nachricht.",
+   "seconds": 6.16
   },
   "take": {
-   "line": "Jedes darf Nein sagen. Keins kann es für alle.",
-   "seconds": 2.72
+   "line": "Eine Kopie muss überleben. Und jemand muss den Weg zu ihr kennen.",
+   "seconds": 3.97
   },
   "next": {
-   "line": "Und wenn eines Tages alle deine Worte wegwerfen?",
-   "seconds": 2.29
+   "line": "Und wenn eines Morgens auch das letzte Fenster zu ist?",
+   "seconds": 3.44
   }
  }
 }

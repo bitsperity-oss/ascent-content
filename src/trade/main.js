@@ -8,6 +8,7 @@ import { createWords } from "../../shared/together/words.js";
 import { buildCrowd, LOOK, spots, uniforms as crowdKnows } from "./crowd.js";
 import { createDays, createSquare, EVENING, GOODS, GRAMS, nextHand, PEOPLE, SHELL, SWAPS } from "./model.js";
 import { createMusic } from "./music.js";
+import { lastLoaf, pricebook } from "./pricebook.js";
 import { lines } from "./lines.js";
 import { buildHand, buildPeople, buildScale, buildTown, fly, folk, handsOf, items, knock, PILE, rings, scale, stepItems, stepPeople, stepScale } from "./square.js";
 import { audience, camera, canvas, draw, fit, lens, paint, print, scene, sunSpot, warm, world } from "./stage.js";
@@ -390,17 +391,12 @@ function quiet(...all) {
     setTimeout(() => (one.box.remove(), labels.splice(labels.indexOf(one), 1)), 700);
   }
 }
-const invite = Object.assign(document.createElement("button"), { type: "button", id: "invite", disabled: true });
-document.body.append(invite);
 function layLabels() {
   for (const { box, put } of labels) {
     const { x, y } = put(), half = box.offsetWidth / 2 + 10;
     box.style.transform = `translate(${clamp(x, half, Math.max(half, film.W - half)).toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
   }
-  if (invite.classList.contains("shown")) {
-    const [a, b] = [POTTER, BAKER].map((i) => atFeet(i)()), y = Math.max(a.y, b.y) + (isLow() ? 16 : 14);
-    invite.style.transform = `translate(${((a.x + b.x) / 2).toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
-  }
+
 }
 /** In front of somebody's feet, a little lower than they are. */
 const atFeet = (i) => () => {
@@ -478,7 +474,6 @@ const teller = createTeller(film, sound, words, times);
 const { tell } = teller;
 function name() {
   if (!words.of) return;
-  invite.textContent = words.of("let");
   labels.forEach(fill);
 }
 /** Kept when the narrator has said so much of a line. */
@@ -511,7 +506,7 @@ async function shoes() {
   quiet(...tags);
   for (const i of [YOU, COBBLER]) clouds[i].until = 0;
 }
-/** Two whose wishes meet. One tap, and they swap. */
+/** They exchange glances before they exchange goods. */
 async function swap() {
   act = "swap";
   sound.mood("warm", { loud: 0.2, open: 620, seconds: 2 });
@@ -522,31 +517,9 @@ async function swap() {
   await film.wait(0.9);
   long(BAKER, good.jug, 2.6);
   await film.wait(0.4);
-  let isAsked = false;
-  const ask = (event) => {
-    if (event?.type === "pointerdown" && !isOnPair(event)) return;
-    film.touched();
-    isAsked = true;
-  };
-  invite.disabled = false;
-  invite.classList.add("shown");
-  invite.onclick = ask;
-  canvas.addEventListener("pointerdown", ask);
-  canvas.classList.add("asks");
-  void (async () => {
-    for (let n = 0; !isAsked; n++) {
-      think(POTTER, 3, good.loaf);
-      think(BAKER, 3, good.jug);
-      await film.until(() => isAsked, 1.5);
-      if (!isAsked) long(n % 2 ? BAKER : POTTER, n % 2 ? good.jug : good.loaf, 1.4);
-    }
-  })();
-  await film.until(() => isAsked, 5);
-  isAsked = true;
-  canvas.removeEventListener("pointerdown", ask);
-  canvas.classList.remove("asks");
-  invite.classList.remove("shown");
-  invite.disabled = true;
+  think(POTTER, 3, good.loaf);
+  think(BAKER, 3, good.jug);
+  await film.wait(Math.max(0.45, teller.at("swap", words.language === "de" ? "Beide" : "They look") - 1.3));
   for (const i of [POTTER, BAKER]) (folk[i].longing = 0), (clouds[i].until = 0);
   trade(POTTER, BAKER, { seconds: 1.05 });
   music.loud = 0.9;
@@ -557,14 +530,10 @@ async function swap() {
   await line;
   await film.wait(0.5);
 }
-const isOnPair = ({ clientX, clientY }) => [POTTER, BAKER].some((i) => {
-  const { x, y } = onScreen(spot.copy(folk[i].at).setY(1.3)), reach = (film.H / eye.now.far / 0.42) * 1.5;
-  return hypot(x - clientX, y - clientY) < Math.max(56, reach);
-});
 /** The scale under the square shows what it has shown before. */
 async function richer() {
   act = "richer";
-  teller.ready("why", "stepOne", "stepTwo");
+  teller.ready("why", "edge", "stepOne", "stepTwo");
   const seen = goTo("scale", 2.6);
   await film.wait(1.7);
   const line = tell("richer", { rest: 0.7 });
@@ -723,7 +692,7 @@ async function shell() {
 /** The whole square starts to move. */
 async function money() {
   act = "clock";
-  teller.ready("money", "good", "take", "next");
+  teller.ready("money", "pairs", "prices", "good", "take", "next");
   sound.hush(0.1);
   for (const p of folk) watch(p.i, items[SHELL], 2);
   // One breath in which nothing moves.
@@ -746,14 +715,60 @@ async function money() {
   const line = tell("money", { rest: 0.9 });
   await film.wait(1.6);
   void goTo("over", 6.5);
+  void sound.cue("pairs");
   await line;
   quiet(tag);
+}
+
+/** One loaf less can change the decision. */
+async function margin() {
+  act = "margin";
+  const shot = lastLoaf(film, words);
+  await shot.fade(1);
+  const cue = teller.at("edge", words.language === "de" ? "letztes" : "last loaf");
+  const line = tell("edge", { rest: 0.9 });
+  void sound.cue("crust", { late: cue, level: 0.75 });
+  await film.during(Math.max(1.75, cue + 0.84), (k) => (shot.state.gone = k));
+  await film.during(1.45, (k) => (shot.state.focus = smooth(k)));
+  await line;
+  await shot.fade(0);
+  shot.remove();
+}
+
+async function quotes() {
+  act = "pairs";
+  void film.during(1.5, (k) => ((music.loud = 1 - smooth(k) * 0.84), (music.drum = 1 - smooth(k))));
+  const shot = pricebook(film, words);
+  film.comparisons = shot.example;
+  const { state } = shot;
+  await shot.fade(1);
+  const at = (key, de, en) => teller.at(key, words.language === "de" ? de : en);
+  const pairs = tell("pairs", { rest: 0.92 });
+  await film.wait(0.45);
+  await film.during(Math.max(1.2, at("pairs", "fünfundvierzig", "forty-five") - 0.36), (k) => (state.threads = k));
+  void sound.cue("wood", { level: 0.43 });
+  await pairs;
+  act = "prices";
+  const prices = tell("prices", { rest: 1.45 });
+  const a = at("prices", "Zwei Muscheln", "Two shells");
+  const b = at("prices", "sechs", "six");
+  const d = at("prices", "Also drei", "That’s three");
+  await film.during(a, (k) => (state.quotes = smooth(k * 1.74)));
+  void film.during(0.43, (k) => (state.bread = smooth(k)));
+  await film.wait(b - a);
+  void film.during(0.43, (k) => (state.jug = smooth(k)));
+  await film.wait(d - b);
+  void sound.cue("wood", { level: 0.6 });
+  await film.during(0.86, (k) => (state.equal = smooth(k)));
+  await prices;
+  await shot.fade(0);
+  shot.remove();
 }
 /** The shell in a hand: what makes it good for this. */
 async function keeps() {
   act = "good";
   void film.during(4.5, (k) => setEvening(0.85 * smoother(k), mix(1, 0.62, smoother(k))));
-  void film.during(3, (k) => ((music.loud = 1 - smooth(k) * 0.7), (music.drum = 1 - smooth(k))));
+  void film.during(2, (k) => (music.loud = 0.16 + smooth(k) * 0.14));
   sound.mood("open", { loud: 0.35, open: 800, seconds: 2 });
   show(EARLIER);
   void goTo("hand", 3);
@@ -761,8 +776,12 @@ async function keeps() {
   const line = tell("good", { rest: 0.8 });
   const at = (x, y) => () => { const { x: a, y: b } = onScreen(hand.shell.getWorldPosition(spot)), high = film.isTall ? film.W * 0.72 : film.H; return { x: a + x * high, y: b + y * high }; };
   const tags = [];
-  for (const [n, [part, key, x, y]] of [[0.24, "rare", -0.36, -0.16], [0.16, "lasts", 0, -0.29], [0.16, "nobody", 0.36, -0.16]].entries()) {
-    await said("good", part);
+  let elapsed = 0;
+  const cues = [["haltbar", "should last", "lasts", -0.37, -0.16], ["schwer", "hard to make", "nobody", 0, -0.29], ["selten", "rare", "rare", 0.37, -0.16]];
+  for (const [n, [de, en, key, x, y]] of cues.entries()) {
+    const mark = teller.at("good", words.language === "de" ? de : en);
+    await film.wait(Math.max(0, mark - elapsed));
+    elapsed = mark;
     tags.push(label(film.isTall ? at(0, -0.66 + n * 0.155) : at(x, y), shows(key)));
     sound.note("glass", [74, 78, 81][n], { loud: 0.09, wet: 0.9 });
   }
@@ -873,4 +892,4 @@ Object.defineProperties(film, {
 isReady = true;
 film.start();
 await opened;
-for (const scene of [shoes, swap, richer, why, both, stuck, shell, money, keeps, strangers, next]) await scene();
+for (const scene of [shoes, swap, richer, why, margin, both, stuck, shell, money, quotes, keeps, strangers, next]) await scene();

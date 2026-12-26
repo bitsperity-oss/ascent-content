@@ -5,12 +5,12 @@
     "de": "Der letzte Tropfen"
   },
   "summary": {
-    "en": "How many euros will there be in ten years? Nobody knows. With bitcoin, you can work it out.",
-    "de": "Wie viele Euro gibt es in zehn Jahren? Das weiß niemand. Bei Bitcoin kannst du es ausrechnen."
+    "en": "The flow halves. The lake rises. Why does the price still move? A bakery reveals three ways to use money.",
+    "de": "Der Zufluss halbiert sich. Der See steigt. Wieso schwankt der Preis? An der Bäckerei entdecken wir die drei Rollen von Geld."
   },
   "description": {
-    "en": "New euros are made when a bank lends money, they vanish when it is paid back, and nowhere is it written how many there may be. Bitcoin, a kind of money that exists only on computers, works differently: the number was settled before the first one existed.\n\nThis film shows how that works, in three steps and with one picture: a waterfall as high as a mountain that gets half as wide about every four years, until a single drop is left around the year 2140. You see who gets the new ones, why nobody can add any, and a sum that you can do yourself.\n\nFor everybody who has never heard of any of this. About two minutes, with a narrator. No prices, no advice.",
-    "de": "Neue Euro entstehen, wenn eine Bank Geld verleiht, sie verschwinden, wenn es zurückgezahlt wird, und nirgends steht, wie viele es werden dürfen. Bitcoin, ein Geld, das es nur auf Computern gibt, funktioniert anders: Die Menge stand fest, bevor es den ersten gab.\n\nDieser Film zeigt in drei Schritten, wie das geht, mit einem einzigen Bild: einem Wasserfall, so hoch wie ein Berg, der etwa alle vier Jahre halb so breit wird, bis um das Jahr 2140 ein letzter Tropfen übrig bleibt. Du siehst, wer die neuen bekommt, warum niemand welche dazutun kann, und eine Rechnung, die du selbst nachrechnen kannst.\n\nFür alle, die noch nie davon gehört haben. Etwa zwei Minuten, mit Erzählstimme. Keine Kurse, kein Rat."
+    "en": "From the first block to the last satoshi. The waterfall follows Bitcoin’s issuance rule. People decide what goes on the price tag.\n\nWe explore a possible path from store of value to medium of exchange to unit of account. Two markets separate velocity from depth. Fourteen waves turn into 5,114 lights. Watch what happened to the big jumps and to a typical day.",
+    "de": "Vom ersten Bitcoin-Block bis zum letzten Satoshi. Der Wasserfall folgt der Ausgaberegel. Was auf Tomás’ Preisschild steht, entscheiden Menschen.\n\nWir verfolgen Bitcoin als Wertspeicher, Tauschmittel und Recheneinheit. Zwei Märkte zeigen, warum Umlaufgeschwindigkeit und Markttiefe verschiedene Dinge sind. Aus 14 Wellen werden 5.114 Lichter. Wurden die großen Sprünge seltener? Was änderte sich an einem typischen Tag?"
   },
   "kind": "film",
   "place": [
@@ -32,7 +32,7 @@
     "de"
   ],
   "preview": "preview.webp",
-  "minutes": 2,
+  "minutes": 5,
   "devices": [
     "phone",
     "desktop"

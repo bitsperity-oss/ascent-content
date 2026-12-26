@@ -4,9 +4,8 @@ import { renderer } from "../print.js";
 import { cards } from "./stage.js";
 import { LENS, space } from "./optics.js";
 
-const loader = new THREE.TextureLoader();
-/** file, r and phase in the ring. The picture keeps its shape, whatever that is. */
-export function createPicture({ file, ring, phase, high = 0.55, size = 1 }) {
+/** Image, radius and phase in the ring. The picture keeps its shape, whatever that is. */
+export function createPicture({ image, ring, phase, high = 0.55, size = 1 }) {
   const uniforms = { ...space, picture: { value: null }, shape: { value: 1.6 }, ring: { value: new THREE.Vector3(9, 0, 0) }, near: { value: 0 }, box: { value: new THREE.Vector4(0, 0, 1, 1) }, shown: { value: 0 }, lit: { value: 0 }, wide: { value: size }, crop: { value: 1 } };
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2, 36, 26),
@@ -47,18 +46,20 @@ void main(){
   );
   mesh.frustumCulled = false;
   cards.add(mesh);
-  const picture = { mesh, uniforms, ring, phase, high, near: 0, isSeen: false, file, at: new THREE.Vector3() };
-  picture.load = (name) =>
-    loader.load(name, (t) => {
-      t.colorSpace = THREE.NoColorSpace;
-      t.generateMipmaps = true;
-      t.minFilter = THREE.LinearMipmapLinearFilter;
-      t.anisotropy = 8;
-      uniforms.picture.value = t;
-      renderer.initTexture(t);
-      picture.shape = t.image.width / t.image.height;
-    });
-  picture.load(file);
+  const picture = { mesh, uniforms, ring, phase, high, near: 0, isSeen: false, image, at: new THREE.Vector3() };
+  picture.load = (canvas) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = THREE.NoColorSpace;
+    t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.anisotropy = 8;
+    uniforms.picture.value?.dispose();
+    uniforms.picture.value = t;
+    renderer.initTexture(t);
+    picture.image = canvas;
+    picture.shape = canvas.width / canvas.height;
+  };
+  picture.load(image);
   picture.move = (spun) => {
     const angle = picture.phase + spun / ring ** 1.5;
     picture.at.set(Math.cos(angle) * ring, picture.high, Math.sin(angle) * ring);

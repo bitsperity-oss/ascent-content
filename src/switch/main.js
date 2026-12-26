@@ -1,6 +1,7 @@
 // One Switch: a valley that hangs on one lamp, one command that ends it, and lamps that belong to those who carry them.
 import { clamp, createFilm, follow, isCalm, mix, smooth, smoother } from "../../shared/together/film.js";
 import { SCALE, sound } from "../../shared/together/sound.js";
+import { reach } from "../../shared/together/reach.js";
 import { opening } from "../../shared/together/star.js";
 import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
@@ -152,7 +153,6 @@ const over = (place, up = 0, side = 0) => () => {
 };
 const spot = (x, y, z) => () => p3.set(x, y, z);
 const head = (one) => () => one.head(p3);
-const lantern = (one) => () => one.lantern.position(p3);
 function lay() {
   for (const { box: box_, put } of labels) {
     const { x, y, up = 0, side = 0 } = put();
@@ -160,21 +160,9 @@ function lay() {
     const at = x + side * half;
     box_.style.transform = `translate(${clamp(at, half + 10, Math.max(half + 10, film.W - half - 10))}px, ${y - up}px) translate(-50%, -100%)`;
   }
-  if (!pass.hidden) {
-    const { x, y } = over(lantern(cast.amara))();
-    const size = clamp(film.H * 0.13, 84, 130);
-    Object.assign(pass.style, { width: `${size}px`, height: `${size}px`, transform: `translate(${x - size / 2}px, ${y - size / 2}px)` });
-  }
 }
-/** The one touch of the film: her light goes to the neighbour. */
-const pass = $("pass");
-pass.onclick = () => {
-  film.touched();
-  state.isPassed = true;
-};
 function name() {
   if (!words.of) return;
-  pass.setAttribute("aria-label", words.of("pass_"));
   labels.forEach(fill);
 }
 
@@ -278,17 +266,48 @@ const DOING = film.isTall
   ? [["photos", [-160, 78, -70]], ["chats", [-120, 14, 20]]]
   : [["photos", [-390, 92, -120]], ["chats", [-190, 44, -10]], ["work", [120, 112, -190]], ["shopping", [450, 88, -90]]];
 
-/** One company, one lamp, and three billion people who hang on it. */
+/** An edit on the light. The next time we stand here a bridge will span the gorge. */
+async function bakery() {
+  const view = reach(film, { close: 1, opacity: 1, minutes: true });
+  state.act = "bread";
+  teller.ready("bread", "detour", "plan");
+  void sound.cue("first-light", { late: 1.4 });
+  sound.mood("alone", { loud: 0.16, open: 340 });
+  await opening(film, { to: view.light, hold: 0.5, seconds: 1.6 });
+  void sound.cue("tray", { pan: 0.18 });
+  await film.wait(1.09);
+  void sound.cue("stream");
+  const warm = tell("bread");
+  await film.wait(teller.at("bread", words.language === "de" ? "Drüben" : "Across"));
+  void view.pan("close", 0, times[words.language].bread * 0.88 + 1.8, smoother);
+  await warm;
+  state.act = "detour";
+  const walk = tell("detour", { rest: 0.78 });
+  await film.wait(1.6);
+  void view.pan("way", 1, times[words.language].detour * 0.58);
+  await walk;
+  state.act = "plan";
+  const paper = tell("plan", { rest: 0.7 });
+  void sound.cue("nib", { duration: 3.6, fade: 0.32 });
+  await film.wait(teller.at("plan", words.language === "de" ? "Steg" : "footbridge"));
+  await view.pan("ink", 1, 2.8);
+  await film.wait(0.7);
+  void sound.cue("page", { level: 0.83 });
+  await Promise.all([paper, view.fade(0, 1.6)]);
+  view.remove();
+}
+
+/** One switch feeds the entire valley. */
+
 async function outage() {
   cutTo("evening");
   cord.now(true);
   teller.ready("outage", "command", "hang");
   sound.mood("open", { loud: 0.22, open: 420 });
+  await bakery();
   voices.sea(0.8);
   voices.evening(true);
   void film.during(24, (k) => !state.isDark && (go.hour = mix(21.0, 21.32, k)));
-  const lamp = () => ({ ...valley.project(PLACES.mast.x, PLACES.mast.lamp, PLACES.mast.z), size: 62 });
-  await opening(film, { to: lamp, hold: 0.45, seconds: 1.5 });
   state.act = "outage";
   void fly("leaning", 18, smooth);
   // What hangs on the lamp: the light runs along the cables to the houses.
@@ -381,15 +400,13 @@ async function own() {
   cast.amara.pose("reach", 0.5);
   cast.jonas.over("lift", 0.35);
   cast.row[0].over("lift", 0.35);
-  // From now on a touch is enough. Nobody has to.
   state.act = "pass";
-  pass.hidden = false;
   void fly("close", 5, smooth);
   await line;
 
   const second = tell("pass", { rest: 0.5 });
-  await film.until(() => state.isPassed, times[words.language].pass * 0.52);
-  pass.hidden = true;
+  await film.wait(0.35);
+  state.isPassed = true;
   await hand2(cast.nora, cast.amara);
   cast.nora.pose("lift", 0.35);
   const hers = label(over(head(cast.amara), film.isTall ? 34 : isLow() ? 26 : 44, film.isTall ? 0.3 : isLow() ? 0.6 : 0.15), () => [words.of("neighbour")], "gold");
@@ -399,7 +416,6 @@ async function own() {
 /** From hand to hand, and one that goes out. */
 async function nobody() {
   state.act = "nobody";
-  const line = tell("nobody", { rest: 0.6 });
   void fly("row", 2.8);
   sound.mood("lift", { loud: 0.45, open: 800, seconds: 4 });
   cast.amara.lookAt(cast.jonas.group);
@@ -423,6 +439,8 @@ async function nobody() {
   }
   await film.wait(0.25);
   // One goes out, all others burn on.
+  const line = tell("nobody", { rest: 0.6 });
+  await film.wait(teller.at("nobody", words.language === "de" ? "Lampe" : "light"));
   one.wanted = 0;
   state.isOut = true;
   sound.air({ from: 1400, to: 300, seconds: 0.5, loud: 0.12, attack: 0.02 });
@@ -443,7 +461,7 @@ async function steps() {
   sound.mood("night", { loud: 0.45, open: 420, seconds: 2 });
   void fly("whole", 3);
   void film.during(2.5, (k) => (go.stars = mix(0.9, 0.14, smooth(k))));
-  void film.during(2, (k) => (go.exposure = mix(1.1, 1.3, k)));
+  void film.during(2, (k) => (go.exposure = mix(1.1, 1.15, k)));
   void film.wait(1.3).then(() => {
     void film.during(1.8, (k) => (pictures.come.value = smooth(k)));
     lines.three.strong.value = 0.9;
@@ -494,13 +512,13 @@ async function called() {
   state.act = "box";
   quiet(mark);
   void film.during(1.5, (k) => (box.light.value = smooth(k)));
-  void film.during(2, (k) => (go.exposure = mix(1.3, 1.05, k)));
+  void film.during(2, (k) => (go.exposure = mix(1.15, 1.05, k)));
   await fly("box", 1.9);
   const all = [
     label(over(() => p3.copy(box.at(box.computer, 0.045)), film.isTall ? 16 : 26, film.isTall ? 0.05 : 0.15), () => [words.of("computer")], "gold"),
     label(over(() => p3.copy(box.at(box.book, 0.045)), film.isTall ? 16 : 26, film.isTall ? -0.3 : -0.15), () => [words.of("book")]),
   ];
-  await film.wait(Math.max(0.5, times[words.language].name * 0.4 - 1.9 - 0.5));
+  await film.wait(Math.max(1.7, times[words.language].name * 0.27));
   quiet(...all);
   state.act = "net";
   void fly("whole", 2.4);

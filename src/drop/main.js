@@ -5,7 +5,7 @@ import { sound } from "../../shared/together/sound.js";
 import { opening } from "../../shared/together/star.js";
 import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
-import { ALL, dayOf, epochOf, issued, LAST, PERIOD, share, subsidy } from "./clock.js";
+import { ALL, dayOf, issued, LAST, PERIOD, share, subsidy } from "./clock.js";
 import { blink, label, layLabels, quiet, relabel } from "./labels.js";
 import { lines } from "./lines.js";
 import { BANK, bank, DOOR, GROUND, heightOf, lend, moveBank, showBank, TOWER } from "./night/bank.js";
@@ -21,10 +21,10 @@ import { camera, draw, fit, FOOT, HIGH, isSmall, lens, renderer, WALL, world } f
 import times from "./voice.json";
 import { voice } from "./voice.js";
 
-const button = document.querySelector("#time");
+import { seasons } from "./winter.js";
+
 const drawn = document.querySelector("#drawn");
 const sum = document.querySelector("#sum");
-const today = epochOf(new Date());
 
 const state = {
   act: "opening",
@@ -39,7 +39,7 @@ const state = {
   isNear: false,
   kick: 0,
   lent: 0,
-  isAsked: false,
+  inShop: false,
 };
 const swing = { at: 0, go: 0 };
 
@@ -221,7 +221,7 @@ function halve(n) {
   sound.mood(chords[Math.min(n, chords.length - 1)], { loud: n < 2 ? 0.18 : Math.max(0.12, 0.5 - Math.abs(n - 6) * 0.05), open: 420 + 45 * Math.min(n, 10), seconds: 1.2 });
 }
 
-const film = createFilm({ step, draw: (dt) => film.isBlind || draw(dt, state.isNear && overWorld), highest: isSmall ? 1.75 : 1.5, resize: (one) => {
+const film = createFilm({ step, draw: (dt) => film.isBlind || state.inShop || draw(dt, state.isNear && overWorld), highest: isSmall ? 1.75 : 1.5, resize: (one) => {
   fit(one);
   // The year lies where nothing else is, as large as the window allows.
   water.signAt.value.set(film.isTall ? 0.012 : 0, film.isTall ? 0.09 : isLow() ? 0.072 : 0.077, film.isTall ? 0.17 : 0.16);
@@ -231,22 +231,12 @@ const words = createWords(film, sound, lines, () => queueMicrotask(named));
 const teller = createTeller(film, sound, words, times);
 const { tell } = teller;
 function named() {
-  button.querySelector("span").textContent = words.of("run");
   relabel();
 }
 /** Waits until the narrator comes to a word of the line that begins now. */
-const cue = (line, name) => {
-  const text = words.of(line);
-  const from = text.indexOf(words.of("cues")[name]);
-  if (from < 0) throw new Error(`${line} does not say ${name}`);
-  return film.wait(0.3 + (from / text.length) * times[words.language][line]);
-};
-/** The time between two cues of one line. */
-const cueFrom = (line, first, then) => {
-  const text = words.of(line);
-  const { [first]: a, [then]: b } = words.of("cues");
-  return film.wait(((text.indexOf(b) - text.indexOf(a)) / text.length) * times[words.language][line]);
-};
+const atPhrase = (line, name) => teller.at(line, words.of("cues")[name]);
+const cue = (line, name) => film.wait(atPhrase(line, name));
+const cueFrom = (line, first, then) => film.wait(atPhrase(line, then) - atPhrase(line, first));
 const say = (key) => () => [words.of(key)];
 const mark = (put, lines, className) => label(film, put, lines, className);
 const number = (value, digits = 0) => value.toLocaleString(words.language, { maximumFractionDigits: 8, minimumFractionDigits: digits });
@@ -416,7 +406,8 @@ async function idea() {
   // The first one, on the third of January 2009.
   state.isDry = false;
   sound.thump({ note: 26, loud: 0.8, seconds: 2.4 });
-  sound.air({ from: 300, to: 900, seconds: 3, loud: 0.3, attack: 1.4, wet: 0.7 });
+  void sound.cue("cascade");
+  sound.air({ from: 300, to: 900, seconds: 3, loud: 0.068, attack: 1.4, wet: 0.7 });
   if (!isCalm) state.kick = 0.4;
   const { value: star } = world.star;
   void film.during(4, (k) => (star.w = smooth(k)));
@@ -507,19 +498,9 @@ async function halving() {
   }, () => [coins(subsidy(Math.min(halvings, LAST - 1))), words.of("fresh"), words.of("everyTen")], "big");
   fresh.isLive = true;
   const said = tell("stepTwo", { rest: 0.2 });
-  // The one touch. Who does nothing sees it all the same.
-  let isTouched = false;
-  await film.wait(1.4);
-  button.hidden = false;
-  state.isAsked = true;
-  requestAnimationFrame(() => button.classList.add("shown"));
-  button.onclick = () => (isTouched = true);
-  await film.until(() => isTouched, 5);
-  state.isAsked = false;
-  button.classList.add("pressed");
+  const atHalf = teller.at("stepTwo", words.language === "de" ? "halbiert" : "flow halves");
+  await film.wait(Math.max(1.7, atHalf - 1.6));
   sound.note("bowl", 57, { loud: 0.3 });
-  void film.wait(0.35).then(() => button.classList.remove("shown"));
-  void film.wait(0.9).then(() => (button.hidden = true));
   const end = mark(() => {
     const { x, y } = pointOf(...pointOn(1));
     return film.isTall ? { x: x + 4, y: y - 22, side: -1 } : isLow() ? { x: x + 18, y: y + 6, side: 1 } : { x, y: y - 24 };
@@ -534,15 +515,20 @@ async function halving() {
   const beside = () => ({ x: film.W * 0.5, y: film.H * 0.555 });
   const halved = mark(beside, say("halved"), "gold mid");
   await said;
+  // Hold the flow at 25 BTC per block while the level keeps rising.
+  const lake = tell("lake", { rest: 0.7 });
+  void sound.cue("spillway", { level: 0.8 });
+  await go(1.83, times[words.language].lake * 0.94, smooth);
+  await lake;
   for (const [n, seconds] of [[2, 1.5], [3, 1.3], [4, 1.2]]) {
     await go(n, seconds);
     blink(halved);
   }
-  await go(today, 0.7, outCubic);
+  await film.wait(0.7);
   quiet(halved);
   state.rush = 0;
-  // Here we are.
-  const here = mark(() => ({ x: film.W / 2, y: pointOf(0, world.level.value, 380).y - 18 }), say("today"), "gold mid");
+  // Fourth halving.
+  const here = mark(() => ({ x: film.W / 2, y: pointOf(0, world.level.value, 380).y - 18 }), say("fourth"), "gold mid");
   sound.note("glass", 74, { loud: 0.14 });
   void film.during(0.8, (k) => (watcher.raise.value = smoother(k)));
   await film.wait(1.3);
@@ -735,6 +721,7 @@ function split() {
 }
 async function parts() {
   act("parts");
+  teller.ready("honest", "young", "save", "bread");
   void fly(["quiet"], 2.6);
   const { from, light, away, scale } = motes;
   from.value.set(0, film.isTall ? 86 : 74, film.isTall ? 480 : 520);
@@ -767,49 +754,11 @@ async function parts() {
   void sign(0, 1.2);
 }
 
-// ---------------------------------------------------------------- what nobody knows, and what anybody can work out
+// A known sum. A very different question about what it will buy.
 async function honest() {
   act("honest");
   sound.mood("night", { loud: 0.32, open: 560 });
-  const said = tell("honest", { rest: 1 });
-  const jumps = cue("honest", "jumps");
-  const many = cue("honest", "many");
-  // A price that jumps. It is made up, and it means no real one.
-  const line = shape("path", { d: "" }, "price");
-  const tip = shape("circle", { r: 6 }, "head-of-price");
-  let seed = 23;
-  const random = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
-  const points = [0];
-  for (let i = 1; i < 60; i++) points.push(points[i - 1] * 0.86 + (random() - 0.5) * (i % 7 === 0 ? 1.5 : 0.75));
-  const most = Math.max(...points.map(Math.abs));
-  const price = { k: 0.02, light: 1 };
-  const place = (i) => [film.W * mix(film.isTall ? 0.08 : 0.2, film.isTall ? 0.92 : 0.8, i / 59), film.H * (film.isTall ? 0.42 : 0.43) - (points[i] / most) * film.H * (film.isTall ? 0.1 : 0.13)];
-  sketch = () => {
-    const to = price.k * 59;
-    const whole = Math.floor(to);
-    const [a, b] = [place(whole), place(Math.min(59, whole + 1))];
-    const last = [mix(a[0], b[0], to - whole), mix(a[1], b[1], to - whole)];
-    line.setAttribute("d", `M${[...points.slice(0, whole + 1).map((_, i) => place(i)), last].map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L")}`);
-    tip.setAttribute("cx", last[0]);
-    tip.setAttribute("cy", last[1]);
-    drawn.style.opacity = price.light;
-  };
-  const name = mark(() => ({ x: film.W / 2, y: film.H * (film.isTall ? 0.25 : 0.225) }), () => [`${words.of("price")}: ?`], "mid");
-  let heard = 0;
-  void film.during(0.3 + times[words.language].honest * 0.55, (k) => {
-    price.k = Math.max(0.02, k);
-    const now = Math.floor(k * 20);
-    if (now > heard) sound.note("glass", 66 + Math.round((points[now * 2 + 1] / most) * 9), { loud: 0.05, pan: k * 1.6 - 0.8 }), (heard = now);
-  });
-  await jumps;
-  blink(name);
-  await many;
-  void film.during(0.5, (k) => (price.light = 1 - k)).then(() => {
-    erase();
-    drawn.style.opacity = "";
-  });
-  quiet(name);
-  await film.wait(0.45);
+  await film.wait(0.6);
   // What anybody can add up: so many pages, times so much for each.
   const row = (cells, className = "", kind = "td") => {
     const one = Object.assign(document.createElement("tr"), { className });
@@ -826,10 +775,13 @@ async function honest() {
     sound.note("glass", [62, 66, 69, 71, 74][i], { loud: 0.14, wet: 0.9 });
   }
   sound.mood("home", { loud: 0.4, open: 900, seconds: 2 });
-  await said;
-  await film.wait(0.3);
+  await film.wait(2.2);
+  const said = tell("honest", { rest: 0.7 });
+  await film.wait(teller.at("honest", words.language === "de" ? "Der Preis" : "The price"));
   for (const one of [...rows, total]) one.classList.remove("shown");
-  void film.wait(0.5).then(() => (sum.hidden = true));
+  await film.wait(0.5);
+  sum.hidden = true;
+  await seasons(film, words, teller, sound, said);
 }
 
 async function home() {
@@ -885,7 +837,7 @@ async function start() {
 }
 
 Object.assign(film, {
-  sound, state, world, water, river, crowd, motes, bead, pillar, bank, camera, pointOf, today, words, voice, pearlsInTheAir,
+  sound, state, world, water, river, crowd, motes, bead, pillar, bank, camera, pointOf, words, voice, pearlsInTheAir,
   /** For the tour: runs until something is so. */
   async to(test, most = 240) {
     film.isBlind = true;

@@ -4,8 +4,9 @@ import { clamp, follow, isCalm, mix, outBack, outCubic, smooth } from "../../sha
 import { sound } from "../../shared/together/sound.js";
 import { opening } from "../../shared/together/star.js";
 import { camera, canvas, renderer, sky, world } from "./stage.js";
+import { archive, printPhoto } from "./photograph.js";
 import { bedAt, mark, outer, sea } from "./beach.js";
-import { act, crab, film, flyTo, ghost, ghostWrite, grains, gulls, hand, HIGH, isLow, jonas, laid, jumpTo, long, others, paper, pointAt, POST, posted, rays, rules, stick, teller, tide, TOWER, tower, ufo, WIDE, words, written } from "./play.js";
+import { act, crab, film, flyTo, ghost, ghostWrite, grains, gulls, HIGH, isLow, jonas, laid, jumpTo, long, others, paper, pointAt, POST, posted, rays, stick, teller, tide, TOWER, tower, ufo, WIDE, words, written } from "./play.js";
 import { card, change, label, make, nameAgain, press, putAway, quiet } from "./labels.js";
 import { DRAWN, lettering, widthOf } from "./letters.js";
 import { noises } from "./noises.js";
@@ -110,18 +111,8 @@ async function outOfRoom(view, seconds, hour) {
 }
 
 // ------------------------------------------------------------------------------------------------------------------ the film
-const writeHere = document.querySelector("#write");
-writeHere.onclick = () => {
-  if (!rules.canWrite || written.byHand) return;
-  written.byHand = true;
-  ghostWrite(laid(words.of("first_")), 3.2);
-};
-/** The place for a word: the ring waits where the writing begins. */
-function layWriteHere() {
-  if (writeHere.hidden) return;
-  const { x, y } = pointAt(act.middle.x, 0, act.middle.z - (isLow() ? 0.8 : 0));
-  writeHere.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) translateY(-14px)`;
-}
+const saved = archive();
+film.archive = saved.proof;
 
 /** You know this: something you wrote, a long time ago. */
 async function photos() {
@@ -136,36 +127,21 @@ async function photos() {
   const said = tell("photos", { rest: 0.3 });
   await wait(2);
   act.name = "write";
-  rules.canWrite = true;
-  canvas.classList.add("writes");
-  writeHere.hidden = false;
-  requestAnimationFrame(() => writeHere.classList.add("shown"));
-  // Whoever does nothing sees the stick do it.
-  await film.until(() => written.byHand, 5);
-  if (!written.byHand) ghostWrite(laid(words.of("first_")), 3.2);
-  writeHere.classList.remove("shown");
-  later(0.6, () => (writeHere.hidden = true));
-  await film.until(() => !ghost.isOn && !hand.isDown && written.idle > (written.byHand ? 2 : 0.3), written.byHand ? 16 : 8);
-  // A dot is not much to keep. Then the stick adds something.
-  if (written.long < 0.6) {
-    ghostWrite(laid(words.of("first_")), 3.2);
-    await film.until(() => !ghost.isOn, 6);
-  }
-  rules.canWrite = hand.isDown = false;
-  canvas.classList.remove("writes");
+  ghostWrite(laid(words.of("first_")), 3.2);
+  await film.until(() => !ghost.isOn && written.idle > 0.3, 8);
   await said;
 }
-/** The post for the second half: what the person wrote, or what the film has to say. */
+/** The post on Nora’s phone survives the loss of the first relay’s copy. */
 let post;
 async function flood() {
   act.name = "tide";
-  post = posted(written.byHand ? written.lines.filter((line) => line.length > 0) : laid(words.of("again_")));
+  post = posted(laid(words.of("first_")));
   // Above what is written, however high somebody writes.
   const above = Math.min(act.middle.z - (film.isTall ? 1.5 : 1.9), Math.min(...written.lines.flat().map(([, z]) => z)) - (film.isTall ? 0.9 : isLow() ? 1.15 : 0.75));
   const old = label(() => pointAt(act.middle.x, 0, above), says("old"));
   sound.mood("warm", { loud: 0.3, open: 700 });
   const said = tell("tide", { rest: 0.2 });
-  await wait(long("tide") * 0.36);
+  await wait(Math.max(0, teller.at("tide", words.language === "de" ? "Heute" : "Today") - 1.65));
   // Nobody pulls it. It comes.
   tide.pace = 0.95;
   tide.wish = 0.54;
@@ -195,6 +171,7 @@ function furrow(radius) {
 /** A place of one's own: a lighthouse grows out of the sand, and then somebody lights its lamp. */
 async function place() {
   act.name = "tower";
+  void sound.cue("inlet", { level: 0.76 });
   teller.ready("idea", "stepOne", "stepTwo");
   const [x, z] = TOWER();
   foot.set(x, bedAt(x, z) - 0.02, z);
@@ -250,11 +227,14 @@ async function atHome() {
   sound.mood("warm", { loud: 0.5, open: 800, seconds: 2 });
   room.own.eyes.value = 0.74;
   let held = 0;
-  const hold = () => room.hold(smooth(held), camera, film.isTall ? { u: 0.5, v: 0.4, part: 0.92 } : isLow() ? { u: 0.76, v: 0.5, part: 0.38 } : { u: 0.755, v: 0.4, part: 0.38 });
+  const hold = () => {
+    room.post(words.language);
+    room.hold(smooth(held), camera, film.isTall ? { u: 0.5, v: 0.4, part: 0.92 } : isLow() ? { u: 0.76, v: 0.5, part: 0.38 } : { u: 0.755, v: 0.4, part: 0.38 });
+  };
   act.draw = hold;
   await wait(0.4);
   teller.steps(STEPS, 1);
-  void film.during(0.9, (k) => ((held = k), (room.own.screen.value = smooth(k * 1.4))));
+  void film.during(0.9, (k) => ((held = k), (room.own.screen.value = smooth((k - 0.35) / 0.64))));
   sound.note("glass", 93, { loud: 0.07, pan: 0.5, wet: 0.8 });
   const said = tell("stepOne", { rest: 0.6 });
   void film.during(5, (k) => (room.own.eyes.value = 0.74 * (1 - smooth(k * 1.6 - 0.6))));
@@ -265,16 +245,16 @@ async function atHome() {
   await wait(long("stepOne") * 0.24);
   if (film.isTall) {
     quiet(named);
-    void film.during(0.9, (k) => ((held = 1 - k), (room.own.screen.value = 1 - k)));
+    void film.during(0.9, (k) => ((held = 1 - k), (room.own.screen.value = 1 - smooth(k / 0.5))));
     await wait(0.5);
   }
-  const own = label(() => { const { x, y } = pointAt(foot.x - 2, 5, foot.z); return { x: x - Math.min(110, film.W * 0.2), y }; }, says("own"), "own");
+  const own = label(() => { const { x, y } = pointAt(foot.x - 2, 5, foot.z); return { x: x - Math.min(110, film.W * 0.2), y }; }, says(film.isTall ? "own" : "beacon"), "own");
   await wait(long("stepOne") * 0.17);
   const box = label(() => { return pointAt(0, -4.3, 8); }, () => words.of("computer").slice(0, isLow() ? 1 : 2));
   await said;
   quiet(own, box);
   const last = held;
-  await film.during(0.5, (k) => ((held = last * (1 - k)), (room.own.screen.value = (1 - k) * last)));
+  await film.during(0.5, (k) => ((held = last * (1 - k)), (room.own.screen.value = (1 - smooth(k / 0.5)) * last)));
   hold();
   act.draw = undefined;
 }
@@ -330,7 +310,6 @@ async function copy() {
   await wait(0.5);
   const isTyped = typeAddress(app);
   await isOut;
-  const said = tell("stepTwo", { rest: 0 });
   await isTyped;
   await press(film, app);
   app.querySelector(".press").classList.add("added");
@@ -338,6 +317,7 @@ async function copy() {
   void film.during(1, (k) => (tower.flare.value = Math.sin(k * Math.PI)));
   await wait(1);
   putAway(app);
+  const said = tell("stepTwo", { rest: 0.5 });
   const own = label(besideTower(film.isTall ? 4 : 5.2), says("own"), "own");
   act.name = "post";
   written.isGone = false;
@@ -359,7 +339,8 @@ async function copy() {
   sea.crest.value = 0.03;
   void film.during(6.2, (k) => sea.bore.value.set(mix(-80, -3, k), 2.1 * smooth(k * 2.4) * (1 - smooth((k - 0.96) / 0.04)), 0.55));
   await wait(1.1);
-  change(own, says("copy"));
+  saved.save();
+  if (saved.proof.saved) change(own, says("copy"));
   await said;
   await wait(1.9);
   return { own, outside };
@@ -369,7 +350,6 @@ async function again({ own, outside }) {
   act.name = "storm";
   teller.steps(STEPS, 3);
   sound.hush(0.5);
-  const said = tell("stepThree", { rest: 0 });
   await wait(0.9);
   noises.quiet = 1;
   noises.crash();
@@ -404,7 +384,6 @@ async function again({ own, outside }) {
   sound.note("bell", 81, { loud: 0.2 });
   putAway(kept);
   await coast();
-  await said;
   teller.noSteps();
 }
 /** The words run from lamp to lamp. */
@@ -438,11 +417,45 @@ async function coast() {
   await wait(3.4);
   const mine = label(() => { const { x, y } = pointAt(foot.x + 2.3, foot.y + 1.6, foot.z); return { x: x + 96, y }; }, says("own"), "own");
   const theirs = label(() => ({ x: film.W / 2, y: Math.max(76, pointAt(0, 24, -90).y) }), says("others"));
-  await wait(5.8);
+  await wait(2.15);
+  const notice = tell("stepThree", { rest: 0.32 });
+  await wait(2.4);
   quiet(mine, theirs);
+  await notice;
   await wait(0.3);
 }
 /** What it needs. */
+async function photo() {
+  act.name = "photo";
+  const picture = printPhoto(film, words, saved);
+  void sound.cue("page");
+  await picture.fade(1);
+  await tell("missing", { rest: 0.61 });
+  const link = tell("link");
+  await wait(teller.at("link", words.language === "de" ? "Adresse" : "address") - 0.27);
+  await picture.move("broken", 0.55);
+  await link;
+  picture.state.image = await saved.recover();
+  void sound.cue("stream");
+  const file = tell("neighbour", { rest: 0.5 });
+  await wait(teller.at("neighbour", "Jonas"));
+  void sound.cue("page", { level: 0.7 });
+  await picture.move("file", 0.92);
+  await picture.move("show", 3.19);
+  await file;
+  Object.assign(picture.state, saved.compare());
+  const verify = tell("match", { rest: 1.15 });
+  const checkAt = teller.at("match", words.language === "de" ? "dieselbe" : "same file");
+  await picture.move("hash", 1.1);
+  await wait(Math.max(0.23, checkAt - 1.57));
+  sound.note("glass", 78, { loud: 0.13, wet: 0.68 });
+  await picture.move("matched", 0.73);
+  await verify;
+  await picture.fade(0);
+  picture.remove();
+  picture.state.image.close();
+}
+
 async function honest() {
   act.name = "care";
   await intoRoom("care", 3.2);
@@ -498,11 +511,9 @@ async function bread() {
 let named;
 act.step = (dt) => {
   shine(dt);
-  layWriteHere();
   if (named === words.language) return;
   named = words.language;
   canvas.setAttribute("aria-label", words.of("title"));
-  writeHere.querySelector("span").textContent = words.of("write");
   nameAgain();
 };
 film.start(renderer);
@@ -534,6 +545,7 @@ await place();
 await atHome();
 const labels = await copy();
 await again(labels);
+await photo();
 await honest();
 await takeHome();
 await bread();

@@ -6,8 +6,10 @@ import { opening } from "../../shared/together/star.js";
 import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
 import { hear, sound } from "./hear.js";
-import { buttonOf, cardOf, drawCode, drawEmblem, emblem, hang, layPapers, pageOf, phoneOf, picture, refill, takeDown } from "./papers.js";
+import { cardOf, drawCode, drawEmblem, emblem, hang, layPapers, pageOf, phoneOf, picture, refill, takeDown } from "./papers.js";
 import { lockOf, Network, newWord } from "./pay.js";
+import { bakery } from "./loaf.js";
+import { inlet } from "./inlet.js";
 import { Leader, Ways } from "./scene/bolts.js";
 import { dice } from "./scene/dice.js";
 import { homes, pairs, step as front } from "./scene/homes.js";
@@ -24,15 +26,8 @@ const isSmall = Math.min(innerWidth, innerHeight) < 600;
 const { sin, max, min, hypot, random, abs, PI } = Math;
 
 // ---------------------------------------------------------------- the payment, reckoned for real
-/** Three channels between the four, with whole coins in them. The one who passes something on keeps one coin. */
-const LOAF = 5;
-const route = [IDA, FIRST, SECOND, TOMAS];
-const hands = new Network(4, [[IDA, FIRST], [FIRST, SECOND], [SECOND, TOMAS]], () => 0.5);
-for (const channel of hands.channels) channel.money = { [channel.a]: 100, [channel.b]: 100 };
-for (const fee of hands.fee) Object.assign(fee, { base: 1, part: 0 });
-const deal = { word: newWord() };
-deal.lock = lockOf(deal.word);
-deal.steps = hands.along(route, LOAF);
+const payment = bakery();
+const { hands, deal } = payment;
 /** What each of them has to lay out: 7, 6 and 5 coins. */
 const amounts = deal.steps.map(({ amount }) => amount);
 drawCode(deal.lock);
@@ -356,7 +351,14 @@ function stepCrowd(dt) {
       if (one.back === steps.length) for (; one.opened < steps.length; one.opened++) openFor(one, steps[steps.length - 1 - one.opened]);
       if (lit < 6) {
         lit++;
-        sparks.push({ at: along(step, 1 - (one.back - n)), size: -22, strong: 0.36, tint: [1, 0.95, 1.1] });
+        // A payment across the bay should kindle a distant window.
+        // On the close-up the same point light used to hit the wall
+        // next to Ida for a single frame, bleaching it almost white.
+        const at = along(step, clamp(1 - (one.back - n)));
+        const distance = hypot(at.x - view.at.x, at.y - view.at.y, at.z - view.at.z);
+        const remote = smooth(clamp((distance - 60) / 170));
+        const strong = (isCalm ? 0.09 : 0.36) * behind * remote;
+        if (strong > 0.003) sparks.push({ at, size: -34, strong, tint: [1, 0.95, 1.1] });
       }
     } else {
       one.t += dt;
@@ -403,21 +405,22 @@ const film = createFilm({
     stepThings(dt, time);
     layPapers(film.W, film.H, film.H * (film.isTall ? 0.74 : film.H < 480 ? 0.75 : 0.82));
   },
-  draw: (dt) => film.isBlind || draw(dt),
+  draw: (dt) => film.isBlind || film.reading || draw(dt),
 });
 const dimmed = new Set();
 const words = createWords(film, sound, SPOKEN, () => refill());
 const teller = createTeller(film, sound, words, times);
-const { tell } = teller;
-/** When in a line the narrator comes to a word, in seconds, and the wait for it when so many of them have passed. */
-const since = (line, name) => {
-  const text = words.of(line);
-  const from = text.indexOf(words.of("cues")[name]);
-  if (from < 0) throw new Error(`${line} does not say ${name}`);
-  return 0.3 + (from / text.length) * times[words.language][line];
+let began = 0;
+const tell = (line, settings) => {
+  began = film.time;
+  return teller.tell(line, settings);
 };
-const cue = (line, name, passed = 0) => film.wait(max(0, since(line, name) - passed));
+const cue = (line, name, lead = 0) => {
+  const offset = teller.at(line, words.of("cues")[name]);
+  return film.wait(max(0, began + offset - film.time - lead));
+};
 let act = "";
+const pictureOf = (which, data) => inlet(which, { film, sound, teller, words, data, here: (key) => (act = key) });
 
 function stepThings(dt, time) {
   halos.begin();
@@ -478,7 +481,7 @@ function comeOut(i, isThere = true) {
 const names = [];
 const nameOf = (i) => {
   // Before the boards on which they stand.
-  names[i] ??= hang("name", paperAt(i, 0, -0.17, 0.95), { text: () => words.of(["ida", "stranger", "stranger", "tomas"][i]), lean: [-1, 1.2, -1.2, 1][i] });
+  names[i] ??= hang("name", paperAt(i, 0, -0.17, 0.95), { text: () => words.of(["ida", "firstStop", "secondStop", "tomas"][i]), lean: [-1, 1.2, -1.2, 1][i] });
   return names[i];
 };
 const note = (at, key, kind = "", more = {}) => hang(`note ${kind}`, at, { text: () => words.of(key), lean: random() * 3 - 1.5, ...more });
@@ -493,7 +496,9 @@ const tillSpot = (i, rises) => () => {
   const { x, y } = onScreen(at);
   return { x, y: y + rises * k, k };
 };
-const wordOfTomas = () => words.of("pool")[deal.word[0] % words.of("pool").length];
+// This is the name on the bakery's card, a memory aid. Each viewing
+// still draws 32 fresh bytes and tests the actual fingerprint.
+const wordOfTomas = () => words.of("wordForBread");
 const coinSound = (i) => (k) => hear.coin(k, onScreen(path.at(i)).x / film.W);
 
 // ---------------------------------------------------------------- the film
@@ -506,17 +511,19 @@ async function slow() {
   look(IDA, TOMAS);
   look(TOMAS, IDA);
   void growFlash().catch(failed);
-  teller.ready("slow", "idea", "problem");
+  teller.ready("slow", "idea", "bank");
   await opening(film, { to: () => ({ ...onScreen(lanterns[IDA].light.getWorldPosition(new THREE.Vector3())), size: 34 }) });
   sound.mood("night", { loud: 0.45, open: 560, seconds: 2 });
   const said = tell("slow", { rest: 0.7 });
   nameOf(IDA);
+  void sound.cue("crust", { level: 0.6, pan: 0.37 });
+  void sound.cue("drizzle", { level: 0.87 });
   void film.wait(0.7).then(() => nameOf(TOMAS));
   await cue("slow", "page");
   const middle = () => ({ x: film.W * (film.isTall ? 0.62 : 0.52), y: film.H * (film.isTall ? 0.26 : film.H < 480 ? 0.35 : 0.33), k: film.isTall ? 0.86 : film.H < 480 ? 0.68 : 1 });
   const page = pageOf(middle, words);
   hear.paper(0.5);
-  await cue("slow", "room", since("slow", "page"));
+  await cue("slow", "room", 0.53);
   let last = 0;
   await film.during(1.7, (k) => {
     page.fillUp(k);
@@ -547,11 +554,11 @@ async function idea() {
     void film.wait(0.5).then(() => nameOf(i));
     await film.wait(0.45);
   }
-  await cue("idea", "aside", 0.9);
+  await cue("idea", "aside");
   path.deal([0, amounts[1], amounts[2]], { drops: true, only: [FIRST, SECOND] });
   for (const i of [FIRST, SECOND]) for (let k = 0; k < amounts[i]; k++) hear.coin(k, i / 3, 0.35 + k * 0.09 + (i - 1) * 0.04);
   const asides = [FIRST, SECOND].map((i) => note(tillSpot(i, film.isTall ? 26 : -84), "aside", "good", { late: 0.7 }));
-  await cue("idea", "later", since("idea", "aside"));
+  await cue("idea", "later", 0.28);
   takeDown(...asides);
   await film.wait(0.2);
   // Where nobody stands: over the stair, in a low window beside it.
@@ -560,7 +567,7 @@ async function idea() {
   page.fillUp(0.1);
   const later = note(() => { const { x, y, k } = book(); return { x, y: y + k * 128, k: film.H < 480 ? 0.8 : 1 }; }, "written", "", { lean: 1 });
   hear.paper(0.5);
-  await cue("idea", "name", 0.2 + since("idea", "later"));
+  await cue("idea", "name");
   takeDown(page, later);
   // And so does everybody around the bay.
   quietNames(true);
@@ -568,7 +575,9 @@ async function idea() {
   void frame("bay", 3.2);
   sound.mood("lift", { loud: 0.65, open: 1200, seconds: 2 });
   await said;
-  await film.wait(2);
+  await film.wait(1.38);
+  rate = 0;
+  await pictureOf("direct", payment.receipt());
 }
 const quietNames = (isQuiet) => names.forEach((one) => one?.box.classList.toggle("shown", !isQuiet));
 
@@ -584,7 +593,7 @@ async function problem() {
   holdOut(IDA, FIRST, 1.6);
   look(IDA, FIRST);
   look(FIRST, IDA);
-  await cue("problem", "keep", 1.1);
+  await cue("problem", "keep", 0.42);
   await film.wait(path.give(IDA, FIRST, Infinity, { onLand: coinSound(FIRST) }));
   // They turn away with it.
   people[FIRST].lookAt(null);
@@ -628,10 +637,10 @@ async function stepOne() {
   const high = film.isTall ? paperAt(TOMAS, -0.3, 0.62, 0.7) : paperAt(TOMAS, -0.78, 1.42, 0.5);
   card = cardOf(high, words, wordOfTomas);
   hear.word(0.8);
-  await cue("stepOne", "lock", 1.6);
+  await cue("stepOne", "lock");
   path.showLock(film.isTall ? [0.62, 0.55, 0.75] : [-0.78, 0.68, 0.5]);
   hear.snap(0.5);
-  await cue("stepOne", "only", since("stepOne", "lock"));
+  await cue("stepOne", "only", 0.15);
   await unlock(SECOND, high, 0.8);
   await film.wait(0.7);
   // One for each of the three boxes that stand open between them.
@@ -654,24 +663,15 @@ async function stepTwo() {
   look(IDA, FIRST);
   look(FIRST, IDA);
   const said = tell("stepTwo", { rest: 0.5 });
-  let isFilled = false;
-  await film.wait(1.2);
-  const button = buttonOf(() => {
-    const { x, y } = onScreen(path.overBox(IDA, 0.42));
-    // In a tall window beside Ida, not in front of her.
-    return { x: x + (film.isTall ? 92 : 0), y: y - 44, k: film.H < 480 ? 0.85 : 1 };
-  }, () => words.of("fill"), () => (film.touched(), (isFilled = true)));
-  film.waits = "fill";
-  await film.until(() => isFilled, max(5.6, since("stepTwo", "another") - 1.2));
-  film.waits = undefined;
-  film.isTouched = isFilled;
-  takeDown(button);
+  // The narration and the boxes proceed together. A stop never needs
+  // a gesture from the viewer in order to forward the payment.
   for (const i of [IDA, FIRST, SECOND]) {
+    await cue("stepTwo", ["first", "second", "third"][i], i ? 0.97 : 0.19);
     if (i > 0) {
       void frame(either(["first", "second", "third"][i]), 1);
       look(i, i + 1);
       look(i + 1, i);
-      await film.wait(0.6);
+      await film.wait(0.53);
     }
     if (!hands.lock(deal.steps[i], deal.lock)) throw new Error("Somebody has too little money for the box");
     holdOut(i, i + 1, 1.3);
@@ -692,7 +692,7 @@ async function stepThree() {
   act = "three";
   teller.steps(["s1", "s2", "s3"], 3);
   sound.mood("warm", { loud: 0.5, open: 900, seconds: 1.5 });
-  teller.ready("safe", "quick", "take", "next");
+  teller.ready("fees", "safe", "time");
   const said = tell("stepThree", { rest: 0.4 });
   quietNames(true);
   card.brief();
@@ -704,20 +704,21 @@ async function stepThree() {
   people[TOMAS].pose("stand");
   for (const i of [SECOND, FIRST, IDA]) {
     // The money in the box that i has filled is for i + 1.
+    if (i !== SECOND) await cue("stepThree", i ? "six" : "seven", 1.32);
     look(i + 1, i);
     look(i, i + 1);
     holdOut(i + 1, i, 1.6);
     if (!hands.open(deal.steps[i], deal.word)) throw new Error("The right word did not open the lock");
-    await unlock(i, chest(i + 1), 0.95);
+    await unlock(i, chest(i + 1), 0.81);
     hear.right(2 - i, side(i));
-    await film.wait(0.3);
+    await film.wait(0.22);
     path.box(i, { isOpen: true });
-    await film.wait(0.3);
+    await film.wait(0.24);
     const long = path.give(BOX + i, i + 1, amounts[i], { onLand: coinSound(i + 1) });
     await film.wait(long * 0.9);
     const got = note(tillSpot(i + 1, film.isTall ? 26 : -(38 + amounts[i] * 8)), i === SECOND ? "paid" : "extra", "good");
     await film.wait(0.6);
-    if (i === SECOND) await cue("stepThree", "learns", 4.4);
+    if (i === SECOND) await cue("stepThree", "learns");
     takeDown(got);
     // Whoever has filled the box sees with which word it was opened.
     if (i > IDA) void frame(either(["first", "second", "third"][i - 1]), 1);
@@ -727,7 +728,7 @@ async function stepThree() {
     card.show(true);
     hear.word(side(i));
     await film.during(0.8, (k) => (way.k = k));
-    await film.wait(0.5);
+    await film.wait(0.24);
   }
   await said;
   await film.wait(0.3);
@@ -765,10 +766,14 @@ async function upwards() {
   });
   flash.state.bright = flash.state.faint = flash.state.back = 0;
   seed.wanted = 0;
+  await pictureOf("shares", payment.receipt());
 }
-/** Why nobody can run off with it. */
+/** A new attempt, before the final secret has been disclosed. */
 async function safe() {
   act = "safe";
+  const { hands: bank, deal: retry } = bakery();
+  film.attempt = { bank, retry };
+  for (const one of retry.steps) if (!bank.lock(one, retry.lock)) throw new Error("Missing balance on the second attempt");
   sound.mood("open", { loud: 0.45, open: 760, seconds: 2 });
   path.deal([0, 0, 0, 0, ...amounts]);
   for (const i of [IDA, FIRST, SECOND]) path.box(i, { isOpen: false, isLocked: true });
@@ -782,14 +787,15 @@ async function safe() {
   path.boxes[FIRST].rattle = 1;
   hear.rattle(side(FIRST));
   const shut = note(() => ({ ...onScreen(path.overBox(FIRST, 0.24)), k: 1 }), "shut", "bad", { late: 0.3 });
-  await cue("safe", "drops", 2.2);
+  await cue("safe", "drops");
   takeDown(shut);
   void frame("all", 1.4);
   comeOut(SECOND, false);
   hear.no(0.62);
   const gone = note(paperAt(SECOND, 0, 1.95, 0), "gone", "bad");
-  await cue("safe", "back", since("safe", "drops"));
+  await cue("safe", "back", 0.5);
   for (const i of [SECOND, FIRST, IDA]) {
+    if (!bank.giveBack(retry.steps[i])) throw new Error("An unresolved box was omitted");
     path.box(i, { isOpen: true, isLocked: false });
     hear.back(i * 2, side(i));
     void film.wait(0.25).then(() => path.give(BOX + i, i, amounts[i], { onLand: coinSound(i) }));
@@ -802,6 +808,8 @@ async function safe() {
   await said;
   await film.wait(0.4);
   takeDown(returned, gone);
+  quietNames(true);
+  await pictureOf("deadlines", { ends: retry.steps.map(({ until }) => until) });
 }
 /** What you see of it. */
 async function quick() {
@@ -835,10 +843,10 @@ async function quick() {
     return { ...onScreen(at), k: film.H < 480 ? 0.56 : film.isTall ? 0.78 : 1 };
   }, words);
   people[IDA].pose("reach", 0.8);
-  await cue("quick", "few", 0.5);
+  await cue("quick", "few");
   phone.show("waits");
   hear.right(0, 0.6);
-  await cue("quick", "paid", since("quick", "few"));
+  await cue("quick", "paid");
   phone.show("done");
   // The same as before, only this time nobody has to look.
   for (let i = 0; i < 3; i++) path.give(i, i + 1, amounts[i], { apart: 0.03, onLand: i === 2 ? coinSound(TOMAS) : undefined });
@@ -847,6 +855,7 @@ async function quick() {
   people[IDA].pose("stand");
   await film.wait(0.7);
   path.handOver();
+  void sound.cue("crust", { level: 0.58, pan: 0.15 });
   hear.paper(0.6);
   await said;
   await film.wait(0.8);
@@ -882,7 +891,7 @@ path.lay(innerWidth < innerHeight * 0.95);
 film.start(renderer);
 frame("all");
 globalThis.film = Object.assign(film, {
-  path, hands, deal, amounts, crowd, words, view, guard, flash, tempo, eye, names, net, SHOTS, lanterns, isClose,
+  path, hands, deal, payment, amounts, crowd, words, view, guard, flash, tempo, eye, names, net, SHOTS, lanterns, isClose,
   /** For the tour: runs until something is so. */
   async to(test, most = 240) {
     film.isBlind = true;

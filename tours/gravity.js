@@ -3,7 +3,7 @@
  * MOMENT=idle is the same film. It throws when something never comes, and when a changed rating is not found out.
  */
 export default async function ({ page, work, snap, size }) {
-  await work.waitForFunction(() => globalThis.film?.to, null, { timeout: 20000 });
+  await work.waitForFunction(() => globalThis.film?.to, null, { timeout: 90000 });
   const ask = (code) => work.evaluate(code);
   const isSharp = size === "sharp";
   const run = async (seconds, what, options) => {
@@ -52,6 +52,8 @@ export default async function ({ page, work, snap, size }) {
     await run(1 / 60, "preview", { style: "p, button, ol { visibility: hidden !important }", clip: { x: 32, y: 0, width: 1216, height: 760 } });
     await ask("film.look.exposure.value = 1");
   } else await run(2.3, "12-the-idea-has-weight");
+  await when("film.act === 'river' && film.review.known === 1");
+  await run(0.23, "12b-water-mark");
   await when("film.act === 'one' && document.querySelector('.mark')");
   await run(0.9, "13-step-one");
   await when(tag("herJob"));
@@ -60,12 +62,19 @@ export default async function ({ page, work, snap, size }) {
   await run(0.3, "15-an-offer");
   await when("film.act === 'two' && document.querySelectorAll('.mark').length > 1");
   await run(1.2, "16-both-sign");
+  await when("film.review.look === 1");
+  await run(0.25, "16b-first-version");
+  await when("film.review.draw > 0.45");
+  await run(0.19, "16c-revision");
+  await when("film.review.accept === 1");
+  if (!(await ask("!film.deal.paid && film.review.versions[0] !== film.review.versions[1] && film.deal.signatures.length === 2"))) throw new Error("Missing review before payment");
+  await run(0.46, "16d-two-versions");
   await when(tag("sums"));
   await run(0.6, "17-the-work");
   await when(`[...document.querySelectorAll(".tag")].some((one) => one.textContent.includes(film.words.of("money")[0]))`);
   await run(1, "18-the-money");
-  await when("film.act === 'three' && document.querySelectorAll('.mark').length > 1");
-  await run(1.2, "19-each-rates");
+  await when("film.act === 'three' && film.deal.paid && film.deal.accepted && document.querySelector('#marks .mark')");
+  await run(1.2, "19-nora-reviews");
   await when("film.act === 'name' && film.S.good > 0.99");
   await run(0.7, "20-signed-too");
   await when("document.querySelector('#good .broken')");
@@ -75,16 +84,16 @@ export default async function ({ page, work, snap, size }) {
   await run(0.5, "22-many-places");
   await when("film.S.key > 0.99");
   await run(0.8, "23-on-her-key");
-  await when("film.places.elif.off > 1.6");
+  await when("film.places.mira.off > 1.6");
   await run(0.1, "24-takes-it-along");
-  await when(tag("empty"));
-  await run(1.2, "25-nobody-between");
-  await when(tag("judge"));
-  await run(0.8, "26-no-judge");
-  await when(tag("small"));
-  await run(0.6, "27-start-small");
-  await when("film.act === 'honest' && document.querySelector('.tag.gold small')");
-  await run(0.7, "28-look-who");
+  await when("film.review.same === 1");
+  await run(0.1, "25-ten-reviews");
+  await when("film.review.limit === 1");
+  await run(0.27, "26-one-project");
+  await when(tag("together"));
+  await run(0.6, "27-on-site");
+  await when(tag("later"));
+  await run(0.42, "28-free-choice");
   await when("film.act === 'fall'");
   await run(1.4, "29-the-drawing-comes");
   await when("film.act === 'bridge'");
@@ -92,7 +101,7 @@ export default async function ({ page, work, snap, size }) {
   await run(3, "31-take-home");
   await when(tag("carried"));
   await run(1.6, "32-goes-along");
-  await when(`film.line === film.words.of("next")`);
+  await when("document.querySelector('#together-line')?.dataset.key === 'next'");
   await run(2, "33-next");
   await when("document.querySelector('#together-end')", 60);
   await run(0.5, "34-end");

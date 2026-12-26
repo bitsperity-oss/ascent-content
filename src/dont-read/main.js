@@ -1,9 +1,10 @@
-// Reach In. A schoolbook page is torn open, asks a question, stands up and is a mountain of works.
+// A schoolbook opens into a sky. An observation in the margin joins a mountain of works.
 import { clamp, createFilm, follow, isCalm, mix, smooth, smoother } from "../../shared/together/film.js";
 import { opening, place as placeStar, skip } from "../../shared/together/star.js";
 import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
 import { createClimb, PLACES } from "./film/climb.js";
+import { bookSize, throughWindow, printBird, readAcross } from "./film/folio.js";
 import { createLoose } from "./film/loose.js";
 import { ASK, createMountain, mountain, writeLine, writeMountain } from "./film/mountain.js";
 import { createPage, layout, paper } from "./film/page.js";
@@ -12,6 +13,7 @@ import { camera, fit, print, renderer, samples, show, THREE, world } from "./fil
 import { known, page as pages, spoken } from "./film/text.js";
 import { cut, widthOf } from "./film/type.js";
 import { sound, voice } from "./film/voice.js";
+import { lookCloser } from "./neighbours.js";
 import times from "./voice.json";
 import { createHeart } from "./film/worlds/heart.js";
 import { createPlanet } from "./film/worlds/planet.js";
@@ -20,13 +22,8 @@ import { createSeed } from "./film/worlds/seed.js";
 import { createStar } from "./film/worlds/star.js";
 import { createStarlings } from "./film/worlds/starlings.js";
 
-const TYPED = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüß0123456789.,:;!?'’\"„“”-–()&/+%éèêàçñ";
-const [, buffer] = await Promise.all([cut(JSON.stringify([known, pages]) + TYPED), fetch("heart.bin").then((answer) => answer.arrayBuffer())]);
-const canvas = document.querySelector("#picture");
-const hands = document.querySelector("#hands");
-const answer = document.querySelector("#answer");
+const [, buffer] = await Promise.all([cut(JSON.stringify([known, pages])), fetch("heart.bin").then((response) => response.arrayBuffer()), printBird()]);
 const mine = document.querySelector("#mine");
-const caret = document.querySelector("#caret");
 
 let isTall;
 let HALF;
@@ -35,34 +32,35 @@ const film = createFilm({
   step,
   draw,
   resize({ W, H, ratio }) {
-    // Whoever turns the phone gets another page. A keyboard that comes up turns nothing.
-    if (isTall !== W < H * 0.95 && document.activeElement !== answer) compose();
+    if (isTall !== (W < H * 0.95)) compose();
     fit(W, H, ratio);
     mountain.pixels.value = (H * ratio) / 2;
     mountain.shape.value = W / H;
     if (climb) climb.sky.pixel.value = ratio * clamp(H / 800, 0.7, 1.4);
     if (climb) climb.sky.shape.value = W / H;
     if (state.act === "page" && state.isTurned) toTheBlank();
+    else if (state.act === "page" && !state.torn) approach(film.time);
     else if (state.act === "page" && state.focus < 0) overview(-1);
     else if (state.act === "page") closeTo(state.focus);
   },
 });
 let climb;
-// The page is printed in one language. Whoever changes it gets a new page.
-let language;
+// Both alphabets are in memory. A language change retypesets the page
+// in place, just like rotating a phone, without restarting the film.
+let language, observation;
 const words = await new Promise((done) => {
   const made = createWords(film, sound, spoken, (now) => {
-    if (language && now !== language) return location.reload();
     language = now;
+    observation = pages[now].ask;
     queueMicrotask(() => done(made));
   });
 });
-const { ask } = pages[language];
 const teller = createTeller(film, sound, words, times);
 const { tell } = teller;
 
 // ----------------------------------------------------------------------------------------------- the page
 const scene = new THREE.Scene();
+let desk, readingAt = Infinity, doubtAt = Infinity;
 let [sheet, page, loose, keys, worlds, stopAt, blank] = [];
 /** Prints the page for a wide or a narrow picture. What has been torn open stays open, and what flew away stays away. */
 function setPage() {
@@ -74,6 +72,7 @@ function setPage() {
   });
   scene.clear();
   sheet = layout(pages[language], isTall ? 23.5 : 34);
+  desk = bookSize(sheet);
   page = createPage(sheet);
   loose = createLoose();
   keys = sheet.words;
@@ -108,7 +107,7 @@ const written = new THREE.Group();
 night.add(hill.group, written);
 climb = createClimb();
 night.add(climb.group);
-let [SMALL, question, answerAt, askView, askFar, RISE, CLIMB, gold] = [];
+let [SMALL, question, answerAt, askView, askFar, RISE, CLIMB] = [];
 function setMountain() {
   written.traverse(({ geometry, material }) => (geometry?.dispose(), material?.dispose()));
   written.clear();
@@ -116,7 +115,7 @@ function setMountain() {
   const most = isTall ? 19 : 60;
   const rows = [];
   let line = "";
-  for (const word of ask.split(" ")) {
+  for (const word of observation.split(" ")) {
     const next = line ? `${line} ${word}` : word;
     if (widthOf(next) * SMALL > most && line) {
       rows.push(line);
@@ -126,7 +125,7 @@ function setMountain() {
   rows.push(line);
   const askWide = Math.max(...rows.map(widthOf)) * SMALL;
   const askTop = ASK.y * EM + (rows.length - 1) * SMALL * 0.6;
-  question = rows.map((row, i) => writeLine(hill.uniforms, row, askTop - i * SMALL * 1.25, SMALL));
+  question = rows.map((row, i) => writeLine(hill.uniforms, row, askTop - i * SMALL * 1.25, SMALL, true));
   answerAt = askTop - rows.length * SMALL * 1.25 - 1.0;
   written.add(writeMountain(hill.uniforms, known[language].split("\n"), { side: askWide / 2 + 2, up: askTop - ASK.y * EM + 2.4, down: ASK.y * EM - answerAt + 1.6 }), ...question.map(({ mesh }) => mesh));
   const aspect = innerWidth / innerHeight;
@@ -134,7 +133,6 @@ function setMountain() {
   askFar = askView / 2 / HALF / EM;
   setFlights();
   type(state.typed);
-  if (state.answer) setAnswer();
 }
 /** Shows the first `many` letters of the question. */
 function type(many) {
@@ -143,13 +141,6 @@ function type(many) {
     row.typed.value = many;
     many -= row.many;
   }
-}
-function setAnswer() {
-  const size = Math.min(SMALL * 0.86, (askView * (innerWidth / innerHeight) * 0.9) / widthOf(state.answer));
-  const line = writeLine(hill.uniforms, state.answer, answerAt, size, true);
-  line.typed.value = 999;
-  written.add(line.mesh);
-  gold = line.gold;
 }
 /** Sets everything for a tall or a wide picture, at the start and whenever that changes. */
 function compose() {
@@ -167,9 +158,25 @@ const tears = [0, 1, 2, 3, 4, 5].map(() => ({ open: 0, goal: 0, since: 0, crack:
 const eye = { at: new THREE.Vector3(0, 0, 100), to: new THREE.Vector3(), calm: 0 };
 const goal = { to: new THREE.Vector3(), far: 100, lean: 0, speed: 1.6 };
 const now = { far: 100, lean: 0 };
-const hand = { x: 0, y: 0, sx: 0, sy: 0, isDown: false, start: null, key: -1, moved: 9, page: new THREE.Vector3() };
 const [v1, v2] = [new THREE.Vector3(), new THREE.Vector3()];
 const panOf = (x) => clamp(x / 26, -0.8, 0.8);
+
+function approach(time) {
+  const opening = readAcross(desk, film.W / film.H, keys[2], time - readingAt, time - doubtAt);
+  goal.to.set(opening.x, opening.y, 0);
+  goal.lean = opening.lean;
+  goal.far = opening.view / 2 / HALF;
+}
+
+function firstLight() {
+  // On a phone the picture comes into view first. Let the shared star
+  // become a catchlight in the bird's eye. On a spread, it sets the stop.
+  if (!isCalm && film.W / film.H < 1.24) {
+    const { y, half, width } = desk;
+    return { ...onScreen(-2 * half + .176 * width, y + .485 * width, 0), size: 10 };
+  }
+  return { ...onScreen(sheet.stop.x, sheet.stop.y, 0), size: 9 };
+}
 
 /** The whole page, or as much of it as can still be read. */
 function overview(i) {
@@ -186,8 +193,8 @@ function overview(i) {
 function closeTo(i) {
   const { x, y, radius } = keys[i];
   const aspect = film.W / film.H;
-  const view = Math.max(radius * (i === 2 || i === 3 ? 3.7 : 3.0), (radius * (i === 3 ? 3.5 : 3.0)) / aspect);
-  goal.to.set(x * (aspect > 1 ? 0.86 : 1), y - (i === 0 ? radius * 0.35 : i === 2 ? radius * 0.45 : i === 3 ? -radius * 0.2 : 0), 0);
+  const view = Math.max(radius * (i === 3 ? 4.55 : i === 2 ? 3.7 : 3.0), (radius * (i === 3 ? 4.35 : 3.0)) / aspect);
+  goal.to.set(x * (aspect > 1 && i !== 3 ? 0.86 : 1), y - (i === 0 ? radius * 0.35 : i === 2 ? radius * 0.45 : i === 3 ? radius * 0.11 : 0), 0);
   goal.far = view / 2 / HALF;
 }
 /** The empty paper under the page, where something is asked. */
@@ -223,16 +230,14 @@ function onTorn(i) {
 let surge = 0;
 function step(dt, time) {
   world.time.value = time;
-  if (!climb) return;
-  hand.moved += dt;
-  hand.sx = follow(hand.sx, isCalm ? 0 : hand.x, dt, 2.2);
-  hand.sy = follow(hand.sy, isCalm ? 0 : hand.y, dt, 2.2);
+  if (!climb || film.isBlind || film.reading) return;
   if (state.act === "page") stepPage(dt, time);
   else stepNight(dt);
 }
 
 function stepPage(dt, time) {
   state.since += dt;
+  if (!state.isTurned && !state.torn) approach(time);
   tears.forEach((one, i) => {
     if (one.open < one.goal) {
       // Paper holds, gives way, holds.
@@ -260,18 +265,12 @@ function stepPage(dt, time) {
     voice.sea.set({ loud: isNear(0) ? 0.10 + surge * 0.05 : 0.018, frequency: 380 + surge * 420, pan: panOf(keys[0].x) });
   }
   // The heart knocks before anybody has seen it.
-  worlds[1].rate.now = follow(worlds[1].rate.now, hand.isDown && isNear(1) ? 118 : 62, dt, 1.5);
+  worlds[1].rate.now = 62;
   worlds[1].tick(dt, (tears[1].open > 0.3 ? (isNear(1) ? 1 : 0.35) : state.torn > 0 ? 0.42 : 0.10) * (isCalm ? 0.4 : 1), tears[1].open);
-  // The starlings follow a hand, if there is one.
-  const lure = worlds[2].lure;
-  lure.strong = follow(lure.strong, isNear(2) && hand.moved < 1.2 ? 0.75 : 0, dt, 3);
-  lure.x = clamp(hand.page.x, -24, 24);
-  lure.y = hand.page.y;
   const isHome = state.isSettled;
   worlds[2].tick(dt, tears[2].open, isHome ? 1 : 0);
   voice.wings.set({ loud: tears[2].open > 0.3 && !worlds[2].isOver ? (isNear(2) ? 0.07 : 0.02) * (isHome ? 0.6 : 1) : 0, frequency: 2200 + 900 * Math.sin(time * 1.3), pan: panOf(keys[2].x) }, 0.4);
   // The planet
-  worlds[3].push.value = follow(worlds[3].push.value, isNear(3) && hand.isDown ? 3 : 0, dt, 1.2);
   worlds[3].tick(dt, tears[3].open, 0);
   // The star shines through before it comes.
   before = follow(before, tears[4].open > 0 ? 0.4 : 0, dt, 0.8);
@@ -286,17 +285,13 @@ function stepPage(dt, time) {
   }
   loose.done();
 
-  // A finger pushes the paper.
-  if (hand.isDown) paper.press.value.set(hand.page.x, hand.page.y, follow(paper.press.value.z, -0.7, dt, 14), 2.6);
-  else paper.press.value.z *= 0.9;
-
   now.far = follow(now.far, goal.far, dt, goal.speed);
   now.lean = follow(now.lean, goal.lean, dt, goal.speed);
   eye.to.x = follow(eye.to.x, goal.to.x, dt, goal.speed);
   eye.to.y = follow(eye.to.y, goal.to.y, dt, goal.speed);
   paper.dim.value = follow(paper.dim.value, state.focus >= 0 && tears[state.focus].open > 0.2 ? 0.62 : state.torn ? 0.20 : 0, dt, 1.4);
   const sway = isCalm || !state.torn ? 0 : 1;
-  eye.at.set(eye.to.x + now.far * (hand.sx * 0.10 * Math.min(1, now.lean * 8) + 0.02 * sway * Math.sin(time * 0.31)), eye.to.y - now.far * (now.lean + hand.sy * 0.06 * Math.min(1, now.lean * 8) + 0.012 * sway * Math.sin(time * 0.43)), now.far);
+  eye.at.set(eye.to.x + now.far * (0.02 * sway * Math.sin(time * 0.31)), eye.to.y - now.far * (now.lean + 0.012 * sway * Math.sin(time * 0.43)), now.far);
 }
 let before = 0;
 let hot = 0;
@@ -369,10 +364,8 @@ function stepNight(dt) {
     if (state.act === "climb") trip.climb = clamp(trip.climb + trip.speed * dt, 0, 6);
     CLIMB(trip.climb, eye.at, eye.to);
     // From far away they are lights again.
-    if (gold) gold.value = 1 - smooth(trip.climb - 6.6);
+    for (const { gold } of question) gold.value = 1 - smooth(trip.climb - 6.6);
     const folded = 1 - smooth((trip.climb - 6.3) / 0.6);
-    eye.at.x += hand.sx * EM * 0.35 * Math.min(1, trip.climb);
-    eye.at.z += hand.sy * EM * 0.18 * Math.min(1, trip.climb);
     eye.at.z = Math.max(eye.at.z, (heightAt(eye.at.x / EM, eye.at.y / EM) + 0.32) * EM);
     STEPS.forEach((_, i) => {
       const near = smooth(1 - Math.abs(trip.climb - (i + 1)) / 0.85);
@@ -397,7 +390,7 @@ let lamps = 0;
 
 // ------------------------------------------------------------------------------------------------- the picture
 function draw() {
-  if (!climb) return;
+  if (!climb || film.isBlind || film.reading) return;
   const isPage = state.act === "page";
   camera.position.copy(eye.at);
   v1.copy(eye.to).sub(eye.at).normalize();
@@ -406,6 +399,7 @@ function draw() {
   camera.lookAt(eye.to);
   camera.updateMatrixWorld();
   if (isPage) {
+    throughWindow(film.time, film.time - doubtAt, tears[2].open, state.isTurned ? 1 : 0, !film.deferPaint);
     paper.eye.value.copy(camera.position);
     const high = Math.min(now.far * HALF * 1.35, 60);
     paper.region.value.set(eye.to.x, eye.to.y + 1, high * Math.max(1, Math.min(film.W / film.H, 1.7)), high);
@@ -426,10 +420,8 @@ function draw() {
     print.mend.value = Math.max(dark, Math.min(1, mountain.rise.value * 20));
     print.grain.value = 0.010 + 0.008 * dark;
     show(night, mix(0.22, 0.50, dark), 0.75);
-    if (state.act === "ask") placeAnswer();
     if (state.act === "dark") {
       const at = onScreen(0, 0, 8.1 * EM);
-      lightIt.style.cssText = `left:${at.x - 44}px;top:${at.y - 44}px;width:88px;height:88px`;
       mine.style.bottom = `${film.H - at.y + Math.max(64, film.H * 0.11)}px`;
     }
   }
@@ -440,62 +432,6 @@ function onScreen(x, y, z) {
   return { x: ((v2.x + 1) / 2) * film.W, y: ((1 - v2.y) / 2) * film.H };
 }
 
-// ------------------------------------------------------------------------------------------------- hands and keys
-const button = (label, act) => {
-  const one = Object.assign(document.createElement("button"), { type: "button" });
-  one.setAttribute("aria-label", label);
-  one.onclick = act;
-  hands.append(one);
-  return one;
-};
-const lightIt = button(words.of("light"), () => (state.isLit = true));
-lightIt.hidden = true;
-const ray = new THREE.Raycaster();
-const ground = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-function onPage(event) {
-  ray.setFromCamera(v2.set((event.clientX / film.W) * 2 - 1, 1 - (event.clientY / film.H) * 2, 0), camera);
-  ray.ray.intersectPlane(ground, hand.page);
-}
-canvas.addEventListener("pointerdown", (event) => {
-  canvas.setPointerCapture(event.pointerId);
-  hand.isDown = true;
-  if (state.act === "page") {
-    onPage(event);
-    hand.moved = 0;
-    if (state.focus < 0) voice.crumple(panOf(hand.page.x));
-  }
-  if (state.act === "ask") answer.focus();
-  if (state.act === "dark") state.isLit = true;
-});
-canvas.addEventListener("pointermove", (event) => {
-  hand.x = (event.clientX / film.W) * 2 - 1;
-  hand.y = 1 - (event.clientY / film.H) * 2;
-  climb.sky.touch.value.set(hand.x * (film.W / film.H), hand.y, 1);
-  if (state.act !== "page") return;
-  onPage(event);
-  hand.moved = 0;
-});
-for (const kind of ["pointerup", "pointercancel"]) canvas.addEventListener(kind, () => (hand.isDown = false));
-addEventListener("keydown", (event) => {
-  if (document.activeElement !== answer && state.act === "ask" && event.key.length === 1) answer.focus();
-});
-answer.setAttribute("aria-label", words.of("write"));
-answer.addEventListener("input", () => (film.touched(), voice.key()));
-answer.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") state.isWritten = true;
-  if (event.key === "Escape") event.preventDefault(), answer.blur();
-});
-function placeAnswer() {
-  const p = onScreen(0, answerAt, 0);
-  const em = film.H / (2 * HALF * askFar * EM);
-  const size = Math.max(isTall ? 16 : 14, em * SMALL * 0.86);
-  answer.style.cssText = `top:${p.y - size * 1.0}px;font-size:${size}px`;
-  caret.style.cssText = `top:${p.y - size * 0.86}px;height:${size * 1.15}px`;
-  const isAwake = document.activeElement === answer || answer.value;
-  answer.classList.toggle("shown", state.isAsked);
-  caret.classList.toggle("shown", Boolean(state.isAsked && !isAwake));
-}
-
 // ------------------------------------------------------------------------------------------------- the film
 function enterNight() {
   state.act = "ask";
@@ -503,53 +439,53 @@ function enterNight() {
   scene.clear();
 }
 async function askIt() {
-  void tell("ask", { isShown: false });
-  while (state.typed < question.reduce((sum, { many }) => sum + many, 0)) {
-    type(state.typed + 1);
-    if (state.typed % 2) voice.key();
-    await film.wait(isCalm ? 0.01 : 0.052 + (Math.random() < 0.12 ? 0.10 : 0));
-  }
-  state.isAsked = true;
-  film.idle = 0;
-  await film.until(() => state.isWritten || film.idle > (answer.value ? 6 : document.activeElement === answer ? 16 : 7.5));
-  state.answer = [...answer.value].filter((letter) => TYPED.includes(letter) || letter === " ").join("").trim().slice(0, 90);
-  answer.blur();
-  state.isAsked = false;
-  if (state.answer) {
-    setAnswer();
-  }
-  answer.classList.remove("shown");
-  caret.classList.remove("shown");
+  const cue = language === "de" ? "Hinter dem" : "Behind the";
+  const start = teller.at("ask", cue);
+  const duration = Math.max(2.4, times[language].ask - start - 0.28);
+  void sound.cue("stream", { level: 0.47, duration: 10, fade: 1.65 });
+  const heard = tell("ask", { rest: 1.2 });
+  await film.wait(start);
+  state.answer = observation;
+  void sound.cue("nib", { level: 0.8 });
+  await film.during(duration, (k) => {
+    const total = question.reduce((sum, { many }) => sum + many, 0);
+    type(Math.ceil(k * total));
+  });
+  type(999);
+  state.isWritten = true;
+  await heard;
 }
 
 async function rise() {
   state.act = "rise";
   voice.silence();
-  await film.wait(2);
+  await film.wait(0.65);
   // First a few answer, then everybody.
-  voice.rustle.set({ loud: 0.05 }, 4);
-  void film.during(9, (k) => {
+  // The last page must stop rustling as the mountain lifts. Releasing
+  // the bed before this curve ended left the final noise level playing.
+  const pagesRising = film.during(9, (k) => {
     mountain.written.value = 1.2 * smooth(k * 5) + 23 * k ** 2.6;
-    trip.t = 5.5 * smoother(k / 0.92) ;
+    trip.t = 5.5 * smoother(k / 0.92);
     if (Math.random() < 0.25 * k + 0.03) sound.note("paper", [50, 57, 62, 64, 66, 69, 74][Math.floor(Math.random() * 7)], { loud: 0.05 + 0.08 * k, pan: Math.random() * 1.6 - 0.8, wet: 0.6 });
-    voice.rustle.set({ loud: 0.03 + 0.10 * k, frequency: 2400 + 2200 * k });
+    const paper = smooth(k * 4) * (1 - smooth((k - .66) / .34));
+    voice.rustle.set({ loud: (.009 + .027 * k) * paper, frequency: 1550 + 1410 * k });
   });
   await film.wait(3.4);
-  void tell("line", { rest: 1 });
+  const verse = tell("line", { rest: 0.65 });
   sound.mood("tense", { loud: 0.35, open: 420, seconds: 3 });
   await film.wait(5.0);
   teller.ready("ascent", "stepOne", "stepTwo");
-  voice.rustle.set({ loud: 0 }, 0.5);
   sound.hush(0.4);
-  await film.wait(1.1);
-  // Now it stands up.
-  sound.thump({ note: 26, loud: 1, seconds: 3 });
-  sound.air({ from: 140, to: 700, seconds: 5, loud: 0.34, attack: 2.4, q: 0.4, wet: 0.6 });
-  for (let i = 0; i < 16; i++) sound.air({ from: 1500 + Math.random() * 3000, to: 700, seconds: 0.06, loud: 0.12, late: 0.4 + i * 0.27 + Math.random() * 0.2, attack: 0.003, pan: Math.random() * 1.6 - 0.8 });
-  sound.mood("lift", { loud: 0.75, open: 900, seconds: 2.5 });
-  sound.theme("piano", { beat: 1.15, loud: 0.42, answer: false, late: 1.4 });
-  sound.theme("piano", { beat: 1.15, loud: 0.26, answer: false, late: 1.4, up: -12 });
-  voice.wind.set({ loud: 0.05, frequency: 260 }, 3);
+  await Promise.all([film.wait(1.1), verse, pagesRising]);
+  voice.rustle.set({ loud: 0 }, 0.2);
+  // The E minor strings open into D just as night reaches the summit.
+  // Leave their first statement alone. Piano answers high, over the harp.
+  void sound.cue("summit", { level: 1, duration: isCalm ? 12.35 : 17.65, fade: isCalm ? 2 : 1.55 });
+  sound.thump({ note: 28, loud: 0.53, seconds: 3 });
+  sound.air({ from: 140, to: 700, seconds: 5, loud: 0.14, attack: 2.4, q: 0.4, wet: 0.6 });
+  sound.mood("lift", { loud: 0.23, open: 900, seconds: 2.5 });
+  sound.theme("piano", { beat: isCalm ? 0.68 : 1.04, loud: 0.18, answer: false, late: 10.1, up: 12 });
+  voice.wind.set({ loud: 0.032, frequency: 260 }, 3);
   const from = trip.t;
   await film.during(isCalm ? 7 : 9.5, (k, t) => {
     mountain.rise.value = smoother(clamp(k * 1.06));
@@ -558,8 +494,8 @@ async function rise() {
   });
   // The night runs down from the summit, and the paper is glass.
   document.body.classList.remove("paper");
-  sound.mood("home", { loud: 0.6, open: 1500, seconds: 3 });
-  [93, 90, 86, 83, 81, 78, 76, 74, 71, 69, 66, 64, 62, 57].forEach((note, i) => sound.note("glass", note, { loud: 0.13, late: 0.5 + i * 0.36, pan: Math.sin(i * 1.7) * 0.6, wet: 0.9 }));
+  sound.mood("home", { loud: 0.34, open: 1500, seconds: 3 });
+  [93, 90, 86, 83, 81, 78, 76, 74, 71, 69, 66, 64, 62, 57].forEach((note, i) => sound.note("glass", note, { loud: 0.045, late: 0.5 + i * 0.36, pan: Math.sin(i * 1.7) * 0.6, wet: 0.9 }));
   void film.during(6, (k) => (lamps = smooth((k - 0.45) / 0.55)));
   void film.during(9, (k) => (climb.sky.shown.value = smooth((k - 0.3) / 0.7)));
   const past = trip.t;
@@ -603,20 +539,18 @@ async function toTheSky() {
     const from = trip.climb;
     return film.during(seconds, (k) => (trip.climb = mix(from, to, smoother(k))));
   };
-  sound.mood("open", { loud: 0.6, open: 2200, seconds: 3 });
-  for (let i = 0; i < 22; i++) sound.note("bell", [74, 78, 81, 83, 86, 88, 90, 93][Math.floor(Math.random() * 8)], { loud: 0.035, late: 1 + i * 0.36 + Math.random() * 0.3, pan: Math.random() * 1.8 - 0.9, wet: 1 });
+  sound.mood("open", { loud: 0.32, open: 2200, seconds: 3 });
+  for (let i = 0; i < 22; i++) sound.note("bell", [74, 78, 81, 83, 86, 88, 90, 93][Math.floor(Math.random() * 8)], { loud: 0.021, late: 1 + i * 0.36 + Math.random() * 0.3, pan: Math.random() * 1.8 - 0.9, wet: 1 });
   teller.ready("sky", "dark", "yours", "take", "next");
-  void tell("sky", { rest: 1 });
-  await flow(8.1, 7);
+  const sky = tell("sky", { rest: 1 });
+  void sound.cue("constellation", { late: Math.max(0.7, times[language].sky - 0.65), level: 0.96, fade: 0.91 });
+  await Promise.all([flow(8.1, 6), sky]);
   climb.sky.hole.value.z = 0.115;
   void film.during(5, (k) => (climb.sky.hole.value.w = smooth(k * 1.4 - 0.4)));
   await flow(9.6, 7.5);
   state.act = "dark";
-  lightIt.hidden = false;
-  void tell("dark", { rest: 1.5 });
-  await film.until(() => state.isLit, 7);
+  await tell("dark", { rest: 1.25 });
   state.isLit = true;
-  lightIt.hidden = true;
   mine.textContent = state.answer;
   voice.silence();
   await film.wait(1.5);
@@ -631,7 +565,7 @@ async function toTheSky() {
   mountain.star.value = 1;
   // What was written is up there now.
   mine.classList.add("shown");
-  await film.wait(state.answer ? 3 : 1.2);
+  await film.wait(1.31);
   await tell("yours", { rest: 1.4 });
   await tell("take", { rest: 1.6 });
   await tell("next", { rest: 1 });
@@ -644,44 +578,63 @@ const STARLINGS = 2;
 async function play() {
   document.body.classList.add("paper");
   film.start(renderer);
-  overview(0);
+  approach(film.time);
   eye.to.copy(goal.to);
   now.far = goal.far;
-  await opening(film, { to: () => ({ ...onScreen(sheet.stop.x, sheet.stop.y, 0), size: 9 }), bend: 0.3 });
+  now.lean = goal.lean;
+  await opening(film, { to: firstLight, bend: 0.3 });
   await stay();
   page.more.setY(stopAt, 0);
   page.more.needsUpdate = true;
   state.isReady = true;
+  readingAt = film.time;
   sound.mood("alone", { loud: 0.2, open: 340 });
   teller.ready("page", "forget", "word", "flock", "reach");
+  void sound.cue("binding", { level: 0.81 });
   await tell("page", { rest: 0.7 });
+  doubtAt = film.time;
   await tell("forget", { rest: 1 });
   // One word is torn open, and the same birds are there.
   const said = tell("word");
-  await film.wait(1.1);
+  await film.wait(teller.at("word", language === "de" ? "Wort" : "word"));
   tear(STARLINGS);
+  void sound.cue("wings", { level: 0.88 });
   await said;
   await film.until(() => tears[STARLINGS].open > 0.95, 5);
   await film.wait(0.8);
   await tell("flock", { rest: 0.6 });
-  hand.moved = 9;
-  teller.ready("better", "more", "nowhere");
-  await tell("reach", { rest: 5 });
-  await tell("better", { rest: 0.3 });
+  teller.ready("radius", "better", "turn");
+  await lookCloser(film, sound, teller, words);
+  // Return to the flock made of ink. The flight is calculated live.
+  void sound.cue("flutter", { level: 0.82 });
+  await tell("turn", { rest: 1.16 });
   // And now all the others, one after the other, with the whole page in the picture.
   state.isSettled = true;
   state.focus = -1;
   overview(-1);
   goal.lean = isCalm ? 0 : 0.12;
   goal.speed = 1.1;
-  void (async () => {
-    for (const i of [0, 1, 3, 4, 5]) {
-      tear(i, false);
-      await film.wait(1.7);
-    }
-  })();
-  await tell("more", { rest: 0.7 });
+  const at = (phrase) => teller.at("more", phrase);
+  const [sea, heart, planet, inside] = language === "de"
+    ? ["Meer", "Herz", "Buchstaben", "inneren Ring"] : ["sea", "heart", "Letters", "inner ring"];
+  const closeUp = Math.max(0, at(inside) - at(planet) + 0.3);
+  const paragraph = tell("more", { rest: 1.16 });
+  await Promise.all([[0, sea, 1.25], [1, heart, 1.07], [3, planet, 1.15]].map(async ([n, phrase, early]) => {
+    await film.wait(Math.max(0, at(phrase) - early));
+    tear(n, false);
+  }));
+  await film.wait(closeUp);
+  closeTo(3);
+  state.focus = 3;
+  goal.speed = 2.34;
+  await paragraph;
+  await film.wait(1.45);
+  tear(4, false);
+  state.focus = -1;
+  overview(-1);
+  void film.wait(1.43).then(() => tear(5, false));
   await tell("nowhere", { rest: 0.8 });
+  void sound.cue("margin", { level: 1, fade: 1.1, duration: 8.6 });
   // The whole page once more, before it is turned
   state.focus = -1;
   goal.speed = 0.9;
@@ -690,6 +643,7 @@ async function play() {
   teller.ready("ask", "line");
   await film.wait(1.2);
   voice.silence();
+  void sound.cue("page", { level: 0.72 });
   state.isTurned = true;
   toTheBlank();
   goal.lean = 0;
@@ -735,6 +689,7 @@ globalThis.film = Object.assign(film, {
     document.body.classList.toggle("paper", to === "ask");
     if (to === "ask") return void fromTheQuestion();
     enterNight();
+    state.answer = observation;
     type(999);
     mountain.written.value = 30;
     mountain.rise.value = mountain.night.value = 1;
@@ -749,4 +704,13 @@ globalThis.film = Object.assign(film, {
 });
 // These are made anew whenever the phone is turned.
 Object.defineProperties(film, { worlds: { get: () => worlds }, keys: { get: () => keys } });
+words.onChange(() => {
+  if (state.answer) state.answer = observation;
+  if (state.isLit) mine.textContent = observation;
+  compose();
+  if (state.act !== "page") return;
+  if (state.isTurned) toTheBlank();
+  else if (state.focus < 0) overview(-1);
+  else closeTo(state.focus);
+});
 void play();

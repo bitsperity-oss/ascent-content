@@ -1,6 +1,7 @@
 // Gravity: a planet rises out of the word. The lines bend towards it, and letters fall around it until they are its ring.
 import { THREE, world } from "../stage.js";
 import { PAPER, paper } from "../page.js";
+import { orbits, angularSpeed } from "./orbits.js";
 import { createPortal } from "./portal.js";
 
 const SEE = `
@@ -42,6 +43,7 @@ void main(){ if (isShadow > .5) { gl_FragColor = vec4(at.z, 0., 0., 1.); return;
  float rim = pow(1. - max(dot(n, v), 0.), 3.4); c += vec3(.95,.70,.42) * rim * smoothstep(-.25, .5, day) * .55; c += vec3(.9,.88,.84) * .06 * rim;
  gl_FragColor = vec4(c, 1.); }`,
   }));
+  const rings = orbits(middle, size, SIDE, AHEAD);
   ball.frustumCulled = false;
   ball.renderOrder = 8;
   ball.layers.enable(1);
@@ -57,7 +59,7 @@ void main(){ if (isShadow > .5) { gl_FragColor = vec4(at.z, 0., 0., 1.); return;
       const lane = Math.random();
       // Two rings with a gap between them, as the real one has.
       const wide = lane < 0.62 ? 1.5 + (lane / 0.62) * 0.78 : 2.46 + ((lane - 0.62) / 0.38) * 0.52;
-      return { k, letter, start: 2.6 + (far - word.radius * 0.5) * 0.17 + Math.random() * 1.2, wide, angle: Math.atan2(letter.y - word.y, letter.x - word.x) + Math.random() * 0.8, off: (Math.random() - 0.5) * 0.07, spin: Math.random() * 6, n };
+      return { k, letter, start: 1.16 + (far - word.radius * 0.5) * 0.105 + Math.random() * 0.9, wide, angle: Math.atan2(letter.y - word.y, letter.x - word.x) + Math.random() * 0.8, off: (Math.random() - 0.5) * 0.07, spin: Math.random() * 6, n };
     });
   const first = loose.take(MANY);
   let t = 0;
@@ -66,17 +68,17 @@ void main(){ if (isShadow > .5) { gl_FragColor = vec4(at.z, 0., 0., 1.); return;
   base.makeBasis(SIDE, AHEAD, TILT);
   const flat = new THREE.Quaternion().setFromRotationMatrix(base);
   return {
-    parts: [mesh, ball],
+    parts: [mesh, ball, rings.mesh],
     light: [0.5, 0.42, 0.62],
     get fallen() { return fallen; },
     onFall: () => {},
-    push: { value: 0 }, // a hand turns the ring faster
     /** `rest` 0 to 1: it goes back down into the hole. */
     tick(dt, open, rest) {
       mesh.visible = open > 0;
       const isHere = open > 0.25 && rest < 1;
       ball.visible = isHere;
       if (!isHere) {
+        rings.move(0);
         for (let n = 0; n < MANY && open > 0; n++) loose.hide(first + n);
         paper.dent.value.set(word.x, word.y, 0, word.radius);
         return;
@@ -88,6 +90,7 @@ void main(){ if (isShadow > .5) { gl_FragColor = vec4(at.z, 0., 0., 1.); return;
       size.value = word.radius * 0.55 * (0.35 + 0.65 * rise);
       const high = (-7 + rise * 12.6) * (1 - down) - 24 * down;
       middle.value.set(word.x, word.y + Math.sin(t * 0.7) * 0.14, high + Math.sin(t * 0.9) * 0.12);
+      rings.move(t);
       paper.dent.value.set(word.x, word.y, rise * (0.50 + 0.03 * Math.sin(t * 1.3)) * (1 - down), word.radius);
       for (const one of wanted) {
         const s = t - one.start;
@@ -102,9 +105,9 @@ void main(){ if (isShadow > .5) { gl_FragColor = vec4(at.z, 0., 0., 1.); return;
         }
         // Kepler: the nearer, the faster.
         const way = size.value * one.wide;
-        one.angle += dt * (1 + this.push.value) * 13.5 / way ** 1.5;
+        one.angle += dt * angularSpeed(way);
         p.copy(SIDE).multiplyScalar(Math.cos(one.angle) * way).addScaledVector(AHEAD, Math.sin(one.angle) * way).addScaledVector(TILT, one.off).add(middle.value);
-        const come = 1 - (1 - Math.min(1, s / 2.4)) ** 3;
+        const come = 1 - (1 - Math.min(1, s / 1.86)) ** 3;
         const [x, y] = [one.letter.x + 0.25, one.letter.y + 0.25];
         // On the way it is swept round the planet.
         const lift = Math.sin(come * Math.PI) * 2.2;

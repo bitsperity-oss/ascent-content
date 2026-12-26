@@ -1,12 +1,8 @@
-/**
- * Plays the film twice over: somebody who closes windows with the hand, and with MOMENT=idle one who only watches.
- * One picture for every sentence that matters. It throws when something never comes: the dark, a relay that says no, a follower who finds the song again.
- */
+// The choir cannot solve discovery. A route must reach the remaining relay.
 export default async function ({ page, work, snap, size }) {
-  const isIdle = process.env.MOMENT === "idle";
   await work.waitForFunction(() => globalThis.film, null, { timeout: 20000 });
   // From here only the tour moves the clock: on a slow machine the film would go on while a picture is taken.
-  await work.evaluate(() => (globalThis.requestAnimationFrame = (then) => (/classList/.test(then) ? setTimeout(then, 0) : 0)));
+  await work.evaluate(() => (film.paused = true));
   await work.waitForFunction(() => film.music.ready, null, { timeout: 60000 });
   if (!(await work.evaluate(() => film.music.isComplete))) throw new Error("A voice is missing");
   const ask = (code) => work.evaluate(code);
@@ -19,16 +15,9 @@ export default async function ({ page, work, snap, size }) {
   const when = async (test, most = 30) => {
     if (!(await ask(`film.to(() => ${test}, ${most})`))) throw new Error(`This never came: ${test}. Act: ${await ask("film.act")}, line: ${await ask("film.line")}`);
   };
-  const isTouch = size.startsWith("phone");
-  /** Points at a window and touches it like a person. */
-  const touch = async (house) => {
-    const at = await ask(`(() => { const p = film.pane(${house}); return film.onScreen(p.x, p.y, p.z); })()`);
-    await (isTouch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
-    await page.waitForTimeout(150);
-  };
   const began = await ask("film.time");
 
-  await when("film.state.her > 0.9 && film.eye.z < 0.5 && film.time > 3");
+  await when("film.state.her > 0.9 && film.act === 'begin' && film.time > 2.2");
   await run(0.2, "01-she-sings");
   await when("film.people.filter((one) => one.is === 'watches').every((one) => one.has) && film.tags.length === 2");
   await run(1, "02-one-company");
@@ -52,33 +41,24 @@ export default async function ({ page, work, snap, size }) {
   await run(0.9, "11-step-three");
   await when("!film.people.some((one) => one.is === 'walks') && film.people.filter((one) => one.is === 'listens').every((one) => one.has)");
   await run(0.3, "12-found-again");
-  await when("film.act === 'fight' && film.state.isPlay");
-  await run(2, "13-try");
-  if (!isIdle) {
-    const before = await ask("film.lit().length");
-    await touch("film.lit().sort((a, b) => a.row - b.row)[1]");
-    if ((await ask("film.lit().length")) !== before - 1) throw new Error("A window did not go out under the hand");
-    if (!isTouch) {
-      await page.keyboard.press("Tab");
-      await ask("[...document.querySelectorAll('#windows button')].find((one, i) => i > 3 && !one.hidden && film.early[i - 1].isOpen).focus()");
-      await page.keyboard.press("Enter");
-      if ((await ask("film.lit().length")) !== before - 2) throw new Error("A window did not go out with a key");
-    }
-    for (let i = 0; i < 5; i++) {
-      await touch("film.lit().sort((a, b) => a.row - b.row)[1]");
-      await run(0.4);
-    }
-    await touch("film.near");
-    if (await ask("film.near.isOpen")) throw new Error("The neighbour's window did not go out under the hand");
-    await when("film.near.isOpen", 3);
-  }
+  await when("film.act === 'fight'");
+  await run(1.3, "13-windows");
   await when("film.lit().length < film.early.length * 0.6");
   await run(0.6, "14-windows-go-out");
   await when("film.act === 'one'");
   await run(1.5, "15-ten-closed");
   await when("film.tags.some((one) => one.key === 'open')");
-  await when("film.people.filter((one) => one.is === 'listens').every((one) => one.has)", 8);
-  await run(0.4, "16-one-is-enough");
+  await run(0.54, "16-last-window");
+  await when("film.act === 'search' && film.state.route");
+  if (!(await ask("film.lit().length === 0 && film.near.isOpen && film.state.isMute"))) throw new Error("Ida must be missing a route, not a copy");
+  await run(1.4, "16-hidden");
+  await when("film.state.route.see === 1");
+  await run(0.2, "16-revealed");
+  await when("film.state.route.mark === 1");
+  await run(0.2, "16-list");
+  await when("film.state.route.receive > 0.35");
+  await run(0.2, "16-delivery");
+  await when("!film.state.isMute && film.state.route.receive === 1");
   await when("film.tags.some((one) => one.key === 'fresh')");
   await run(1.2, "17-a-new-one");
   await when("film.lit().length > 7");
@@ -87,7 +67,7 @@ export default async function ({ page, work, snap, size }) {
   await run(1.2, "19-choir");
   await when("film.state.rows === 8");
   await run(2, "20-valley");
-  await when("film.line.length > 0 && film.words.of('take') === film.line && document.querySelector('#together-line.shown')");
+  await when("film.line.length > 0 && film.words.printed('take') === film.line && document.querySelector('#together-line.shown')");
   await run(1.6, "21-take-home");
   if (size === "sharp") {
     await page.waitForTimeout(1500);

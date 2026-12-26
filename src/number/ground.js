@@ -208,6 +208,10 @@ void main(){
   float wet = smoothstep(7., 0., inland + swash) * (1. - smoothstep(2., 30., pixel)) * (1. - isDry);
   sand *= 1. - .55 * wet;
   vec3 c = sand * grit * (LIGHT * direct * mix(direct, 1., .45) * mix(3.9, 2.3, land_) + vec3(.075, .088, .125) * (.35 + .65 * s.y) * (.25 + .75 * light) * (.05 + .8 * day));
+  // The unlit face of a dune picks up light from its sunlit neighbour.
+  // Leave the wet edge, continental relief and the night side alone.
+  float lee = (1. - smoothstep(.02, .38, direct)) * (1. - wet) * day;
+  c += vec3(.14, .094, .061) * sand * lee * flat_ * (1. - land_) * (.48 + .52 * light);
   // Single grains flash.
   float flash = 0.;
   if (pixel < .02) { vec2 cell = floor(arc / max(pixel * 1.6, .0011)); flash = step(.9985, hash(cell + floor(dot(d, vec3(7., 3., 5.)) * 9.))) * light * (1. - smoothstep(.006, .02, pixel)); }

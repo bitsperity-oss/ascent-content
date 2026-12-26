@@ -5,13 +5,17 @@ import { opening } from "../../shared/together/star.js";
 import { createTeller } from "../../shared/together/tell.js";
 import { createWords } from "../../shared/together/words.js";
 import times from "./voice.json";
+import { performanceOf } from "../../shared/together/typeset.js";
+import { buys, inBasket, letters, oven, postage, until } from "./figures.js";
+import { mail } from "./mail.js";
+import { bakery } from "./bakery.js";
 import { LINES } from "./words.js";
 import { body, castLight, coin, ice, putCoin, upload } from "./year/coin.js";
 import { buildHand, footAt, hand, palmAt, snowAt } from "./year/hand.js";
 import { buildLife, CHILD, drawLife, life, OLD, stepLife } from "./year/life.js";
 import { HALF, SIZE } from "./year/melt.js";
 import { camera, draw, fit, lens, renderer, screen, shadowed, THREE, world } from "./year/stage.js";
-import { AT_COINS, AT_POST, BANK, BOOK, book, buildTable, COINS, drawTable, gauge, HOUSE, house, LOAVES, markAt, notes, onTable, PAIR, show, T, table } from "./year/table.js";
+import { AT_COINS, BANK, BOOK, book, buildTable, COINS, drawTable, gauge, HOUSE, house, LOAVES, markAt, notes, onTable, PAIR, show, T, table } from "./year/table.js";
 import { drops, works } from "./year/things.js";
 import * as voice from "./year/voice.js";
 
@@ -238,6 +242,8 @@ function sing() {
 const words = createWords(film, sound, LINES);
 const teller = createTeller(film, sound, words, times);
 const { tell } = teller;
+const read = performanceOf(film, teller, words);
+const cue = (key, de, en) => teller.at(key, words.language === "de" ? de : en);
 const v = new THREE.Vector3();
 /** Where a place in the world is on the screen. */
 const onScreen = (at, size = 60) => {
@@ -289,14 +295,6 @@ const at = (place, dx = 0, dy = 0, from) => () => {
 /** A phone on its side has no room above a thing, so words stand beside it. */
 const isLow = () => film.H < 500 && !film.isTall;
 /** Waits until the narrator has come to sentence `n`, or to a place in the line. The line has just begun. */
-const reach = (key, part) => film.wait(part * times[words.language][key]);
-const partOf = (key, sentence) => {
-  const text = words.of(key);
-  const ends = [...text.matchAll(/[.?!:] /g)].map((one) => one.index + 2);
-  return [0, ...ends][sentence] / text.length;
-};
-const partAt = (key, cue) => words.of(key).indexOf(words.of("cues")[cue]) / words.of(key).length;
-
 // ---------------------------------------------------------------- the film
 /** Everything goes white like snow in the sun, and behind it is another place. */
 async function cut(change) {
@@ -314,12 +312,45 @@ async function cut(change) {
   change();
   void film.during(0.6, (k) => (blink = 1 - smoother(k)));
 }
-/** What a hundred euros of January 2002 still buy after so many years, in the prices of the euro area. */
-const RATE = 134.05 / 78.63;
-const UNTIL = 24 + 10 / 12;
-const buys = (years) => 100 / RATE ** (years / UNTIL);
+/** Postage comes in indivisible stamps. The index describes many
+ * households. The two measurements answer different questions. */
+async function postageDesk() {
+  act = "letters";
+  teller.ready("letters", "three", "basket", "drawer");
+  const desk = mail(film, words);
+  const { state } = desk;
+  desk.opacity(1);
+  film.letters = { first: letters(postage.first), later: letters(postage.later) };
+  await opening(film, { to: () => ({ x: film.W * 0.53, y: film.H * 0.43, size: 33 }), hold: 0.6, seconds: 1.45 });
+  void sound.cue("letters");
+  void sound.cue("page", { level: 0.58 });
+  const first = read("letters", [["fünfzehn", "fifteen"], ["2021", "2021"]]);
+  await film.during(Math.max(1.7, first.times[0] - 0.25), (k) => (state.open = smooth(k)));
+  await first.until(0);
+  void film.during(0.7, (k) => (state.amount = smooth(k)));
+  await first.until(1, 0.91);
+  void sound.cue("wood", { level: 0.54 });
+  await film.during(1.3, (k) => (state.stamps = k));
+  await first.done;
+  act = "three";
+  const second = read("three", [["fünfundneunzig", "ninety-five"], ["Drei Briefe", "Three letters"]], 1.1);
+  await second.until(0, 0.84);
+  void sound.cue("wood", { level: 0.5 });
+  await film.during(0.95, (k) => (state.change = smooth(k)));
+  await second.until(1, 0.2);
+  void sound.cue("page");
+  await film.during(1.23, (k) => (state.left = smooth(k)));
+  await second.done;
+  act = "basket";
+  const compare = read("basket", [["Lebensmittel", "food"]], 0.95);
+  await film.during(0.8, (k) => (state.graph = smooth(k)));
+  await compare.until(0, 1.07);
+  await film.during(1.8, (k) => (state.food = smooth(k)));
+  await compare.done;
+  return desk;
+}
 
-async function drawer() {
+async function drawer(desk) {
   act = "drawer";
   table.isThere = true;
   table.open = 1;
@@ -330,24 +361,25 @@ async function drawer() {
   setCamera(0);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
-  await opening(film, { to: () => onScreen(onTable(0, 1.2, 1.3), Math.min(film.W, film.H) * 0.1), hold: 0.7, seconds: 1.2 });
   sound.mood("warm", { loud: 0.35, open: 800, seconds: 2 });
+  await desk.fade(0, 0.85);
+  desk.remove();
   let years = 0;
   const over = at(onTable(0, 0.3, -6.3), 0, film.isTall ? -78 : -58);
-  const year = label(() => (isLow() ? { x: film.W * 0.135, y: film.H * 0.3 } : over()), () => [String(2002 + Math.floor(years)), words.of("buys")(Math.round(buys(years)))], "year");
+  const year = label(() => (isLow() ? { x: film.W * 0.135, y: film.H * 0.3 } : over()), () => [String(2002 + Math.floor(years)), words.of("buys")(buys(years))], "year");
   const hundred = label(at(() => V(notes.at.x, notes.at.y + 0.1, notes.at.z), film.isTall ? 250 : 260, 0), () => [words.of("hundred")], "money");
   await film.wait(0.5);
   const said = tell("drawer", { rest: 1 });
   voice.paper();
   void film.during(1.9, (k) => (notes.up = 1 - smooth(k)));
-  await reach("drawer", partOf("drawer", 1) - 0.15);
+  await film.wait(cue("drawer", "2002", "2002"));
   quiet(hundred);
   voice.drawer();
   await film.during(0.9, (k) => (table.open = 1 - k));
   sound.mood("alone", { loud: 0.32, open: 600, seconds: 2.5 });
   let heard = 0;
   await film.during(4.6, (k) => {
-    years = UNTIL * smooth(k);
+    years = until * smooth(k);
     show.years = years;
     show.hundred = Math.round(buys(years));
     if (100 - show.hundred > heard + 1) voice.crumb((heard = 100 - show.hundred) >> 1);
@@ -355,12 +387,12 @@ async function drawer() {
   await said;
   act = "same";
   const still = tell("same", { rest: 0.8 });
-  await reach("same", partOf("same", 1) - 0.12);
+  await film.wait(Math.max(0.1, cue("same", "hundert", "hundred") - 0.35));
   look("notes", 0.8);
   voice.drawer();
   await film.during(1.1, (k) => (table.open = k));
   const same = label(at(() => V(notes.at.x, notes.at.y + 0.1, notes.at.z), film.isTall ? 0 : 270, film.isTall ? 128 : 0), () => [words.of("still")], "money");
-  await reach("same", partOf("same", 2) - partOf("same", 1));
+  await film.wait(1.45);
   look("drawer", 0.7);
   await still;
   quiet(year, same);
@@ -416,15 +448,15 @@ async function steps() {
   sound.mood("open", { loud: 0.42, open: 800, seconds: 1.5 });
   bank = label(at(onTable(BANK.x, film.isTall ? 0 : 1.0, BANK.z), film.isTall ? 30 : 0, film.isTall ? 44 : -26), () => [words.of("bank")]);
   await film.wait(0.4);
-  const said = tell("stepOne", { rest: 0.5 });
-  await film.wait(0.4);
+  const said = tell("stepOne", { rest: 0.8 });
+  await film.wait(Math.max(0.4, cue("stepOne", "Jetzt", "A new loan") - 1.4));
   void film.during(0.8, (k) => (show.spray = k));
   await film.wait(0.6);
   fresh = label(at(onTable(-3.5, 1.35, -2.0), film.isTall ? 90 : 60, film.isTall ? -74 : -24), () => [words.of("newMoney")], "ice");
   await film.wait(0.8);
   for (let i = 0; i < 6; i++) {
     voice.clink(0.24);
-    await film.during(0.62, (k) => (show.coins = 10 + i + k));
+    await film.during(0.49, (k) => (show.coins = 10 + i + k));
     coins = 11 + i;
   }
   await said;
@@ -437,24 +469,24 @@ async function steps() {
   await film.wait(0.5);
   const beside = isLow();
   much = label(beside ? at(onTable(COINS(4)[0] - 0.5, 0.1, COINS(4)[1] - 0.4), 0, 0, "right") : at(onTable(COINS(1)[0] + 0.4, 0.2, COINS(12)[1]), 0, film.isTall ? -66 : -46), () => [words.of("coins")(coins)], "ice");
-  food = label(beside ? at(onTable(LOAVES(3)[0] + 0.55, 0.1, LOAVES(4)[1]), 0, 0, "left") : at(onTable(LOAVES(1)[0] + 0.44, 0.3, COINS(12)[1]), 0, film.isTall ? -66 : -46), () => [words.of("loaves")(bread)], "food");
-  const less = tell("stepTwo", { rest: 1 });
+  food = label(beside ? at(onTable(LOAVES(3)[0] + 0.55, 0.1, LOAVES(4)[1]), 0, 0, "left") : at(onTable(LOAVES(1)[0] + 0.44, 0.3, COINS(12)[1]), 0, film.isTall ? -66 : -46), () => [words.of("loafCount")(bread)], "food");
+  const less = read("stepTwo", [["eine Münze", "a coin"], ["drei Viertel", "three quarters"]], 1.12);
   await film.wait(0.7);
   for (let i = 0; i < 2; i++) {
     voice.stone(3 + i);
     await film.during(0.6, (k) => (show.bread = 10 + i + k));
     bread = 11 + i;
   }
-  await reach("stepTwo", Math.max(0, partOf("stepTwo", 1) - 1.9 / times[words.language].stepTwo - 0.12));
+  await less.until(0, 1.74);
   voice.clink(0.2);
   await film.during(0.7, (k) => (show.pair = k));
   one = label(at(onTable(PAIR[0][0] - 0.55, 0.1, PAIR[0][1]), 0, 0, "right"), () => [words.of("oneCoin")]);
   let whole = 1;
-  it_ = label(at(onTable(PAIR[1][0] + 0.6, 0.15, PAIR[1][1]), 0, 0, "left"), () => [words.of(whole < 0.9 ? "lessLoaf" : "aLoaf")], "food");
-  await film.wait(1.1);
+  it_ = label(at(onTable(PAIR[1][0] + 0.6, 0.15, PAIR[1][1]), 0, 0, "left"), () => [words.of(whole < 0.9 ? "lessLoaf" : "howMuch")], "food");
+  await less.until(1, 0.21);
   voice.crumb(3);
   await film.during(0.9, (k) => (show.whole = whole = 1 - 0.25 * smooth(k)));
-  await less;
+  await less.done;
   await film.wait(0.4);
   quiet(much, food, one, it_);
 }
@@ -477,7 +509,7 @@ async function melting() {
   const said = tell("stepThree", { rest: 0.4 });
   isWarm = true;
   cradle = 0.6;
-  const first = times[words.language].stepThree * partOf("stepThree", 1);
+  const first = cue("stepThree", "Steigen Preise", "If prices");
   const go = (from, to) => (k) => {
     life.ice = mix(from, to, k);
     ice.melt(share(life.ice));
@@ -500,40 +532,26 @@ async function melting() {
 }
 
 async function goal() {
-  let percent = 0;
-  let all = [];
+  const all = [];
   await cut(() => {
     act = "goal";
     table.isThere = true;
-    show.bank = 1;
-    Object.assign(BANK, AT_POST, film.isTall ? { x: -1.3, z: -1.5, yaw: 2.2, reach: 1.15, high: 2.0 } : {});
     gauge.is.value = 1;
-    gauge.level.value = markAt(-0.6);
+    gauge.level.value = markAt(0);
     look("post", Infinity);
   });
   sound.mood("open", { loud: 0.36, open: 760, seconds: 2 });
-  void film.during(0.5, (k) => (show.spray = k));
   const mark = (value, name, look_) => label(at(onTable(0.85, markAt(value), -2.3), 14, 0, "left"), () => [words.of(name)], look_);
   all.push(label(at(onTable(0, 3.15, -2.3), 0, -34), () => [words.of("post")]));
-  const said = tell("goal", { rest: 0.8 });
-  const move = (to, seconds) => { const from = percent; return film.during(seconds, (k) => (gauge.level.value = markAt((percent = mix(from, to, smooth(k)))))); };
-  percent = -0.6;
-  await move(1.0, 1.1);
-  all.push(label(at(onTable(BANK.x, film.isTall ? 0 : 1.0, BANK.z), 0, film.isTall ? 46 : -30), () => [words.of("ecb")]));
-  await move(2.7, 1.2);
-  await move(2, 1.2);
-  sound.note("bowl", 62, { loud: 0.24, wet: 0.9 });
-  all.push(mark(2, "aim", "aim"));
-  void film.until(() => (act === "goal" && (gauge.level.value = markAt(2 + Math.sin(film.time * 1.3) * 0.06)), act !== "goal"));
-  await reach("goal", Math.max(0, partOf("goal", 2) - 3.4 / times[words.language].goal));
-  all.push(mark(0, "zero"));
-  void film.during(1, (k) => (gauge.margin.value = smooth(k)));
-  sound.note("glass", 74, { loud: 0.1, wet: 0.9 });
-  all.push(mark(1, "margin", "aim"));
-  await reach("goal", (1 - partOf("goal", 2)) * 0.5);
-  all.push(mark(-1.05, "fall", "ice"));
-  await said;
-  await film.wait(0.4);
+  const said = read("goal", [["steigen", "rise"], ["gleich", "level"], ["fallen", "fall"]], 1.05);
+  for (const [i, [to, name, style]] of [[2, "aim", "aim"], [0, "zero", ""], [-1, "fall", "ice"]].entries()) {
+    await said.until(i, 0.79);
+    const from = gauge.level.value;
+    await film.during(0.73, (k) => (gauge.level.value = mix(from, markAt(to), smooth(k))));
+    all.push(mark(to, name, style));
+    sound.note("glass", [74, 69, 66][i], { loud: 0.09, wet: 0.91 });
+  }
+  await said.done;
   quiet(...all);
 }
 
@@ -554,16 +572,16 @@ async function cost() {
   const said = tell("cost", { rest: 1.4 });
   const saved = label(savedAt, () => [words.of("saved"), words.of("noInterest")], "ice");
   look("cost", 1.1);
-  const [a, b, c] = ["house", "children", "old"].map((name) => partAt("cost", name));
-  void film.during(times[words.language].cost * a, (k) => (house.value = 0.62 * k));
-  await reach("cost", a);
+  const [a, b, c] = [["Haus", "house"], ["Kinder", "children"], ["Alter", "old age"]].map((pair) => cue("cost", ...pair));
+  void film.during(a, (k) => (house.value = 0.62 * k));
+  await film.wait(a);
   const [x, z] = HOUSE;
   const all = [label(at(V(x - 0.2, snowAt(x, z) + 1.7, z), 0, -34), () => [words.of("house")])];
   sound.note("wood", 50, { loud: 0.2 });
   void film.during(0.6, (k) => (life.family = k));
-  await reach("cost", b - a);
+  await film.wait(b - a);
   all.push(label(at(V(CHILD[0], footAt(...CHILD), CHILD[1]), film.isTall ? -10 : -10, 34), () => [words.of("children")]));
-  await reach("cost", c - b);
+  await film.wait(c - b);
   all.push(label(at(V(OLD[0], footAt(...OLD), OLD[1]), film.isTall ? 40 : 70, film.isTall ? 92 : 26), () => [words.of("old")]));
   await said;
   quiet(saved, ...all);
@@ -598,7 +616,8 @@ async function build() {
   void film.during(3, (k) => (coin.light.value = mix(1.15, 0.4, smooth(k))));
   look("macro", 1.1);
   await film.wait(0.7);
-  void tell("build", { rest: 0.5 });
+  const said = tell("build", { rest: 0.5 });
+  teller.ready("oven", "loaves", "price", "fifth");
   const saved = label(savedAt, () => [words.of("saved")], "money");
   let year;
   void film.during(1, (k) => (life.pair = k));
@@ -618,9 +637,50 @@ async function build() {
     if (t > 18.6 && !isBloom) (isBloom = true), voice.bloom();
   });
   life.kept = 35;
+  await said;
   sound.mood("home", { loud: 0.7, open: 1500, seconds: 1 });
   await film.wait(3.2);
   quiet(year);
+}
+
+async function more() {
+  act = "oven";
+  const shot = bakery(film, words);
+  const { state } = shot;
+  film.breadExample = { before: inBasket(oven.initial), after: inBasket(oven.improved) };
+  sound.mood("home", { loud: 0.22, open: 900, seconds: 1 });
+  await shot.fade(1);
+  const change = read("oven", [["heiße Luft", "airflow"], ["mehr Mehl", "extra flour"]]);
+  await change.until(0, 0.56);
+  void film.during(2.2, (k) => (state.air = smooth(k)));
+  await change.until(1, 0.23);
+  void sound.cue("loaves");
+  await film.during(1.8, (k) => (state.flour = smooth(k)));
+  await change.done;
+  act = "loaves";
+  const grow = read("loaves", [["hundertfünfundzwanzig", "a hundred and twenty-five"], ["tausend", "thousand"]]);
+  await film.during(0.75, (k) => (state.list = smooth(k)));
+  await grow.until(0, 0.55);
+  void sound.cue("crust");
+  await film.during(1.33, (k) => (state.extra = k));
+  await grow.until(1, 0.97);
+  await film.during(0.7, (k) => (state.spent = smooth(k)));
+  await grow.done;
+  act = "price";
+  const prices = read("price", [["acht Münzen", "eight coins"]], 1.1);
+  await film.during(0.92, (k) => (state.compare = smooth(k)));
+  await prices.until(0, 0.45);
+  await film.during(0.93, (k) => (state.lower = smooth(k)));
+  await prices.done;
+  act = "fifth";
+  const fifth = read("fifth", [["fünftes", "fifth"]], 1.26);
+  await film.during(0.86, (k) => (state.kitchen = smooth(k)));
+  await fifth.until(0, 0.53);
+  void sound.cue("crust", { level: 0.84 });
+  await film.during(0.88, (k) => (state.fifth = smooth(k)));
+  await fifth.done;
+  await shot.fade(0, 1.06);
+  shot.remove();
 }
 
 async function home() {
@@ -631,7 +691,7 @@ async function home() {
   look("gift", 0.9);
   sound.mood("warm", { loud: 0.4, open: 900, seconds: 2 });
   const said = tell("next", { rest: 1.2 });
-  await reach("next", partOf("next", 1));
+  await film.wait(Math.max(0.1, cue("next", "Buch", "book") - 0.85));
   void film.during(1.1, (k) => (book.value = smoother(k)));
   await film.wait(0.9);
   sound.note("wood", 57, { loud: 0.22, wet: 0.5 });
@@ -659,11 +719,12 @@ globalThis.film = Object.assign(film, {
 });
 Object.defineProperties(film, { act: { get: () => act }, line: { get: () => document.getElementById("together-line").textContent } });
 await film.wait(0.05);
-await drawer();
+await drawer(await postageDesk());
 await idea();
 await steps();
 await melting();
 await goal();
 await cost();
 await build();
+await more();
 await home();

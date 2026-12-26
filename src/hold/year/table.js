@@ -1,4 +1,4 @@
-// The table in the snow: a drawer with a hundred euros, the loaves they buy, and the one who brings new money.
+// The table in the snow: a drawer with a hundred euros, one bead per euro at 2002 prices, and the one who brings new money.
 import { clamp, mix, smooth, smoother } from "../../../shared/together/film.js";
 import { palmAt, snowAt } from "./hand.js";
 import { crowd } from "./people.js";
@@ -138,9 +138,9 @@ function loaf(x, y, z, size = 1, turn = 0, gone = 0, whole = 1) {
 }
 
 // ---------------------------------------------------------------- the notes
-/** What is on them, drawn: 50, 20, 20 and 10. */
+/** One stylised 100 euro note. The same note stays in the drawer. */
 const paper = (() => {
-  const c = Object.assign(document.createElement("canvas"), { width: 1024, height: 1024 });
+  const c = Object.assign(document.createElement("canvas"), { width: 512, height: 256 });
   const g = c.getContext("2d");
   const print = (value, row, [pale, tone, deep], arch) => {
     g.save();
@@ -177,7 +177,7 @@ const paper = (() => {
     g.fillRect(246, 220, 182, 12);
     g.fillRect(250, 46, 174, 10);
     g.globalAlpha = 1;
-    g.font = "600 104px Fraunces, Georgia, serif";
+    g.font = "650 107px Fraunces, Georgia, serif";
     g.textBaseline = "middle";
     g.fillText(value, 30, 92);
     g.font = "600 46px Fraunces, Georgia, serif";
@@ -185,31 +185,31 @@ const paper = (() => {
     g.fillText(value, 492, 218);
     g.textAlign = "left";
     g.font = "600 40px Fraunces, Georgia, serif";
-    g.fillText("EURO", 32, 204);
+    g.fillText("EURO", 32, 180);
+    g.font = "600 22px sans-serif";
+    g.fillText("MUSTER", 34, 224);
     g.globalAlpha = 0.8;
     g.fillStyle = "#e8e3d2";
     g.fillRect(446, 0, 26, 190);
     g.restore();
   };
-  print("50", 0, ["#f3d2a2", "#e59a4c", "#8a4310"], true);
-  print("20", 1, ["#c3d9ea", "#6e9fc9", "#1f4470"], false);
-  print("10", 2, ["#f0c4bb", "#d5796c", "#7c241d"], true);
+  print("100", 0, ["#cef2d1", "#83c292", "#194834"], true);
   const texture = new THREE.CanvasTexture(c);
   texture.anisotropy = 8;
   return texture;
 })();
 const [COLS, ROWS] = [22, 12];
-const sheets = [[-0.62, 0.10, 0.20, 0], [-0.12, -0.06, -0.10, 1], [0.34, 0.12, 0.12, 1], [0.70, -0.08, -0.24, 2]];
+const sheets = [[0, 0, 0.075, 0]];
 const noteShape = new THREE.BufferGeometry();
 {
   const many = sheets.length * (COLS + 1) * (ROWS + 1);
   noteShape.setAttribute("position", new THREE.BufferAttribute(new Float32Array(many * 3), 3).setUsage(THREE.DynamicDrawUsage));
   const on = [];
   const index = [];
-  sheets.forEach(([, , , kind], s) => {
+  sheets.forEach((_, s) => {
     const from = s * (COLS + 1) * (ROWS + 1);
     for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= COLS; i++) {
-      on.push((i / COLS) * 0.5, 1 - (kind + 0.004 + (j / ROWS) * 0.992) * 0.25);
+      on.push(i / COLS, 1 - (0.004 + (j / ROWS) * 0.992));
       const a = from + j * (COLS + 1) + i;
       if (i < COLS && j < ROWS) index.push(a, a + COLS + 1, a + 1, a + 1, a + COLS + 1, a + COLS + 2);
     }
@@ -236,13 +236,13 @@ function layNotes(time) {
   const at = noteShape.attributes.position.array;
   let k = 0;
   sheets.forEach(([dx, dz, yaw], s) => {
-    const late = clamp(notes.up * 1.6 - (3 - s) * 0.2);
+    const late = clamp(notes.up);
     const flutter = late * 0.10;
     const turn = yaw + late * Math.sin(time * 0.9 + s * 2) * 0.35;
     const [c, n] = [Math.cos(turn), Math.sin(turn)];
     const [cx, cz] = [notes.at.x + dx * notes.size + Math.sin(time * 1.2 + s) * late * 0.25, notes.at.z + dz * notes.size];
     for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= COLS; i++) {
-      const [u, w] = [((i / COLS) * 2 - 1) * 0.80 * notes.size, ((j / ROWS) * 2 - 1) * 0.43 * notes.size];
+      const [u, w] = [((i / COLS) * 2 - 1) * 1.12 * notes.size, ((j / ROWS) * 2 - 1) * 0.55 * notes.size];
       const x = cx + u * c + w * n;
       const z = cz - u * n + w * c;
       const low = notes.isInHand ? palmAt(x, z) + 0.012 : notes.at.y;
@@ -478,8 +478,8 @@ export function drawTable(time) {
     table.isGrid.value = show.hundred > 0 ? 1 : 0;
     // From the last column to the first, so that one can count what is left.
     for (let i = 0; i < 100 && show.hundred > 0; i++) {
-      const seed = (i * 0.61803) % 1;
-      loaf(-3.7 + 0.74 * (Math.floor(i / 10) + 0.5), 0, -6.2 + 0.5 * ((i % 10) + 0.5), 0.98 + seed * 0.1, (seed - 0.5) * 0.34, going[i]);
+      const p = onTable(-3.7 + 0.74 * (Math.floor(i / 10) + 0.5), 0.148, -6.2 + 0.5 * ((i % 10) + 0.5));
+      drops.add(p.x, p.y, p.z, 0.231 * (1 - smooth(going[i])), [1, 0.72, 1], 0.46);
     }
     for (let i = 0; i < Math.ceil(show.bread); i++) {
       const [x, z] = LOAVES(i);

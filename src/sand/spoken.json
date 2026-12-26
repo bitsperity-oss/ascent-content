@@ -1,86 +1,118 @@
 {
  "en": {
   "photos": {
-   "line": "Think of something you wrote online ten years ago. Who is looking after it right now?",
-   "seconds": 5.59
+   "line": "Think of the last photo you sent someone. Who still has it?",
+   "seconds": 3.88
   },
   "tide": {
-   "line": "Services close down, and companies change their minds. And then the words of many years go out with the tide.",
-   "seconds": 7.69
+   "line": "Nora took a picture of the river after the flood. A year ago her post was still there. Today it’s gone.",
+   "seconds": 7.32
   },
   "yours": {
-   "line": "It was a nice beach. It just wasn't yours.",
-   "seconds": 3.13
+   "line": "A relay can discard older posts. Or maybe Nora just can’t reach it at the moment.",
+   "seconds": 5.69
   },
   "idea": {
-   "line": "What you want to keep needs a place that belongs to you.",
-   "seconds": 3.24
+   "line": "How could she keep the things that matter to her?",
+   "seconds": 2.9
   },
   "stepOne": {
-   "line": "That place is Beacon. It is a relay of your own, on a small computer at home. The same one that Moonstone runs on, if you like.",
-   "seconds": 9.11
+   "line": "This is where Nora lives. The lighthouse stands for Beacon, a Nostr relay she runs at home.",
+   "seconds": 6.3
   },
   "stepTwo": {
-   "line": "You add it to your app, once. From then on, whatever you post is kept here as well.",
-   "seconds": 6.19
+   "line": "Nora sends a copy there too. Then she asks for the post back. Now she knows it got there.",
+   "seconds": 6.1
   },
   "stepThree": {
-   "line": "If it disappears out there, you still have it. And you can send it out again.",
-   "seconds": 4.67
+   "line": "She can send the signed message out to other relays again. Read what it says.",
+   "seconds": 5.19
+  },
+  "missing": {
+   "line": "You can see the high-water mark in the photo. But where’s the photo?",
+   "seconds": 3.99
+  },
+  "link": {
+   "line": "She saved the words and the address of the picture. That address leads nowhere now.",
+   "seconds": 5.73
+  },
+  "neighbour": {
+   "line": "Luckily Jonas kept the file itself. See that pale line on the rock? That’s how high the water came.",
+   "seconds": 6.9
+  },
+  "match": {
+   "line": "Nora also has the digital fingerprint of that picture. She can check whether Jonas sent her the very same file.",
+   "seconds": 8.1
   },
   "honest": {
-   "line": "Like everything at home it needs a little care: power, and now and then a backup.",
-   "seconds": 5.06
+   "line": "A computer at home can fail too. Nora keeps another backup somewhere separate, and tries opening it.",
+   "seconds": 7.61
   },
   "take": {
-   "line": "The copy that counts is the one that belongs to you.",
-   "seconds": 3.32
+   "line": "If all you have tomorrow is the link, do you still have your picture?",
+   "seconds": 4.06
   },
   "next": {
-   "line": "So now your words are yours. But what about your money? To see that, we have to start with a loaf of bread.",
-   "seconds": 7.48
+   "line": "Jonas kept something valuable for Nora. To see where value comes from, let’s follow a loaf of bread.",
+   "seconds": 7.15
   }
  },
  "de": {
   "photos": {
-   "line": "Denk an etwas, das du vor zehn Jahren ins Netz geschrieben hast. Wer passt heute eigentlich darauf auf?",
-   "seconds": 5.13
+   "line": "Was war das letzte Foto, das du jemandem geschickt hast? Wer hat es jetzt noch?",
+   "seconds": 4.47
   },
   "tide": {
-   "line": "Dienste machen zu, Firmen überlegen es sich anders. Und dann nimmt die Flut mit, was du in vielen Jahren geschrieben hast.",
-   "seconds": 6.94
+   "line": "Nora hat den Fluss nach dem Hochwasser fotografiert. Vor einem Jahr war ihr Beitrag noch da. Heute ist er weg.",
+   "seconds": 6.63
   },
   "yours": {
-   "line": "Es war ein schöner Strand. Er hat dir nur nie gehört.",
-   "seconds": 2.94
+   "line": "Ein Relay kann alte Nachrichten löschen. Vielleicht erreicht Nora den Rechner auch einfach gerade nicht.",
+   "seconds": 5.38
   },
   "idea": {
-   "line": "Was du behalten willst, braucht einen Platz, der dir gehört.",
-   "seconds": 2.66
+   "line": "Wie könnte sie das, was ihr wichtig ist, selbst aufheben?",
+   "seconds": 2.93
   },
   "stepOne": {
-   "line": "Dieser Platz heißt Beacon. Das ist dein eigenes Relay, auf einem kleinen Rechner zu Hause. Gern auf demselben, auf dem auch Moonstone läuft.",
-   "seconds": 7.91
+   "line": "Hier wohnt Nora. Dieser Leuchtturm steht für Beacon. Ein Nostr-Relay, das sie zu Hause betreibt.",
+   "seconds": 5.91
   },
   "stepTwo": {
-   "line": "Du trägst es einmal in deiner App ein. Ab dann liegt alles, was du postest, auch hier.",
-   "seconds": 4.39
+   "line": "Nora schickt auch dorthin eine Kopie. Dann ruft sie die Nachricht noch einmal ab. Jetzt weiß sie, dass sie angekommen ist.",
+   "seconds": 7.19
   },
   "stepThree": {
-   "line": "Verschwindet es da draußen, hast du es immer noch. Und du kannst es noch einmal losschicken.",
-   "seconds": 4.17
+   "line": "Sie kann die unterschriebene Nachricht noch einmal an andere Relays schicken. Lies mal, was da steht.",
+   "seconds": 5.17
+  },
+  "missing": {
+   "line": "Auf dem Foto sieht man die höchste Wasserlinie. Aber wo ist das Foto?",
+   "seconds": 3.49
+  },
+  "link": {
+   "line": "Gesichert ist der Text, mitsamt der Adresse des Bildes. Die Adresse führt inzwischen ins Leere.",
+   "seconds": 5.05
+  },
+  "neighbour": {
+   "line": "Zum Glück hat Jonas die Datei selbst aufgehoben. Siehst du den hellen Strich am Fels? Bis dorthin stand das Wasser.",
+   "seconds": 6.76
+  },
+  "match": {
+   "line": "Nora hat auch den digitalen Fingerabdruck des Bildes. Damit kann sie prüfen, ob Jonas ihr genau dieselbe Datei geschickt hat.",
+   "seconds": 6.79
   },
   "honest": {
-   "line": "Wie alles zu Hause will es ein bisschen Pflege: Strom, und ab und zu eine Sicherung.",
-   "seconds": 4.85
+   "line": "Auch ein Rechner zu Hause kann ausfallen. Deshalb macht Nora eine zweite, getrennte Sicherung. Und probiert aus, ob sie sie öffnen kann.",
+   "seconds": 7.86
   },
   "take": {
-   "line": "Es zählt die Kopie, die dir gehört.",
-   "seconds": 1.95
+   "line": "Wenn du morgen nur noch den Link hast, hast du dann noch dein Bild?",
+   "seconds": 3.52
   },
   "next": {
-   "line": "Deine Worte gehören jetzt also dir. Und dein Geld? Um das zu sehen, fangen wir mit einem Laib Brot an.",
-   "seconds": 6.22
+   "line": "Jonas hat für Nora etwas Wertvolles aufgehoben. Was etwas wert ist, lässt sich an einem Laib Brot zeigen.",
+   "seconds": 6.39
   }
  }
 }

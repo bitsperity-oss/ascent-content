@@ -592,7 +592,8 @@ export function makeWater(mirror) {
       g *= .20 / calm;
       for (int i = 0; i < 4; i++) { vec2 v = p - rings[i].xy; float r = length(v), k = r - rings[i].z; if (rings[i].w > 0.) g += v / max(r, .1) * sin(k * 1.4) * exp(-k * k * .06) * rings[i].w * .12; }
       vec3 n = normalize(vec3(-g.x, 1., -g.y));
-      float graze = max(dot(n, to), 0.); float f = .035 + .965 * pow(1. - graze, 5.); f = mix(f, 1., .30);
+      // Never pass a negative base into the Fresnel power, even after rounding.
+      float graze = clamp(dot(n, to), 0., 1.); float f = .035 + .965 * pow(1. - graze, 5.); f = mix(f, 1., .30);
       // A ruffled mirror draws lights out into long streaks towards the eye.
       vec2 uv = gl_FragCoord.xy / screen; vec2 off = vec2(g.x * .30, -abs(g.y) * .20 - g.y * .28);
       float long_ = mix(.010, .034, breeze) / calm; vec3 r = vec3(0.); float sum = 0.; float j = hash(gl_FragCoord.xy + fract(time) * 17.);

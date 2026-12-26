@@ -478,7 +478,12 @@ export const rays = (() => {
       vertexShader: "varying vec3 at, n; varying float k; void main(){ k = position.x / 30.; vec4 p = modelMatrix * vec4(position, 1.); at = p.xyz; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * p; }",
       fragmentShader: `varying vec3 at, n; varying float k; uniform float power; ${GLSL}
 void main(){ vec3 to = normalize(eye - at); float thick = abs(dot(normalize(n), to)); float dust = .6 + .8 * texture2D(noise, at.xy * .03 + vec2(at.z * .02, time * .012)).r;
-  float a = pow(smoothstep(.0, .95, thick), 1.7) * exp(-k * 7.5) * (1. - k) * .27; a *= dust * smoothstep(.0, .012, k); gl_FragColor = vec4(vec3(1.,.54,.13) * a * power * (1. + 2.2 * exp(-k * 14.)), 0.); }`,
+  // At a multisampled edge, the centre of a pixel may lie well
+  // outside a thin cone. Interpolate only inside the length of the ray.
+  float along = clamp(k, 0., 1.);
+  float a = pow(smoothstep(.0, .95, thick), 1.7) * exp(-along * 7.5) * (1. - along) * .27;
+  a *= dust * smoothstep(.0, .012, along);
+  gl_FragColor = vec4(vec3(1.,.54,.13) * a * power * (1. + 2.2 * exp(-along * 14.)), 0.); }`,
     }));
     one.rotation.y = side * Math.PI;
     one.renderOrder = 7;

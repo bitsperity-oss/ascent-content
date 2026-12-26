@@ -93,7 +93,7 @@ const SHINE = `vec3 shineOf(vec3 n, vec3 p, vec3 base){ vec3 eye = normalize(cam
 
 export function createCoin() {
   const map = { value: relief() };
-  const silver = { value: 0.97 };
+  const silver = { value: 0.46 };
   const body = new THREE.CylinderGeometry(1, 1, 0.13, 96, 1).rotateX(PI / 2);
   const mesh = new THREE.Mesh(body, own({
     uniforms: { map, silver, on: { value: 1 } }, transparent: true,

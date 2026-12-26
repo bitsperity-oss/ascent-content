@@ -1,10 +1,5 @@
-/**
- * Plays the film as a person who picks a grain, and with MOMENT=idle as one who only watches.
- * It throws when the tap did nothing, when a number is no number, or when a line of the narrator never came.
- * With --spot number, fall, public or key it begins there.
- */
+// The grain chooses itself. Only a public identifier leaves the draw.
 export default async function ({ page, work, snap, size }) {
-  const isIdle = process.env.MOMENT === "idle";
   await work.waitForFunction(() => globalThis.film, null, { timeout: 40000 });
   const ask = (code) => work.evaluate(code);
   const run = async (seconds, what) => {
@@ -16,18 +11,18 @@ export default async function ({ page, work, snap, size }) {
     if (!(await ask(`film.to(() => ${test}, ${most})`))) throw new Error(`This never came: ${test}. Act: ${await ask("film.act")}, line: ${await ask("film.line")}`);
     await page.waitForTimeout(260);
   };
-  const line = async (key) => when(`film.line === film.words.of("${key}")`);
+  const line = async (key) => when(`film.line === film.words.printed("${key}")`);
   // Only the tour moves the clock, or the film would go on while a picture is taken.
-  await ask("{ const next = requestAnimationFrame; const now = performance.now(); globalThis.requestAnimationFrame = (then) => next(() => then(now)); }");
+  await ask("film.paused = true");
   await ask(`film.sharpen(${size === "sharp" ? 2 : 1.3})`);
   // The preview is cut from this one, and there no words stand in the picture.
-  if (size === "sharp") await ask("document.head.append(Object.assign(document.createElement('style'), { textContent: '#together-line, #together-steps, #together-sound, .tag { visibility: hidden }' }))");
+  if (size === "sharp") await ask("document.head.append(Object.assign(document.createElement('style'), { textContent: '#together-line, #together-steps, #together-sound, #together-tools, .tag { visibility: hidden }' }))");
   const from = await ask("film.act");
   const order = ["account", "idea", "pick", "number", "fall", "back", "name", "key", "honest", "home"];
   const has = (act) => order.indexOf(act) >= order.indexOf(from);
   if (has("account")) {
     await line("account");
-    await run(2, "01-your-account");
+    await run(1.0, "01-your-account");
     await when("film.card.state === 'owned'");
     await run(1.2, "02-the-companys");
     await when("film.card.state === 'locked'");
@@ -39,25 +34,22 @@ export default async function ({ page, work, snap, size }) {
   if (has("pick")) {
     await line("stepOne");
     await run(3, "06-chance");
-    await when("!document.querySelector('#pick').hidden && document.querySelector('.tag.touch')");
-    await run(1, "07-pick");
-    if (!isIdle) {
-      const { width, height } = page.viewportSize();
-      await (size.startsWith("phone") ? page.touchscreen.tap(width * 0.44, height * 0.42) : page.mouse.click(width * 0.44, height * 0.42));
-    }
     await when("film.mine.name", 9);
-    if ((await ask("film.isPicked")) === isIdle) throw new Error("The tap was not what picked the grain");
+    if (await ask("document.querySelector('#pick') !== null")) throw new Error("The film waits for input");
     await run(0.4, "08-one-stays");
     await when("document.querySelector('.tag.long')");
     await run(2.6, "09-number");
-    const { figures, name } = await ask("({ figures: film.mine.figures, name: film.mine.name })");
-    if (!/^\d{60,78}$/.test(figures) || !/^npub1[02-9ac-hj-np-z]{58}$/.test(name)) throw new Error(`No number or no name: ${figures}, ${name}`);
+    const mine = await ask("film.mine");
+    if (mine.figures || mine.length < 60 || mine.length > 78 || !/^npub1[02-9ac-hj-np-z]{58}$/.test(mine.name)) {
+      throw new Error("Expected an npub and a length, with no private key");
+    }
   }
   if (has("number")) {
     await line("stepTwo");
     await run(1, "10-digits");
     await run(3.5, "11-digits");
-    await run(3.4, "12-digits");
+    if (!await ask('film.number.figures === "78" && film.number.lift === 1 && film.number.light > 0')) throw new Error("Missing necklace");
+    await run(2.07, "12-digits");
   }
   if (has("fall")) {
     await when("film.act === 'fall'");
@@ -66,6 +58,7 @@ export default async function ({ page, work, snap, size }) {
   if (has("back")) {
     await when("['back', 'name'].includes(film.act)");
     await run(4.05, "14-back");
+    await when("film.act === 'name'");
     await line("stepThree");
     await run(1.6, "15-secret");
     await run(1.6, "16-pours");
@@ -82,6 +75,11 @@ export default async function ({ page, work, snap, size }) {
     await line("honest");
     await run(4.6, "23-copy");
     await run(2.6, "24-careful");
+    await line("twins");
+    await run(4.5, "24-portraits");
+    await line("compare");
+    await run(6.7, "24-match");
+    if (!(await ask("film.comparison?.filter(Boolean).length === 1"))) throw new Error("Expected one matched identity");
     await line("take");
     await run(3.4, "25-take-home");
     await line("next");

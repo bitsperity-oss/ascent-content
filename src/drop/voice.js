@@ -10,7 +10,6 @@ const leaves = sound.bed({ frequency: 2300, q: 0.5, type: "bandpass", breath: 0.
 const rush = sound.bed({ frequency: 700, q: 1.4, type: "bandpass", wet: 0.4 });
 const grind = sound.bed({ frequency: 60, q: 2.2, wet: 0.2 });
 
-let hole = 0; // for a moment after a blow the river holds its breath
 let next = 1;
 export const voice = {
   river: 0, // as in the rule: 1, one half, one quarter
@@ -20,17 +19,17 @@ export const voice = {
   grind: 0,
   /** In every step. */
   step(dt) {
-    hole = Math.max(0, hole - dt);
-    const open = (1 - voice.silence) * (hole > 0 ? 0.12 : 1);
-    const fast = hole > 0 ? 0.03 : 0.5;
-    low.set({ loud: 2 * voice.river ** 0.9 * open }, fast);
-    body.set({ loud: 1.55 * voice.river * open, frequency: 260 + 190 * voice.river ** 0.3 }, fast);
-    hiss.set({ loud: 0.42 * voice.river * open }, fast);
+    // Leave the consonant range to the narrator. The natural stereo
+    // waterfall carries the texture. Only its low body follows issuance.
+    const open = 1 - voice.silence;
+    low.set({ loud: 0.18 * voice.river ** 0.9 * open }, 0.52);
+    body.set({ loud: 0.044 * voice.river * open, frequency: 190 + 120 * voice.river ** 0.3 }, 0.52);
+    hiss.set({ loud: 0.004 * voice.river * open }, 0.52);
     const wood = voice.forest * (1 - voice.silence);
     wind.set({ loud: 0.05 * wood }, 0.8);
     leaves.set({ loud: 0.018 * wood }, 0.8);
-    rush.set({ loud: 0.16 * Math.min(1, voice.rush), frequency: 420 + 900 * Math.min(1, voice.rush) }, 0.08);
-    grind.set({ loud: 1.5 * voice.grind }, 0.08);
+    rush.set({ loud: 0.043 * Math.min(1, voice.rush), frequency: 420 + 900 * Math.min(1, voice.rush) }, 0.08);
+    grind.set({ loud: 0.3 * voice.grind }, 0.08);
     if (wood < 0.25) return;
     next -= dt;
     if (next > 0) return;
@@ -47,7 +46,6 @@ export const voice = {
   /** The river halves. n: 1 for the first time. */
   blow(n) {
     const loud = Math.max(0.05, 0.95 * 0.72 ** (n - 1));
-    hole = n < 6 ? 0.55 : 0.15;
     sound.thump({ note: 24, loud, seconds: 2.6 });
     sound.thump({ note: 36, loud: loud * 0.7, seconds: 0.8 });
     sound.note("deep", 38 + [0, 5, 3, 7, 8][Math.min(n - 1, 4)], { loud: 0.5 * loud, wet: 1.2 });

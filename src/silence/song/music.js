@@ -64,14 +64,14 @@ export function createMusic() {
     drums = Object.fromEntries(Object.entries(kit).filter(([, data]) => data.length).map(([name, data]) => [name, buffer({ rate: kit.rate, sides: [data] })]));
     const choir = gain(1);
     const warm = new BiquadFilterNode(audio, { type: "peaking", frequency: 320, Q: 0.7, gain: -2.5 }); // many mouths in one hall get thick here
-    const clear = new BiquadFilterNode(audio, { type: "highshelf", frequency: 2600, gain: 3 });
+    const clear = new BiquadFilterNode(audio, { type: "highshelf", frequency: 2300, gain: 0.5 });
     // Everything goes through one hand, which keeps the loudest place for the great moment.
     // Before that the valley is a narrow place without a floor: `wide` opens it to the depth and to both sides.
     const all = gain(loudness);
     const allWet = gain(loudness);
     const floors = [[all, dry], [allWet, hall]].map(([from, to]) => {
       const floor = new BiquadFilterNode(audio, { type: "highpass", frequency: floorOf(width), Q: 0.5 });
-      from.connect(floor).connect(to);
+      from.connect(floor).connect(gain(0.61, to));
       return floor;
     });
     choir.connect(warm).connect(clear).connect(all);

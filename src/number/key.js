@@ -1,15 +1,14 @@
 // The secret number and the public name: real chance, and the arithmetic of Nostr.
-import { schnorr, secp256k1 } from "@noble/curves/secp256k1.js";
-import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex, concatBytes } from "@noble/hashes/utils.js";
+import { schnorr } from "@noble/curves/secp256k1.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 
-/** Real chance. Where and when somebody tapped is mixed in, which cannot make it worse. */
-export function drawKey(...touch) {
-  const mixed = new Uint8Array(new Float64Array([...touch, performance.now()]).buffer);
-  let secret;
-  do secret = sha256(concatBytes(crypto.getRandomValues(new Uint8Array(32)), mixed));
-  while (!secp256k1.utils.isValidSecretKey(secret));
-  return { figures: BigInt(`0x${bytesToHex(secret)}`).toString(), name: npub(schnorr.getPublicKey(secret)) };
+/** Only the length and the public key leave this function. The grains draw
+ * a counting pattern, never a decimal transcription of a private key. */
+export function drawKey() {
+  const { secretKey, publicKey } = schnorr.keygen();
+  const length = BigInt("0x" + bytesToHex(secretKey)).toString().length;
+  secretKey.fill(0);
+  return { length, name: npub(publicKey) };
 }
 
 const LETTERS = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";

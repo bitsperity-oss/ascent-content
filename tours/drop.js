@@ -1,10 +1,9 @@
 /**
- * Plays the film once: somebody who lets time run with a click, and with MOMENT=idle somebody who only watches.
+ * Follows the flow into the lake, then three uses of money and two markets.
  * MOMENT=live lets it run by the clock, untouched, and only takes the time.
  * It throws when something in the picture never came, when words lie on words, and when the numbers are not those of the rule.
  */
 export default async function ({ page, work, snap, size }) {
-  const isIdle = process.env.MOMENT === "idle";
   await work.waitForFunction(() => globalThis.film?.isReady, null, { timeout: 60000 });
   const ask = (code) => work.evaluate(code);
   const run = (seconds) => work.evaluate((seconds) => film.run(seconds), seconds);
@@ -31,11 +30,11 @@ export default async function ({ page, work, snap, size }) {
   await ask("(() => { const next = window.requestAnimationFrame.bind(window), now = performance.now(); window.requestAnimationFrame = (fn) => next(() => fn(now)); })()");
   /** Words that lie on other words, in the picture as it stands now. */
   const clash = () => work.evaluate(() => {
-    const all = [...document.querySelectorAll(".ask.shown > *, #together-line.shown, #together-steps.shown li, #time.shown, #sum:not([hidden])")].filter((one) => one.textContent && !one.closest(".page"));
+    const all = [...document.querySelectorAll(".ask.shown > *, #together-line.shown, #together-steps.shown li, #sum:not([hidden])")].filter((one) => one.textContent && !one.closest(".page"));
     const boxes = all.map((one) => {
       const range = document.createRange();
       range.selectNodeContents(one);
-      return { text: one.textContent, parent: one.closest(".ask") ?? one, box: one.id === "time" ? one.getBoundingClientRect() : range.getBoundingClientRect() };
+      return { text: one.textContent, parent: one.closest(".ask") ?? one, box: range.getBoundingClientRect() };
     });
     const found = [];
     for (const [i, a] of boxes.entries()) {
@@ -56,10 +55,16 @@ export default async function ({ page, work, snap, size }) {
   const shows = (text) => `[...document.querySelectorAll('.ask')].some((one) => one.textContent.includes(film.words.of(${JSON.stringify(text)})))`;
 
   if (size === "sharp") {
-    // The picture on the outside: the river after its first halving, without a word.
-    await when("film.act === 'run' && film.halvings === 1", 70);
-    await run(4.2);
-    await snap("preview", { style: "p, button, ol { visibility: hidden !important }" });
+    const style = "p, button, ol, .ask, #together-line, #together-sound, #together-tools, #together-steps { visibility: hidden !important }";
+    await when("film.act === 'run' && film.halvings === 1", 88);
+    await run(2.1);
+    await snap("river", { style });
+    await when(shows("piece"), 50);
+    await run(1.65);
+    await snap("preview", { style });
+    await when(shows("under"));
+    await run(0.65);
+    await snap("last", { style });
     return;
   }
 
@@ -97,15 +102,9 @@ export default async function ({ page, work, snap, size }) {
   await when(shows("wage"));
   await run(0.5);
   await look("09-wage");
-  await when("film.state.isAsked");
+  await when("film.act === 'run' && document.querySelector('.ask.big')");
   await run(1.2);
-  await look("10-touch");
-  if (!isIdle) {
-    const button = work.locator("#time");
-    await (size.startsWith("phone") ? button.tap() : button.click({ force: true }));
-    await run(0.2);
-    if (await ask("film.state.isAsked")) throw new Error("Nothing came of the touch");
-  }
+  await look("10-flow");
   for (const n of [1, 2, 3, 4]) {
     if ((await ask("film.halvings")) > n) continue;
     await when(`film.halvings >= ${n}`);
@@ -113,10 +112,16 @@ export default async function ({ page, work, snap, size }) {
     const [shown, passed] = await ask("[document.querySelector('.ask.big b').textContent, film.halvings]");
     if (Number(shown.replace(",", ".")) !== 50 / 2 ** passed) throw new Error(`After ${passed} halvings it says ${shown}`);
     await look(`11-halving-${n}`);
+    if (n === 1) {
+      const was = await ask("film.pillar.fill.value");
+      await when("film.state.epoch > 1.65");
+      if (await ask(`film.halvings !== 1 || film.pillar.fill.value <= ${was}`)) throw new Error("The stock should rise at half flow");
+      await look("11-rising");
+    }
   }
-  await when(shows("today"));
+  await when(shows("fourth"));
   await run(0.7);
-  await look("12-today");
+  await look("12-fourth");
   await when("film.state.epoch > 9");
   await look("13-thread");
   await when("film.act === 'up'");
@@ -161,12 +166,23 @@ export default async function ({ page, work, snap, size }) {
   await when("film.state.splits >= 27");
   await run(0.5);
   await look("26-hundred-million");
-  await when("film.act === 'honest' && document.querySelector('.price')");
-  await run(3.4);
-  await look("27-price");
   await when("document.querySelector('#sum tr.all.shown')");
   await run(0.8);
-  await look("28-sum");
+  await look("27-sum");
+  for (const [name, test] of [
+    ["winter", "winter > 0.93"], ["saving", "save > 0.95"], ["payment", "pay > 0.99"],
+    ["in-euros", "convert > 0.9"], ["in-sats", "unit > 0.92"], ["roles", "overlap > 0.95"],
+    ["two-people", "passes === 10"], ["bids", "bids > 0.96"], ["sale", "depth > 0.95"],
+    ["annual", "years > 0.99"], ["long-view", "compare > 0.95"], ["reversal", "rise > 0.96"],
+    ["each-day", "days > 0.98"], ["bright-days", "later > 0.98"], ["sorting", "order > 0.46"],
+    ["centre", "centre > 0.96"], ["median", "second > 0.97"],
+  ]) {
+    await when("film.shop?." + test);
+    await run(0.24);
+    await look("28-" + name);
+  }
+  if (!(await ask("film.shop.lastPrices.join() === '98,81' && film.shop.annual.length === 14 && film.shop.annual[12] > film.shop.annual[11] && film.shop.annual[13] < film.shop.annual[1]"))) throw new Error("The last trade or the volatility sample is wrong");
+  if (!(await ask("film.shop.jumps.join() === '126,43' && film.shop.medians.join() === '1.59,1.42'"))) throw new Error("The daily moves changed");
   await when("film.act === 'take' && film.line");
   await run(2.4);
   await look("29-take-home");

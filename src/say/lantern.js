@@ -219,7 +219,7 @@ void main(){
   vec3 c = shine + cloth * sky * .62;
   // Without its flame the paper still drinks the evening: pale where it faces the sky, with every fibre to be seen.
   float cold = 1. - clamp(power * 1.4, 0., 1.);
-  c += cold * .8 * cloth * (vec3(.030,.040,.054) + skyAt(vec3(n.x, .25 + n.y * .5, n.z)) * .26) * (.35 + .75 * smoothstep(.0, .9, local_.y)) * (.55 + .9 * fibre.r - .35 * fibre.g) * mix(1.35, .8, edge);
+  c += cold * 1.24 * cloth * (vec3(.098,.136,.167) + skyAt(vec3(n.x, .25 + n.y * .5, n.z)) * .26) * (.35 + .75 * smoothstep(.0, .9, local_.y)) * (.55 + .9 * fibre.r - .35 * fibre.g) * mix(1.35, .8, edge);
   vec3 h = normalize(v + normalize(vec3(-.3, .75, -.2)));
   c += damp * pow(max(dot(n, h), 0.), 30.) * vec3(.25,.33,.45) * (.4 + ink);
   c += edge * skyAt(reflect(-v, n)) * .16;

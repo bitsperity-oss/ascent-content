@@ -1,11 +1,5 @@
-/**
- * Plays the film for a person who taps a letter, and with MOMENT=idle for one who only watches.
- * With MOMENT=keys the letter is changed from the keyboard.
- * It throws when the real check did not say what the picture shows, or when a line of the narrator never came.
- */
+// The signature must still hold over an untrue statement, but fail on changing one mark.
 export default async function ({ page, work, snap, size }) {
-  const isIdle = process.env.MOMENT === "idle";
-  const isPhone = size.startsWith("phone");
   await work.waitForFunction(() => globalThis.film?.act, null, { timeout: 60000 });
   const ask = (code) => work.evaluate(code);
   const run = async (seconds, what) => {
@@ -17,7 +11,7 @@ export default async function ({ page, work, snap, size }) {
     if (!(await ask(`film.to(() => ${test}, ${most})`))) throw new Error(`This never came: ${test}. Act: ${await ask("film.act")}, line: ${await ask("film.line")}`);
     await page.waitForTimeout(200);
   };
-  const says = (key) => `film.line === film.words.of("${key}") && document.querySelector("#together-line.shown")`;
+  const says = (key) => `film.line === film.words.printed("${key}") && document.querySelector("#together-line.shown")`;
   const must = async (test, what) => {
     if (!(await ask(test))) throw new Error(what);
   };
@@ -40,25 +34,19 @@ export default async function ({ page, work, snap, size }) {
   await run(0.2, "06-sentence");
   await when("film.event && film.mine.strands[0].to > 0.35");
   await run(0.1, "07-tying");
-  await when("film.whole().tied > 0.95 && film.whole().holds && film.event.sig.length === 128");
-  await run(2, "08-signature");
   await when("film.phone.power > 1.6 && film.act === 'sign'");
-  await run(0.6, "09-key");
+  await run(0.6, "08-key");
+  await when("film.whole().tied > 0.95 && film.whole().holds && film.event.sig.length === 128");
+  await run(2, "09-signature");
   await when("film.act === 'travel'");
   await run(2.2, "10-away");
-  await when("film.canChange");
-  await run(1.2, "11-tap-a-letter");
-  if (process.env.MOMENT === "keys") {
-    for (let i = 0; i < 6 && (await ask("document.activeElement.id")) !== "letters"; i++) await page.keyboard.press("Tab");
-    await page.keyboard.press("Enter");
-    await must("film.hand === 1 && !film.whole().holds", "No key changed the letter");
-  } else if (!isIdle) {
-    const { x, y } = await ask("film.letter(film.spoken.at)");
-    if (isPhone) await page.touchscreen.tap(x, y);
-    else await page.mouse.click(x, y);
-    await page.waitForTimeout(100);
-    await must("film.hand === 1 && !film.whole().holds", "The tap changed nothing");
-  } else await when("film.byStranger");
+  await when(says("empty"));
+  await run(1, "10-water");
+  await must("film.whole().holds && film.text() === film.spoken.text", "The river cannot break a signature");
+  await when(says("lie"));
+  await run(2.1, "11-valid");
+  await when("film.byStranger");
+  await must("!film.whole().holds && film.text() === film.spoken.text.slice(0, -1) + '?'", "The final mark must matter");
   await run(0.45, "12-changing");
   await when("film.whole().tied < 0.1 && !film.whole().holds && film.whole().light < 0.1");
   await run(0.7, "13-undone");
@@ -75,6 +63,10 @@ export default async function ({ page, work, snap, size }) {
   await when("film.verdicts");
   await must("film.verdicts.join() === 'true,true,false'", "The three checks did not say what they should");
   await run(1.4, "19-three-checks");
+  await when(says("clock"));
+  await must("film.clock.original && !film.clock.changed", "Changing a signed time must fail the check");
+  await run(1, "19-clock");
+  await run(5.2, "19-tower");
   await when("film.act === 'net'");
   await run(3.4, "20-wave");
   await when(says("name"));

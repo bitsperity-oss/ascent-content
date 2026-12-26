@@ -1,7 +1,7 @@
 // The small people who walk through the series: carved, painted, alive at rest. 1 unit = 1 metre, y up, feet at 0, they look along +z.
 //
 // ONE PERSON
-//   const nora = createPerson({ who: "nora" });            // nora elif tomas amara jonas ida yuki plumb, or nobody: { seed, child }
+//   const nora = createPerson({ who: "nora" });            // nora mira tomas amara jonas ida yuki plumb, or nobody: { seed, child }
 //   scene.add(nora.group);                                 // place and turn the group as you like
 //   nora.update(dt);                                       // in every step
 //   nora.pose("walk");                                     // stand walk sit reach lift look sing write carry wave bow sleep
@@ -90,7 +90,7 @@ const base = { skin: "#dca27f", coat: "#8a5a3c", legs: "#33364a", accent: "#c855
 
 const WHO = {
   nora: { height: 1.72, garment: "jacket", hem: 0.8, flare: 0.035, hair: "bun", roll: true, collar: true, pockets: true, cuffs: true, gait: { step: 1.08, quick: 1.05, swing: 1.1 }, colors: { skin: "#e3a585", coat: "#d08a22", legs: "#26395c", hair: "#c8934a", shoe: "#4d2f20", trim: "#8f5512", accent: "#e9d9b4" } },
-  elif: { height: 1.68, garment: "coat", hem: 0.3, flare: 0.075, hair: "long", satchel: true, belt: true, collar: true, gait: { step: 1, sway: 0.8, swing: 0.8 }, colors: { skin: "#d79a74", coat: "#17605a", legs: "#26283a", accent: "#e08a72", hair: "#4b2a18", shoe: "#40251f", wood: "#a9612a", trim: "#0f4643" } },
+  mira: { height: 1.68, garment: "coat", hem: 0.3, flare: 0.075, hair: "long", satchel: true, belt: true, collar: true, gait: { step: 1, sway: 0.8, swing: 0.8 }, colors: { skin: "#d79a74", coat: "#17605a", legs: "#26283a", accent: "#e08a72", hair: "#4b2a18", shoe: "#40251f", wood: "#a9612a", trim: "#0f4643" } },
   tomas: { height: 1.7, wide: 1.14, belly: 1, garment: "shirt", hem: 0.86, flare: 0, head: "toque", hair: "short", moustache: true, apron: true, sleeves: "rolled", gait: { step: 0.9, sway: 1.9, bounce: 0.8, lean: -0.05 }, colors: { skin: "#cf8d66", coat: "#b23f2a", legs: "#4a4754", accent: "#f4ead4", apron: "#f1e5cb", hair: "#2c1a14", shoe: "#3a2a24" } },
   amara: { height: 1.84, wide: 0.95, garment: "dress", hem: 0.05, flare: 0.13, hair: "curls", belt: true, earrings: true, sleeves: "wide", bands: true, gait: { step: 0.95, sway: 1.5, bounce: 0.6, lean: -0.03, swing: 0.8 }, colors: { skin: "#7a452c", coat: "#c4304a", legs: "#6f1c33", accent: "#eea42a", shoe: "#5a2a1c", trim: "#f0b13c", hair: "#1c1210" } },
   jonas: { height: 1.74, wide: 1.06, belly: 0.35, hunch: 0.22, garment: "coat", hem: 0.42, flare: 0.05, head: "cap", hair: "short", beard: 1, cup: true, buttons: true, collar: true, piping: true, lampHand: -1, gait: { step: 0.8, quick: 0.92, sway: 1.3, lean: 0.06, swing: 0.6 }, colors: { skin: "#dd9c80", coat: "#24406e", legs: "#393b47", accent: "#24406e", hair: "#f0e9db", trim: "#eab13f", shoe: "#2e221e", metal: "#e9b84a", paper: "#f3efe4" } },

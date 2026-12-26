@@ -119,7 +119,17 @@ const PARTS = {
       vec3 c = deep * (1. - f) + r * f;` },
     { must: "glitter", from: "h), 0.), 420.) * 5.; }", to: `h), 0.), 420.) * 1.6;
         // Every small wave has a sun of its own.
-        vec2 g_ = at.xz * .9; vec2 id = floor(g_); float tw = hash(id + floor(time * 3. + hash(id) * 7.)); float road = pow(max(dot(normalize(vec3(-to.x, .001, -to.z)), normalize(vec3(sunTo.x, 0., sunTo.z))), 0.), 60.); c += sunIs * sunny(at) * step(.93, tw) * road * smoothstep(900., 200., far) * 1.1 * exp(-dot(fract(g_) - .5, fract(g_) - .5) * 14.); }` },
+        vec2 g_ = at.xz * .9; vec2 id = floor(g_); float phase = time * 2.2 + hash(id) * 7.;
+        float tw = hash(id + floor(phase));
+        float shimmer = smoothstep(.91, 1., tw) * pow(sin(fract(phase) * 3.14159), 2.); float road = pow(max(dot(normalize(vec3(-to.x, .001, -to.z)), normalize(vec3(sunTo.x, 0., sunTo.z))), 0.), 60.);
+        c += sunIs * sunny(at) * shimmer * road * smoothstep(900., 200., far) * 1.1 * exp(-dot(fract(g_) - .5, fract(g_) - .5) * 14.); }` },
+    { must: "sunlight on water", from: "gl_FragColor = vec4(c, 1.);", to: `
+      // A subpixel reflection of the sun in the bay used to flare
+      // white for a frame. Roll its energy off before the glow pass.
+      if (any(isinf(c)) || any(isnan(c))) c = deep;
+      float peak = max(c.r, max(c.g, c.b));
+      if (peak > 2.) c *= (2. + 3. * (1. - exp(-(peak - 2.) / 3.))) / peak;
+      gl_FragColor = vec4(max(c, vec3(0.)), 1.);` },
   ],
   meadow: [{ must: "dew", from: "c += k * glow * .10 *", to: "c += sunIs * sunny(at) * step(.955, own_dew) * smoothstep(.55, .95, it.z) * (.5 + .5 * sin(time * (1.5 + it.y * 3.) + it.x * 90.)) * .30 * vec3(1., .93, .8); c += k * glow * .10 *" }, { must: "dew", from: "void main(){ vec3 n = normalize(up); vec3 k = mix(vec3(.040, .068, .020)", to: "void main(){ float own_dew = fract(it.x * 37.7 + it.y * 11.3); vec3 n = normalize(up); vec3 k = mix(vec3(.040, .068, .020)" }],
   sky: [

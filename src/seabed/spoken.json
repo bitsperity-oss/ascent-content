@@ -1,78 +1,118 @@
 {
  "en": {
   "line": {
-   "line": "What is in your bank account? No notes and no coins. It is a line in the bank's book.",
-   "seconds": 5.91
+   "line": "What’s actually in your bank account? If you opened a drawer at the bank, you wouldn’t find a bundle of notes with your name on it.",
+   "seconds": 7.71
   },
   "trust": {
-   "line": "Only the bank keeps that book. Most of the time that goes well. But you have to trust it.",
-   "seconds": 6.04
+   "line": "The bank owes you the money. Here it debits forty euros from your account. Who keeps the book if there’s no bank?",
+   "seconds": 7.2
   },
   "idea": {
-   "line": "On the island of Yap, big stones have long counted as wealth. One of them, the story goes, sank into the sea. And it still counted, because everybody knew whose it was.",
-   "seconds": 11.17
+   "line": "On the islands of Yap, great stone discs are a form of wealth. A story tells of one lost in a storm. The family was still wealthy. Their neighbours knew the story of the stone.",
+   "seconds": 12.23
   },
   "stepOne": {
-   "line": "So the stone doesn’t have to move. Everybody just has to know who owns it. Now imagine that everybody in the village writes that down, in a book of their own.",
-   "seconds": 10.17
+   "line": "Let’s leave the stone on the seabed. In our story it belongs to Ida. Everyone in the village writes that down in their own book.",
+   "seconds": 8.2
   },
   "stepTwo": {
-   "line": "Somebody pays, and says so. The news goes from one to the next, and everybody checks: was it theirs to give?",
-   "seconds": 8.64
+   "line": "Ida pays Amara with the stone. The news travels from house to house. Everyone checks whether it was Ida’s to give.",
+   "seconds": 8.75
   },
   "stepThree": {
-   "line": "Then somebody lies. Everybody looks into their own book, and nobody accepts it.",
-   "seconds": 6.05
+   "line": "Now someone else claims the stone. But how is he going to prove it? Every book says Amara.",
+   "seconds": 6.42
   },
   "name": {
-   "line": "That is how Bitcoin works, only without a stone: the book itself says who has how much. A bank has one book. Bitcoin has thousands of copies, on computers all over the world, and they all agree.",
-   "seconds": 14.24
+   "line": "Anyone can check Bitcoin’s records for themselves. You don’t need a list of names. A computer checks the conditions for spending each amount.",
+   "seconds": 9.32
+  },
+  "small": {
+   "line": "The smallest unit is a satoshi, or sat for short. Ida’s digital wallet says ten thousand sats.",
+   "seconds": 7.5
+  },
+  "piece": {
+   "line": "They came from a single earlier payment. Ida wants to spend three thousand sats at the shop. How much will be left of that original entry?",
+   "seconds": 8.44
+  },
+  "whole": {
+   "line": "None of it is left to spend. The whole amount goes in. Two new amounts come out.",
+   "seconds": 6.19
+  },
+  "change": {
+   "line": "Three thousand for the shop. Six thousand eight hundred back to Ida as change. What about the missing two hundred?",
+   "seconds": 7.9
+  },
+  "fee": {
+   "line": "The difference is the fee. The miner who includes the payment in a valid block can claim it.",
+   "seconds": 6.56
   },
   "take": {
-   "line": "A book that everybody keeps, and nobody owns.",
-   "seconds": 2.9
+   "line": "When Ida checks her balance, her wallet adds up what she can still spend. You can still read the old entry.",
+   "seconds": 7.26
   },
   "next": {
-   "line": "But what if somebody changes an old page, in secret?",
-   "seconds": 3.31
+   "line": "What if, for just a moment, two books tell two different stories?",
+   "seconds": 4.99
   }
  },
  "de": {
   "line": {
-   "line": "Was liegt eigentlich auf deinem Konto? Keine Scheine, keine Münzen. Nur eine Zeile im Buch der Bank.",
-   "seconds": 6.38
+   "line": "Was liegt eigentlich auf deinem Konto? In der Schublade der Bank wirst du kein Bündel Scheine mit deinem Namen finden.",
+   "seconds": 6.31
   },
   "trust": {
-   "line": "In dieses Buch schreibt nur die Bank. Meistens geht das gut. Aber du musst ihr vertrauen.",
-   "seconds": 5.22
+   "line": "Die Bank schuldet dir das Geld. Hier bucht sie vierzig Euro ab. Wer führt das Buch, wenn es keine Bank gibt?",
+   "seconds": 5.78
   },
   "idea": {
-   "line": "Auf der Insel Yap gelten große Steine seit langer Zeit als Reichtum. Einer davon, so erzählt man, ist im Meer versunken. Und er zählte trotzdem, denn alle wussten, wem er gehört.",
-   "seconds": 9.75
+   "line": "Auf den Inseln von Yap gelten große Steinscheiben als Reichtum. Eine davon soll im Sturm versunken sein. Die Familie blieb reich. Die anderen kannten die Geschichte des Steins.",
+   "seconds": 9.38
   },
   "stepOne": {
-   "line": "Der Stein muss sich also gar nicht bewegen. Es reicht, wenn alle wissen, wem er gehört. Und jetzt stell dir vor, jeder im Dorf schreibt das auf, in ein eigenes Buch.",
-   "seconds": 8.7
+   "line": "Lassen wir den Stein am Meeresgrund. In unserer Geschichte gehört er Ida. Und jeder im Dorf schreibt das in sein eigenes Buch.",
+   "seconds": 6.87
   },
   "stepTwo": {
-   "line": "Jemand bezahlt und sagt es laut. Die Nachricht geht von einem zum nächsten, und jeder prüft: Durfte sie ihn überhaupt hergeben?",
-   "seconds": 7.48
+   "line": "Ida bezahlt Amara mit dem Stein. Die Nachricht wandert von Haus zu Haus. Jeder schaut nach, ob Ida den Stein überhaupt hergeben durfte.",
+   "seconds": 8.12
   },
   "stepThree": {
-   "line": "Dann lügt jemand. Alle schauen in ihr eigenes Buch, und keiner nimmt es ihm ab.",
-   "seconds": 4.79
+   "line": "Jetzt ruft jemand, der Stein gehöre ihm. Aber wie will er das belegen? In jedem Buch steht Amara.",
+   "seconds": 6.34
   },
   "name": {
-   "line": "Genau so funktioniert Bitcoin, nur ohne Stein: Das Buch selbst sagt, wer wie viel hat. Eine Bank hat ein einziges Buch. Von diesem gibt es Tausende Kopien, auf Computern in der ganzen Welt, und in allen steht dasselbe.",
-   "seconds": 13.79
+   "line": "Bei Bitcoin kann jeder die Einträge selbst prüfen. Dafür braucht man keine Liste mit Namen. Ein Rechner prüft bei jedem Betrag die Bedingungen zum Ausgeben.",
+   "seconds": 8.71
+  },
+  "small": {
+   "line": "Die kleinste Einheit heißt Satoshi, kurz Sat. In Idas Wallet, ihrer digitalen Brieftasche, steht zehntausend Sats.",
+   "seconds": 7.37
+  },
+  "piece": {
+   "line": "Die stammen hier aus einer einzigen früheren Zahlung. Dreitausend Sats möchte Ida im Laden ausgeben. Was bleibt von diesem einen Eintrag übrig?",
+   "seconds": 8.16
+  },
+  "whole": {
+   "line": "Gar nichts davon ist noch verfügbar. Der ganze Betrag wird ausgegeben. Dafür entstehen zwei neue Einträge.",
+   "seconds": 6.12
+  },
+  "change": {
+   "line": "Dreitausend für den Laden. Sechstausendachthundert als Wechselgeld für Ida. Und die fehlenden zweihundert?",
+   "seconds": 5.98
+  },
+  "fee": {
+   "line": "Die Differenz ist die Gebühr. Wer die Zahlung in einen gültigen Block aufnimmt, kann sie beanspruchen.",
+   "seconds": 5.23
   },
   "take": {
-   "line": "Ein Buch, das alle führen und das niemandem gehört.",
-   "seconds": 2.73
+   "line": "Wenn Ida jetzt nachsieht, zählt ihre Wallet zusammen, was sie noch ausgeben kann. Der alte Eintrag bleibt lesbar.",
+   "seconds": 6.47
   },
   "next": {
-   "line": "Aber was ist, wenn jemand heimlich eine alte Seite ändert?",
-   "seconds": 2.85
+   "line": "Und wenn zwei Bücher für einen Moment zwei verschiedene Geschichten erzählen?",
+   "seconds": 3.77
   }
  }
 }

@@ -1,4 +1,4 @@
-// Blind signatures on secp256k1, as in Cashu (NUT-00). The stamper and the people are kept apart on purpose:
+// Blind signatures on secp256k1, as in classic Cashu (pre-v3 NUT-00). The stamper and the people are kept apart on purpose:
 // what one side must not know stays inside a function of the other side and is gone when it returns.
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -26,10 +26,19 @@ const scalar = () => Point.Fn.fromBytes(secp256k1.utils.randomSecretKey());
 /** Yours: it sees envelopes from the outside and presses its seal on them, and later it knows its own seal again. */
 export function stamper() {
   const k = scalar();
+  const spent = new Set();
+  const press = (blinded) => blinded.multiply(k);
+  const isMine = ({ secret, seal }) => toPoint(utf8ToBytes(secret)).multiply(k).equals(seal);
   return {
-    K: Point.BASE.multiply(k),
-    press: (envelope) => envelope.multiply(k),
-    isMine: ({ secret, seal }) => toPoint(utf8ToBytes(secret)).multiply(k).equals(seal),
+    K: Point.BASE.multiply(k), press, isMine,
+    // A one-for-one swap of equal amounts, no fees, no network.
+    // Authenticity and being unspent are distinct checks.
+    swap(slip, blinded) {
+      if (!isMine(slip) || spent.has(slip.secret)) return undefined;
+      const signature = press(blinded);
+      spent.add(slip.secret);
+      return signature;
+    },
   };
 }
 

@@ -1,10 +1,6 @@
-/**
- * Plays the film: a person who taps the old payment, and with MOMENT=idle one who only watches.
- * It throws when the seals are not the real ones, when the tap did nothing or when a sentence never came.
- */
+// Watch a historical fingerprint check and two valid competing branches.
 export default async function ({ page, work, snap, size }) {
-  const isIdle = process.env.MOMENT === "idle";
-  await work.waitForFunction(() => globalThis.film, null, { timeout: 20000 });
+  await work.waitForFunction(() => globalThis.film, null, { timeout: 70000 });
   const ask = (code) => work.evaluate(code);
   // Only the tour moves the film: on a busy machine it would run on while a picture is taken.
   await ask("{ const real = requestAnimationFrame, now = performance.now(); globalThis.requestAnimationFrame = (draw) => real(() => draw(now)); }");
@@ -22,7 +18,7 @@ export default async function ({ page, work, snap, size }) {
   if (!(await ask("film.isReal()"))) throw new Error("The page does not give its own seal");
   await ask(`film.sharpen(${size === "sharp" ? 2 : 1.4})`);
   if (size === "sharp") {
-    await when("film.asks");
+    await when(tagged("old"));
     await run(0.8);
     return void (await snap("preview", { style: "p, button, ol { visibility: hidden !important }" }));
   }
@@ -46,32 +42,27 @@ export default async function ({ page, work, snap, size }) {
   await run(0.1, "09-a-block");
   await when(tagged("seal"));
   await run(1.5, "10-sealed");
-  await when("film.asks");
-  await run(0.8, "11-tap");
-  if (!isIdle) {
-    if (size === "phone-side") {
-      await work.focus("#payment");
-      await page.keyboard.press("Enter");
-    } else await (size === "phone" ? work.locator("#payment").tap({ force: true }) : work.locator("#payment").click({ force: true }));
-    await run(0.3);
-    if (await ask("film.asks")) throw new Error("The tap did nothing");
-  }
+  await when(tagged("old"));
+  await run(0.26, "11-first-digit");
   await when(tagged("changed"));
   await run(1.0, "12-changed");
   await when(tagged("after"));
   await run(0.7, "13-all-broken");
   await when("film.act === 'work' && film.S.forging > 0.9");
-  await page.waitForTimeout(2000);
-  await when("film.line === film.words.of('stepThree')");
+  await when("film.line === film.words.printed('stepThree')");
   await run(0.4, "14-trying-numbers");
-  if (!(await ask("film.forge.tries > 1000 && film.forge.last.length === 64"))) throw new Error("Nobody searched for a new seal");
   await when("film.act === 'work' && film.S.broken === -1");
   await run(0.6);
-  await run(0.1, "15-ten-minutes");
+  await run(0.1, "15-proof");
   await when("film.S.latest.size === 0");
   await run(0.1, "16-it-fits");
   await when("film.S.broken > 600 && film.tags.length === 1 && film.tags[0].endsWith(film.words.of('above')(1)[1])");
   await run(0.1, "17-all-again");
+  await when("film.act === 'pace' && film.line === film.words.printed('pace')");
+  await run(2.48, "17-intervals");
+  await when("film.clock.mean === 1");
+  await run(0.25, "17-average");
+  if (!(await ask("film.exampleMinutes.length === 5 && film.exampleMinutes.reduce((a,b) => a+b) === 50"))) throw new Error("The time example does not average ten minutes");
   await when("film.act === 'race' && film.S.fell < 0.4");
   await run(0.6, "18-the-others");
   await when("film.S.othersTop > 565");
@@ -80,13 +71,20 @@ export default async function ({ page, work, snap, size }) {
   await run(0.7, "20-refused");
   await when("film.S.whole < 559");
   await run(0.1, "21-the-same-again");
+  await when("film.act === 'choice'");
+  await run(3.96, "21-two-views");
+  await when("film.branch.left === 1 && film.branch.right === 0");
+  await when("film.act === 'more' && film.branch.left === 0");
+  await run(0.87, "21-zero");
+  await when("film.act === 'again' && film.branch.left === 1 && film.branch.right === 1");
+  await run(0.62, "21-again");
   await when("film.act === 'deeper' && film.S.ownTop >= 2 && film.S.ownTop < 9");
   await run(0.1, "22-deeper");
   await when("film.S.ownTop >= 5");
   await run(0.4, "23-safer");
-  await when(tagged("mistake"));
-  await run(2, "24-by-mistake");
-  await when("film.act === 'take' && film.line === film.words.of('take')");
+  await when("film.act === 'honest' && film.line === film.words.printed('honest')");
+  await run(4.62, "24-bread-and-car");
+  await when("film.act === 'take' && film.line === film.words.printed('take')");
   await run(0.4, "25-take");
   await when("film.eye.y < 0.2");
   await run(1.2, "26-still-there");

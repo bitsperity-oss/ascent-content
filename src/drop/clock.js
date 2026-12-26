@@ -13,7 +13,7 @@ export const ALL = issued(LAST * PERIOD);
 export const share = (epoch) => Number((issued(epoch * PERIOD) * 1_000_000_000n) / ALL) / 1e9;
 
 // Days that are known, then ten minutes a block.
-const KNOWN = [[0, Date.UTC(2009, 0, 3)], [210_000, Date.UTC(2012, 10, 28)], [420_000, Date.UTC(2016, 6, 9)], [630_000, Date.UTC(2020, 4, 11)], [840_000, Date.UTC(2024, 3, 20)], [981_472, Date.UTC(2026, 11, 24)]];
+const KNOWN = [[0, Date.UTC(2009, 0, 3)], [210_000, Date.UTC(2012, 10, 28)], [420_000, Date.UTC(2016, 6, 9)], [630_000, Date.UTC(2020, 4, 11)], [840_000, Date.UTC(2024, 3, 20)]];
 const TEN_MINUTES = 600_000;
 export function dayOf(epoch) {
   const height = epoch * PERIOD;
@@ -21,9 +21,4 @@ export function dayOf(epoch) {
   if (next < 0) return new Date(KNOWN.at(-1)[1] + (height - KNOWN.at(-1)[0]) * TEN_MINUTES);
   const [[h0, d0], [h1, d1]] = [KNOWN[next - 1], KNOWN[next]];
   return new Date(d0 + ((height - h0) / (h1 - h0)) * (d1 - d0));
-}
-/** Where the chain stands on this day, as far as it can be known without a network. A wrong clock is not believed. */
-export function epochOf(date) {
-  const [height, day] = KNOWN.at(-1);
-  return Math.min(4.98, (height + Math.max(0, date - day) / TEN_MINUTES) / PERIOD);
 }

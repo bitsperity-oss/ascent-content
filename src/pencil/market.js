@@ -1,6 +1,6 @@
 // The price of graphite. Nobody sets it: it climbs while more is wanted than there is, and falls while there is more than is wanted.
 const [USUAL, CALM] = [1.2, 0.6]; // the price before, and how much less is bought when it doubles
-const HERS = 40; // what the mine that one can close digs in a day
+const HERS = 40; // daily output of the mine that closes
 const OTHERS = 35; // what all the others dig
 const FAR = { digs: 36, from: 1.9 }; // a deposit far away, which is worth opening only from this price on
 

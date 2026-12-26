@@ -55,6 +55,23 @@ export function pass(material, target = null) {
 
 const raw = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
 const glow = new UnrealBloomPass(new THREE.Vector2(64, 64), 0.6, 0.7, 1);
+// The glass is built from overlapping additive surfaces. A single
+// unresolved sample at a ridge must never light up an entire blur mip.
+// Roll off the top of the spectrum before the first downsample.
+glow.materialHighPassFilter.fragmentShader = `
+  uniform sampler2D tDiffuse;
+  uniform float luminosityThreshold, smoothWidth;
+  varying vec2 vUv;
+  void main() {
+    vec3 c = texture2D(tDiffuse, vUv).rgb;
+    if (any(isinf(c)) || any(isnan(c))) c = vec3(0.);
+    c = max(c, vec3(0.));
+    float peak = max(c.r, max(c.g, c.b));
+    if (peak > 8.) c *= (16. - 64. / peak) / peak;
+    float mask = smoothstep(luminosityThreshold, luminosityThreshold + smoothWidth, luminance(c));
+    gl_FragColor = vec4(c * mask, mask);
+  }
+`;
 export const print = {
   picture: { value: raw.texture },
   time: world.time,
@@ -74,6 +91,8 @@ const lab = new THREE.ShaderMaterial({
 // Straight up to a light grey, then a soft shoulder, and what is far too bright turns white. In the end as an eye counts light.
 vec3 toneAt(vec2 p){
   vec3 c = texture2D(picture, p).rgb * light;
+  if (any(isinf(c)) || any(isnan(c))) return vec3(0.);
+  c = max(vec3(0.), c);
   float top = max(c.r, max(c.g, c.b));
   c = mix(c, vec3(top), smoothstep(1.2, 9., top) * .75);
   c = mix(c, .78 + .22 * (1. - exp(-(c - .78) / .22)), step(.78, c));

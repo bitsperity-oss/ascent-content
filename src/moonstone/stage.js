@@ -5,7 +5,8 @@ import { Vector3 } from "three/src/math/Vector3.js";
 import { clamp, follow, isCalm, mix, smooth, smoother } from "../../shared/together/film.js";
 import { createGl, createLens } from "./gl.js";
 import { createHands, mixPose, POSES } from "./hand/hand.js";
-import { createLight, drawSheets, loadPicture } from "./light.js";
+import { createLight, drawSheets } from "./light.js";
+import { accessPlate } from "./permission.js";
 import { createStone } from "./stone.js";
 
 export const STONE = 0.37;
@@ -14,8 +15,6 @@ const PALM = new Vector3(0.01, 0.46, 0.1);
 const TILT = -0.7;
 export const RINGS = [8, 12, 16, 20, 24, 28, 32, 36];
 export const CROWD = RINGS.reduce((a, b) => a + b, 0);
-/** The pictures of the app, and in the first one the button to approve: middle and size, in parts of the picture. */
-const PICTURES = { wide: [0.849, 0.853, 0.227, 0.127], tall: [0.5, 0.766, 0.89, 0.108] };
 const GOLD = [1, 0.6, 0.19];
 const PALE = [0.5, 0.62, 1];
 
@@ -29,10 +28,15 @@ export async function createStage(canvas) {
   const light = createLight(g, CROWD + 40);
   const sheets = drawSheets(g);
   const app = {};
-  await Promise.all(Object.entries(PICTURES).map(async ([name, button]) => {
-    const [ask, ring] = await Promise.all([loadPicture(g, `ask-${name}.webp`), loadPicture(g, `ring-${name}.webp`)]);
-    app[name] = { ask, ring, button };
-  }));
+  function plate(name, language) {
+    const key = name + language;
+    const art = () => ({
+      ask: accessPlate(g, name === "tall", language === "de", false),
+      ring: accessPlate(g, name === "tall", language === "de", true),
+      button: [0.5, 0.815, 0.7, 0.17],
+    });
+    return app[key] ??= art();
+  }
   // The own hand once more, small, for what one sees of it through the stone.
   const through = g.target(256, 256, { depth: true });
 
@@ -43,7 +47,7 @@ export async function createStage(canvas) {
     lean: [0, 0], leanTo: [0, 0], spin: new Vector3(), toBlue: 0, turn: new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), 0.62), sway: 1,
     others: [], shape: [0.6, 0.8, 1.1, 2.3], smallShape: [-0.5, 0.7, 3.1, 0.4],
     shade: 0, crowd: { come: 0, dim: 1, lit: new Float32Array(RINGS.length), touched: new Float32Array(CROWD), turn: 0 },
-    plumb: { come: 0, sheets: [] }, slab: { come: 0, sweep: 0, changed: 0, press: 0, m: new Matrix4(), shape: [1, 1], app: app.wide }, rings: [],
+    plumb: { come: 0, sheets: [] }, slab: { come: 0, sweep: 0, changed: 0, press: 0, m: new Matrix4(), shape: [1, 1], app: undefined }, rings: [],
   };
   let [W, H, ratio] = [1, 1, 1];
   const view = new Matrix4();
@@ -97,7 +101,7 @@ export async function createStage(canvas) {
   function matrixOf(one) {
     const { P, side, roll = 0, tilt = 0.3, size = 1 } = one;
     const away = one.out;
-    const dx = P.x - S.pull.x * 0.4;
+    const dx = one.hanging ? 0 : P.x - S.pull.x * 0.4;
     const dy = P.y - S.pull.y * 0.4;
     const long = Math.hypot(dx, dy) || 1;
     const angle = Math.atan2(dx / long, -dy / long) + roll;
@@ -127,8 +131,8 @@ export async function createStage(canvas) {
     /** 1 when the blue sheet fills the stone. */
     blue: () => Math.abs(layers().dot(best)),
     /** Lays the slab, wide or tall: middle in the plane of the stone, half its width, how it is turned. */
-    laySlab(name, { x, y, z }, half, turnY, turnX = -0.06) {
-      const { ask } = (S.slab.app = app[name]);
+    laySlab(name, { x, y, z }, half, turnY, turnX, language) {
+      const { ask } = (S.slab.app = plate(name, language));
       const inner = half - 0.1;
       S.slab.shape = [half, (inner * ask.high) / ask.wide + 0.1];
       S.slab.m = turned(turnX, turnY, 0, "YX").setPosition(x, y, z);

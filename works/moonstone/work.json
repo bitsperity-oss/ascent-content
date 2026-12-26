@@ -5,12 +5,12 @@
     "de": "Er war nie weg"
   },
   "summary": {
-    "en": "One key for all your apps sounds dangerous. Unless none of them ever gets it.",
-    "de": "Ein Schlüssel für alle Apps klingt gefährlich. Außer, keine bekommt ihn je."
+    "en": "A good morning and a workshop for sale. Both are short notes. Which did Nora give her app permission to sign?",
+    "de": "Ein Morgengruß und der Verkauf einer Werkstatt. Für die App sind beides kurze Texte. Wie weit reicht Noras Ja?"
   },
   "description": {
-    "en": "How many apps have a password of yours? If one of them gets hacked, somebody can pretend to be you.\n\nThis film shows another way: one single key that stays at home. The apps only get your signature, and only if you say yes. You see step by step how that works, with a blue stone, a few polite hands and a real post that you sign yourself.\n\nFor everybody who has never heard of keys or Nostr. Three minutes, with a narrator.",
-    "de": "Wie viele Apps haben ein Passwort von dir? Wird eine davon gehackt, kann sich jemand als du ausgeben.\n\nDieser Film zeigt einen anderen Weg: einen einzigen Schlüssel, der zu Hause bleibt. Die Apps bekommen nur deine Unterschrift, und nur, wenn du Ja sagst. Du siehst Schritt für Schritt, wie das geht, mit einem blauen Stein, ein paar höflichen Händen und einem echten Beitrag, den du selbst unterschreibst.\n\nFür alle, die noch nie von Schlüsseln oder Nostr gehört haben. Drei Minuten, mit Erzählstimme."
+    "en": "Nora keeps her key, yet one message too many gets signed. Watch the same scene twice.\n\nMoonstone shows how an app can ask a signer at home for a signature. The scope of the permission determines when the app must ask again.",
+    "de": "Der Schlüssel bleibt bei Nora. Trotzdem bekommt eine App eine Unterschrift zu viel. Wir spielen dieselbe Szene zweimal.\n\nMoonstone zeigt, wie ein Signierdienst und eine App zusammenarbeiten können. Der Umfang einer Erlaubnis entscheidet darüber, wann die App erneut fragen muss."
   },
   "kind": "film",
   "place": [

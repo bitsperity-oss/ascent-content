@@ -127,16 +127,6 @@ export function pageOf(at, words, { isLater = false } = {}) {
   };
   return one;
 }
-/** A button that hangs in the picture. */
-export function buttonOf(at, text, press) {
-  return hang("press", at, {
-    build(inner, fill) {
-      const button = fill(inner.appendChild(make("button", "")), text);
-      button.type = "button";
-      button.onclick = press;
-    },
-  });
-}
 /** The card with the word. brief: without the line over it. */
 export function cardOf(at, words, text) {
   const one = hang("card", at, {

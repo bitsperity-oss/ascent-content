@@ -19,6 +19,8 @@ import { along, deck, LONG, makeGorge } from "./places/gorge.js";
 import { makeHeights } from "./places/heights.js";
 import { makeVillage } from "./places/village.js";
 import * as score from "./score.js";
+import { observations } from "./time.js";
+import { paths } from "./paths.js";
 import { createWarm, pause, secondsFor, wait } from "./slowly.js";
 import times from "./voice.json";
 import { WORDS } from "./words.js";
@@ -50,14 +52,15 @@ const hill = await makeHill(valley, crowd, film.isTall);
 await warm.show(hill.group, isCaster);
 const words = createWords(film, sound, WORDS, () => queueMicrotask(again));
 const teller = createTeller(film, sound, words, times);
+const moments = observations({ film, sound, words, teller, state });
+const route = paths({ film, sound, words, teller, state });
 /** Begins a line. `over` is kept when it is said, at("name") when the narrator comes to that word of it, or so many seconds before. */
 function say(key, rest) {
   const from = film.time;
-  const long = times[words.language][key];
-  const line = words.of(key);
+  const at = Object.fromEntries(Object.entries(words.of("cues")[key]).map(([name, phrase]) => [name, teller.at(key, phrase)]));
   return {
     over: teller.tell(key, { rest }),
-    at: (name, early = 0) => film.until(() => film.time - from >= (long * line.indexOf(words.of("cues")[key][name])) / line.length - early),
+    at: (name, early = 0) => film.wait(Math.max(0, from + at[name] - early - film.time)),
   };
 }
 
@@ -273,6 +276,7 @@ function cross(dt) {
 // ------------------------------------------------------------------------------------------------ every step
 
 function step(dt, time) {
+  if (film.reading) return;
   valley.step(dt);
   day.isStill = state.act === "begin" || state.act === "valley";
   if (clockRuns) valley.now += dt;
@@ -293,9 +297,10 @@ function step(dt, time) {
   cord.group.visible &&= !here;
   lines.step();
   score.step(dt);
-  layLabels(film);
+  layLabels(film, valley.lens.dark);
 }
 function draw(dt) {
+  if (film.reading || film.isBlind) return;
   day.draw();
   valley.draw(dt);
 }
@@ -414,18 +419,18 @@ async function voice() {
   const { account, stone } = village;
   const old = label(over(valley, (v) => village.card(v)), of("account"), { up: 8 });
   const line = say("voice", 1.1);
-  void line.at("gone").then(() => {
+  const falling = line.at("gone").then(() => {
     state.beat = "crumbles";
     void film.wait(0.7).then(() => quiet(old));
     sound.air({ from: 3000, to: 700, seconds: 2.2, loud: 0.07, attack: 0.2, wet: 0.2 });
     return film.during(2.5, (k) => account.fall(1.72 * k ** 1.15));
   });
-  await line.at("key");
-  void ease(1.0, (k) => account.rise(k * 0.5, stone.position));
+  await Promise.all([line.at("key"), falling]);
+  const rising = ease(0.81, (k) => account.rise(k * 0.5, stone.position));
   sound.note("grain", 86, { loud: 0.6, wet: 0.9 });
   sound.note("glass", 86, { loud: 0.14, wet: 1 });
   const key = label(over(valley, (v) => village.grain(v)), of("key"), { up: 14 });
-  await line.at("tool", 0.75);
+  await Promise.all([line.at("tool", 0.75), rising]);
   quiet(key);
   await ease(0.85, (k) => account.rise(0.5 + k * 0.5, stone.position));
   show(label(over(valley, (v) => village.egg(v)), of("stone"), { up: 14 }));
@@ -555,7 +560,7 @@ async function learn() {
     sound.mood("open", { loud: 0.4, open: 700, seconds: 1 });
   });
   state.act = "learn";
-  teller.ready("bridge", "nobody");
+  teller.ready("question", "tool", "price");
   const { page: sheet } = page;
   const pair = label(over(valley, (v) => v.copy(sheet.top)), of("learn"), { up: 8 });
   const line = say("learn", 2.2);
@@ -571,11 +576,15 @@ async function learn() {
   state.beat = "torn";
   void ease(0.8, (k) => sheet.glad(1 - k));
   page.marvel();
-  await ease(1.5, sheet.open, (k) => 1 - (1 - k) ** 3);
-  await line.over;
+  await ease(1.35, sheet.open, (k) => 1 - (1 - k) ** 3);
+  quiet();
+  teller.noSteps();
+  Object.assign(score.nature, { birds: 0, sea: 0, fall: 0, gulls: 0 });
+  await Promise.all([line.over, moments.turn()]);
 }
 /** Nothing for a moment. Then the sun comes over the mountains, and for the first time all voices of the series sound at once. */
-async function sunbreak() {
+async function sunbreak(pair) {
+  teller.ready("bridge", "nobody");
   sound.hush(0.25);
   Object.assign(score.nature, { sea: 0.1, birds: 0, gulls: 0, fall: 0 });
   await dip(() => {
@@ -587,6 +596,8 @@ async function sunbreak() {
     cutTo("toSun");
   }, 0.6);
   state.act = "still";
+  await pair.fade(0, 1.16);
+  pair.remove();
   await film.wait(1.5);
   state.act = "sunbreak";
   const long = score.together();
@@ -607,17 +618,32 @@ async function sunbreak() {
     hill.ida.lookAt(hill.jonas);
   });
   void fly("whole", 7, smooth);
-  // On the fifth note, where the answer begins
-  await film.wait(4.4 - 0.25);
-  await dip(() => {
-    go.bridge = go.shown = 1;
-    go.exposure = 1;
-    go.gold = 1.2;
-    enter("bridge");
-    cutTo("bridge");
-    // Everybody else may come over it as well, but these two were first.
-    for (const one of bridge.persons) one.group.visible = false;
-  }, 0.25);
+  // Keep the last sunlit frame over the bridge for one breath, starting
+  // on the fifth note. Read the canvas in the very same paint as WebGL.
+  // A silent fast-forward can skip that paint and continue normally.
+  let sunlight;
+  function catchLight() {
+    const source = $("valley");
+    sunlight = document.createElement("canvas");
+    sunlight.setAttribute("aria-hidden", "true");
+    sunlight.className = "together-print";
+    sunlight.width = source.width;
+    sunlight.height = source.height;
+    sunlight.getContext("2d").drawImage(source, 0, 0);
+    document.body.append(sunlight);
+  }
+  await film.during(4.4, (k) => { if (k === 1) film.layers.add(catchLight); });
+  film.layers.delete(catchLight);
+  go.bridge = go.shown = 1;
+  go.exposure = 1;
+  go.gold = 1.2;
+  enter("bridge");
+  cutTo("bridge");
+  // Everybody else may come over it as well, but these two were first.
+  for (const one of bridge.persons) one.group.visible = false;
+  if (sunlight) void film.during(1.05, (k) => {
+    sunlight.style.opacity = 1 - smooth(k);
+  }).then(() => sunlight.remove());
   state.act = "bridge";
   await film.wait(long - 4.4 - 1.6);
 }
@@ -626,7 +652,8 @@ async function crossing() {
   teller.ready("name", "start");
   sound.mood("home", { loud: 0.4, open: 1100, seconds: 2 });
   score.nature.fall = 0.7;
-  const line = say("bridge", 0.4);
+  void sound.cue("crossing", { level: 0.6, pan: -0.1 });
+  const line = say("bridge", 0.9);
   await line.at("stands");
   state.beat = "stands";
   await film.wait(1.6);
@@ -649,16 +676,17 @@ async function nobody() {
     state.act = "nobody";
     enter("bridge");
     cutTo("bridge.close");
-    for (const one of [bridge.nora, bridge.elif]) one.group.visible = true;
+    for (const one of [bridge.nora, bridge.mira]) one.group.visible = true;
     bridge.arrive();
   }, 0.3);
   score.phrase(4, 0.85);
-  const two = [bridge.nora, bridge.elif].map((one, i) => label(over(valley, (v) => one.head(v)), of(["nora", "elif"][i]), { up: film.isTall ? 26 : 40, className: "small" }));
+  const two = [bridge.nora, bridge.mira].map((one, i) => label(over(valley, (v) => one.head(v)), of(["nora", "mira"][i]), { up: film.isTall ? 26 : 40, className: "small" }));
   const line = say("nobody", 1.2);
   await line.at("others");
   quiet(...two);
   void fly("bridge.row", 3.2);
   await line.at("brought");
+  void sound.cue("hammer", { level: 0.43, pan: 0.23 });
   state.beat = "brought";
   for (const [i, one] of bridge.others.entries()) {
     label(over(valley, (v) => one.head(v)), of(one.brings), { up: film.isTall ? 18 : 28, className: "small" });
@@ -681,7 +709,7 @@ async function name() {
   Object.assign(score.nature, { sea: 0.6, birds: 0.9, gulls: 0.2, fall: 0.3 });
   sound.mood("home", { loud: 0.5, open: 1300, seconds: 1.5 });
   void fly("above", isCalm ? 1 : 6.5);
-  teller.ready("take");
+  teller.ready("tray", "hour", "take", "returning");
   const sum = makeSum(() => words.of("sum"));
   const line = say("name", 1.6);
   await line.at("tools");
@@ -709,18 +737,18 @@ async function start() {
   await line.over;
 }
 /** Nora does not need the lantern any more. She looks over the valley, and then at you. */
-async function take() {
+async function take(landscape) {
   const { nora, lamp } = hill;
-  await dip(() => {
-    quiet();
-    Object.assign(go, { az: NOTCH, el: 0.2, reach: 40, tone: 2.6, exposure: 1.02, mist: 0.7, gold: 1.2, people: 0.2, wide: 0.99984, air: 0.5, given: 1 });
-    enter();
-    cutTo("nora");
-    Object.assign(day.focus, { x: n0.x, y: n0.y, z: n0.z - 1, wide: 9 });
-    drift = [-0.32, -0.04, 0.35];
-    state.act = "take";
-  }, 0.5);
-  await film.wait(0.3);
+  quiet();
+  Object.assign(go, { az: NOTCH, el: 0.2, reach: 40, tone: 2.6, exposure: 1.02, mist: 0.7, gold: 1.2, people: 0.2, wide: 0.99984, air: 0.5, given: 1 });
+  enter();
+  cutTo("nora");
+  Object.assign(day.focus, { x: n0.x, y: n0.y, z: n0.z - 1, wide: 9 });
+  drift = [-0.32, -0.04, 0.35];
+  state.act = "take";
+  film.reading = false;
+  await landscape.fade(0, 1.4);
+  landscape.remove();
   // Down on the wall beside her
   const beside = new THREE.Vector3(n0.x - (film.isTall ? 0.34 : 0.46), n0.y + 0.02, n0.z - 0.02);
   nora.over("reach", 1, { seconds: 0.6 });
@@ -746,6 +774,44 @@ async function take() {
   void film.during(isCalm ? 0.01 : 4, (k) => mine === flying && [...from.slice(0, 3), mix(from[3], head.x + 0.16, 0.7), head.y - 0.14, mix(from[5], head.z - 0.05, 0.7), from[6] * 0.78].forEach((n, i) => (view[i] = mix(from[i], n, smooth(k)))));
   await line.over;
 }
+/** Pull back around the seat and tilt into the notch between the peaks.
+ * The close shot focuses two metres away, the last one seven hundred.
+ * Interpolating their aim points directly would whip the camera through
+ * most of the turn in the first few frames. Interpolate angles instead. */
+function leaveWall() {
+  const frame = ++flying;
+  const [x, y, z, tx, ty, tz, fov] = view;
+  const sway = drifted / 11;
+  const cx = tx + drift[0] * sway * 0.3;
+  const eye = [x + drift[0] * sway, y + drift[1] * sway, z + drift[2] * sway];
+  const distance = Math.hypot(eye[0] - cx, eye[2] - tz);
+  const from = Math.atan2(eye[0] - cx, eye[2] - tz);
+  const tilt = Math.atan2(ty - eye[1], distance);
+  drift = [0, 0, 0];
+  shot = "last";
+  return film.during(5.2, (k) => {
+    if (frame !== flying) return;
+    const [a, b, c, u, v, w, lens] = lastShot();
+    const t = smooth(k);
+    const angle = mix(from, Math.atan2(a - cx, c - tz), t);
+    const r = distance * (Math.hypot(a - cx, c - tz) / distance) ** t;
+    const dx = cx + Math.sin(angle) * r;
+    const dy = mix(eye[1], b, t) + 0.45 * Math.sin(t * Math.PI);
+    const dz = tz + Math.cos(angle) * r;
+    const horizon = Math.hypot(u - a, w - c);
+    const open = smooth((k - 0.14) / 0.86);
+    const bearing = mix(-angle, Math.atan2(u - a, c - w), open);
+    const up = mix(tilt, Math.atan2(v - b, horizon), open);
+    const focus = distance * (horizon / distance) ** open;
+    view[0] = dx;
+    view[1] = dy;
+    view[2] = dz;
+    view[3] = dx + Math.sin(bearing) * focus;
+    view[4] = dy + Math.tan(up) * focus;
+    view[5] = dz - Math.cos(bearing) * focus;
+    view[6] = mix(fov, lens, t);
+  });
+}
 /** Back to the wall. The sun stands where the star stands in all the other films. */
 async function end() {
   state.act = "over";
@@ -757,7 +823,7 @@ async function end() {
   if (isCalm) await dip(() => (turn(1), cutTo("last")), 0.7);
   else {
     void ease(3.2, turn);
-    await fly("last", 3.6);
+    await leaveWall();
   }
   setFocus(ON_HILL);
   sound.theme("glass", { beat: 0.62, loud: 0.16, answer: false, up: 12 });
@@ -774,12 +840,17 @@ async function story() {
   await wakes("right", "y", 2);
   await work();
   await learn();
-  await sunbreak();
+  const dial = await moments.workbench();
+  const pair = await moments.payments(dial);
+  await sunbreak(pair);
   await crossing();
   await nobody();
   await name();
   await start();
-  await take();
+  quiet();
+  const landscape = await route.across();
+  await take(landscape);
+  await route.back();
   await end();
 }
 

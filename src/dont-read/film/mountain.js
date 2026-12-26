@@ -136,9 +136,9 @@ void main(){
   // Glass
   if (g > 0.) {
     vec3 glass = vec3(0.);
-    float lift = at.z / (EM * 8.);
+    float lift = clamp(at.z / (EM * 8.), 0., 1.);
     // A sheet of light hangs from every ridge, bright where it hangs and dark where the inside begins.
-    float e = edge * mix(1.35, .55, lift * lift), flat_ = 1. - max(dot(n, v), 0.);
+    float e = edge * mix(1.35, .55, lift * lift), flat_ = 1. - clamp(dot(n, v), 0., 1.);
     vec3 hang = vec3(.0003,.006,.046) * exp(-e * 1.2) + vec3(.001,.060,.42) * exp(-e * 4.2) + vec3(.04,.32,.95) * exp(-e * 11.);
     float face = .10 + .90 * smoothstep(-.35, .9, dot(n, normalize(vec3(-.62, -.35, .5))));
     glass += vec3(.0003,.0032,.020) + hang * shine * face * (.55 + 1.5 * lift) + vec3(.16,.42,.90) * pow(lift, 2.4) * face * exp(-e * .7);
@@ -147,7 +147,7 @@ void main(){
     // Valleys drink the light.
     glass *= .45 + .55 * smoothstep(0., .25, l.a);
     // The sky lies in it, at a flat angle most of all.
-    float fres = pow(1. - max(dot(n, v), 0.), 4.);
+    float fres = pow(1. - clamp(dot(n, v), 0., 1.), 4.);
     vec3 r = reflect(-v, n); glass += skyOf(r, 1.) * (.05 + fres * 1.3) + vec3(.02,.07,.2) * fres * .5;
     // The star: warm on what looks up to it.
     vec3 to = vec3(0., 0., 8.35 * EM) - at; float d2 = dot(to, to) / (EM * EM); to = normalize(to);

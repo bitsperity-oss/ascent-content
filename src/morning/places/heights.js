@@ -149,9 +149,9 @@ export async function makeHeights(valley, words) {
     fragment: `float way(float y){ return .52 + (texture2D(noise, vec2(y * .75, .13)).r - .5) * .34 + (texture2D(noise, vec2(y * 3.1, .7)).g - .5) * .07; }
     void main(){ vec2 p = uv_; vec2 q = vec2((p.x - .5) * 1.9, p.y); float a = texture2D(noise, q * .55 + vec2(time * .0012, 0.)).r * .6 + texture2D(noise, q * 1.4 + .3).g * .28 + texture2D(noise, q * 4.).b * .12;
       float dome = smoothstep(.0, .55, 1. - length(vec2(q.x * 1.12, (p.y - .60) * 2.0))); float cloud = smoothstep(.36, .62, a * .62 + dome * .75 - .10) * smoothstep(0., .12, dome);
-      float rain = smoothstep(.62, .30, p.y) * smoothstep(.02, .28, p.y) * smoothstep(.55, .1, abs(q.x + .06)) * (.55 + .45 * texture2D(noise, vec2(q.x * 7. + p.y * .8, p.y * .25 + time * .05)).g) * .55;
+      float rain = (1. - smoothstep(.30, .62, p.y)) * smoothstep(.02, .28, p.y) * (1. - smoothstep(.1, .55, abs(q.x + .06))) * (.55 + .45 * texture2D(noise, vec2(q.x * 7. + p.y * .8, p.y * .25 + time * .05)).g) * .55;
       float up_ = clamp((a - .42) * 3. + (p.y - .5) * 1.3, 0., 1.); vec3 c = mix(vec3(.055, .045, .13), vec3(.24, .20, .36), up_) * (.35 + skyUp.b * 3.) + sunIs * vec3(.30, .20, .24) * up_ * up_ * .35;
-      float w = way(p.y), far = abs(p.x - w); float is = step(p.y, bolt) * step(.02, p.y); float in_ = exp(-pow((p.x - w) * 3.2, 2.)) * exp(-pow((p.y - .55) * 2.6, 2.)); c += vec3(.62, .48, 1.5) * flash * (in_ * 2.6 * a + .12); float line = (exp(-far * 420.) * 9. + exp(-far * 46.) * .9) * is * flash;
+      float w = way(p.y), far = abs(p.x - w); float is = step(p.y, bolt) * step(.02, p.y); vec2 glow = vec2((p.x - w) * 3.2, (p.y - .55) * 2.6); float in_ = exp(-dot(glow, glow)); c += vec3(.62, .48, 1.5) * flash * (in_ * 2.6 * a + .12); float line = (exp(-far * 420.) * 9. + exp(-far * 46.) * .9) * is * flash;
       float alpha = max(cloud, rain * (1. - cloud)) * .93; c = c * alpha + vec3(.72, .62, 1.6) * line; gl_FragColor = vec4(c / max(alpha + min(line, 1.), .001), min(1., alpha + min(line, 1.))); }`,
   }));
   storm.renderOrder = 3;
@@ -170,8 +170,12 @@ export async function makeHeights(valley, words) {
   const step = (dt, time, isCalm) => {
     flash.t += dt;
     const { t } = flash;
-    storm.material.uniforms.bolt.value = Math.min(1, t / 0.22);
-    storm.material.uniforms.flash.value = isCalm ? 0.45 * Math.sin(Math.min(1, t / 2.4) * Math.PI) : t < 0.26 ? 0.8 : 1.15 * Math.exp(-(t - 0.26) * 4.2) * (0.8 + 0.2 * Math.sin(t * 60));
+    // The light catches the cloud after the first roof. One rise and
+    // one soft fall, so a change of exposure cannot add a second pulse.
+    const rise = Math.min(1, t / (isCalm ? 1.1 : 0.55));
+    const tail = Math.max(0, t - (isCalm ? 1.1 : 0.55));
+    storm.material.uniforms.bolt.value = rise;
+    storm.material.uniforms.flash.value = (isCalm ? 0.28 : 0.54) * rise * rise * (3 - 2 * rise) * Math.exp(-3.1 * tail * tail);
     bolt.step(dt, isCalm);
     mail.position.y = my + 1.78 + mail.userData.up * 0.34;
     mail.rotation.z = 0.16 * (1 - mail.userData.up) + Math.sin(time * 1.3) * 0.015;

@@ -1,20 +1,42 @@
 {
   "name": "morning",
-  "title": { "en": "Morning", "de": "Am Morgen" },
+  "title": {
+    "en": "Morning",
+    "de": "Am Morgen"
+  },
   "summary": {
-    "en": "What is bitsperity for? The whole answer in two and a half minutes: your voice, your money, and what people build together.",
-    "de": "Wozu gibt es bitsperity? Die ganze Antwort in zweieinhalb Minuten: deine Stimme, dein Geld, und was Menschen zusammen bauen."
+    "en": "Does Bitcoin give you time back? Ida counts working hours. Nora walks across the bridge. On her next morning off she has a choice.",
+    "de": "Bitcoin schenkt Lebenszeit? Ida rechnet in Arbeitsstunden. Nora geht über den Steg. Am nächsten freien Morgen hat sie die Wahl."
   },
   "description": {
-    "en": "Who are you online without a company? Where are your words kept? What is your money made of, how do you find people for an idea, and how do you learn what you need for it? This film asks each question once and shows the tool that answers it: Moonstone, Beacon, Bitcoin, Lightning, Cashu, Horizon and Ascent.\n\nAt the end a bridge stands in the sun, and you know where to begin. You need to know nothing beforehand. It is the last film of the series, and whoever has seen the others will recognise every place. Best with sound.",
-    "de": "Wer bist du im Netz ohne eine Firma? Wo liegen deine Worte? Woraus ist dein Geld, wie findest du Leute für eine Idee, und wie lernst du, was du dafür brauchst? Dieser Film stellt jede Frage einmal und zeigt das Werkzeug, das sie beantwortet: Moonstone, Beacon, Bitcoin, Lightning, Cashu, Horizon und Ascent.\n\nAm Ende steht eine Brücke in der Sonne, und du weißt, womit du anfangen kannst. Vorwissen brauchst du keins. Es ist der letzte Film der Reihe, und wer die anderen gesehen hat, erkennt jeden Ort wieder. Am schönsten mit Ton."
+    "en": "A minute to the bakery. What has changed for Nora? Whose work went into the time she saved?\n\nTwo clocks separate time spent waiting from time spent working. A tool connects prices, wages and purchasing power. By the river the people and tools of the series come together again.",
+    "de": "Eine Minute bis zur Backstube. Was hat sich für Nora verändert? Und wessen Arbeit steckt in den gesparten Minuten?\n\nZwei Uhren unterscheiden Wartezeit und eigenen Aufwand. Ein Werkzeug zeigt den Zusammenhang zwischen Preisen, Löhnen und Kaufkraft. Am Fluss treffen die Menschen und Werkzeuge der Reihe wieder zusammen."
   },
   "kind": "story",
-  "place": ["Society", "bitsperity"],
-  "tags": ["bitsperity", "nostr", "bitcoin", "decentralization", "beginners", "identity", "community", "valley"],
-  "languages": ["en", "de"],
+  "place": [
+    "Society",
+    "bitsperity"
+  ],
+  "tags": [
+    "bitsperity",
+    "nostr",
+    "bitcoin",
+    "decentralization",
+    "beginners",
+    "identity",
+    "community",
+    "valley"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
   "preview": "preview.webp",
-  "minutes": 3,
-  "devices": ["phone", "desktop"],
-  "license": "MIT AND CC-BY-SA-4.0"
+  "minutes": 4,
+  "devices": [
+    "phone",
+    "desktop"
+  ],
+  "license": "MIT AND CC-BY-SA-4.0",
+  "warning": "A lightning bolt lights up a mountain. With reduced motion the glow rises more slowly."
 }
