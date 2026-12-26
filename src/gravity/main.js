@@ -109,7 +109,7 @@ function stepSpace(dt, time) {
   view.x = follow(view.x, to.x, dt, 1.4);
   view.y = follow(view.y, to.y - (film.isTall ? 0.095 : film.H < 520 ? 0.05 : 0.06), dt, 1.4);
   view.round += dt * 0.006 * (isCalm ? 0.3 : 1);
-  aim(time);
+  aim();
   hang(dt, time);
   stepStand(dt, true);
 }
@@ -493,7 +493,7 @@ async function gravity() {
     score.beat = mix(0.34, 0.2, k);
     beds.low.set({ loud: mix(0.1, 0.55, k * k), frequency: mix(70, 130, k) }, 0.4);
     beds.wind.set({ loud: 0.1 * k * k, frequency: mix(300, 1500, k * k) }, 0.4);
-    view.shake = isCalm ? 0 : k ** 4 * 0.5;
+    view.swell = isCalm ? 0 : 0.35 * Math.sin(Math.PI * smooth(k)) ** 2;
   });
   const calls = [["sums", 0.72, 0.17], ["larch", 0.3, 0.14], ...(film.isTall ? [["rope", 0.16, 0.42]] : [["rope", 0.27, 0.5]])];
   const labels = [];
@@ -529,7 +529,7 @@ async function stand() {
   score.figure = null;
   sound.hush(0.12);
   for (const bed of [beds.low, beds.wind]) bed.set({ loud: 0 }, 0.12);
-  view.shake = 0;
+  view.swell = 0;
   S.isStanding = true;
   unname("nora");
   unname("mira");
@@ -544,15 +544,27 @@ async function stand() {
   Object.assign(runner, { state: "gone", light: 0 });
   boom();
   const start = space.heavy.value;
-  look.exposure.value = 2.1;
-  glide(look.exposure, { value: 1 }, 1.6, (k) => 1 - (1 - k) ** 3);
-  hole.gas.value = 1;
+  // The travelling light opens the iris over six frames at 25 fps.
+  // The glow subsides much more slowly, leaving the drawing readable.
+  const rise = isCalm ? 0.62 : 0.24;
+  const peak = isCalm ? 1.08 : 1.57;
+  const dark = look.exposure.value;
+  void film.during(1.6, (k) => {
+    const t = k * 1.6;
+    look.exposure.value = t < rise
+      ? mix(dark, peak, smooth(t / rise))
+      : mix(peak, 1, smooth((t - rise) / (1.6 - rise)));
+  });
+  glide(hole.gas, { value: 1 }, rise);
   to.slow = 0.42;
   eye.warm = 1;
   void film.during(isCalm ? 0.8 : 2.2, (k) => (space.heavy.value = mix(start, 1, isCalm ? smooth(k) : outBack(k, 1.1))));
   void film.during(3.2, (k) => {
     swarm.wave.value.set(mix(0.5, 26, 1 - (1 - k) ** 2), 1 - k);
-    view.shake = isCalm ? 0 : (1 - k) ** 2 * 2.4;
+    // A damped recoil tied to this moment in the story, independent of
+    // the voice's language and the number of seconds since the opening.
+    const t = k * 3.2;
+    view.swell = isCalm ? 0 : -1.65 * Math.sin(t * 7) * Math.exp(-2.8 * t) * (1 - k * k);
   });
   glide(view, { high: 0.105, far: back(15.6), roll: film.isTall ? -0.94 : -0.2 }, 6);
   await film.wait(0.8);
@@ -919,6 +931,6 @@ places.mira.off = 8;
 stepStand(0, true);
 document.fonts?.load?.("400 24px Fraunces").catch(() => {});
 film.start(renderer);
-aim(0);
+aim();
 await film.wait(0.25);
 for (const one of [idea, sites, gravity, stand, river, stepOne, stepTwo, revise, stepThree, goodName, honest, build, fall, morning]) await one();

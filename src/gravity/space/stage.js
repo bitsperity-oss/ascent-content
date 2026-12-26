@@ -10,7 +10,7 @@ export const scene = new THREE.Scene();
 export const cards = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 400);
 /** Where the eye is: far from the middle, high over the disk (radians), round it, rolled, and turned a little aside. */
-export const view = { far: 21, high: 1.02, round: 0.6, roll: 0, x: 0, y: 0, shake: 0 };
+export const view = { far: 21, high: 1.02, round: 0.6, roll: 0, x: 0, y: 0, swell: 0 };
 hole.turn.value = new THREE.Matrix3();
 hole.open.value = new THREE.Vector2();
 new THREE.TextureLoader().load("milkyway.webp", (t) => {
@@ -18,14 +18,17 @@ new THREE.TextureLoader().load("milkyway.webp", (t) => {
   hole.milky.value = t;
 });
 
-export function aim(time) {
-  const { far, high, round, roll, shake } = view;
+export function aim() {
+  const { high, round, roll, swell } = view;
+  // A small move along the optical axis. Keep the centre of the drawing
+  // in the same place as the wave travels out through the lanterns.
+  const far = view.far * (1 + 0.035 * swell);
   camera.position.set(Math.cos(high) * Math.sin(round), Math.sin(high), Math.cos(high) * Math.cos(round)).multiplyScalar(far);
   camera.up.set(0, 1, 0);
   camera.lookAt(0, 0, 0);
-  camera.rotateZ(roll + shake * 0.012 * Math.sin(time * 31));
-  camera.rotateX(view.y + shake * 0.010 * Math.sin(time * 47));
-  camera.rotateY(view.x + shake * 0.010 * Math.sin(time * 39 + 1));
+  camera.rotateZ(roll + swell * 0.009);
+  camera.rotateX(view.y);
+  camera.rotateY(view.x);
   camera.updateMatrixWorld();
   space.eye.value.copy(camera.position);
   bend(far, space.heavy.value);
