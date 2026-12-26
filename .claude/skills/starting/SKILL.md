@@ -11,7 +11,8 @@ them can do. One thing at a time, in their words, and say why.
 
 1. **Tools.** `git --version`, `node --version` (22 or newer), `gh auth status`. What is missing, install with them.
 2. **GitHub.** Without an account they make one on github.com: you never do that, and never see a password. Then
-   `gh auth login` opens the page where they allow this computer.
+   `gh auth login --web --scopes workflow` opens the page where they allow this computer. Without that scope GitHub refuses
+   the first push, because this repository brings an automatic check. Already logged in: `gh auth refresh --scopes workflow`.
 3. **A repository of their own.** `git remote -v`. If it still leads to the template or nowhere, ask for a name and make
    it: `gh repo create <name> --public --source . --remote origin --push` (rename an old `origin` first). It must be
    **public**, because Ascent reads it like everybody else. Tell them what this means: everybody can read it, also what is not

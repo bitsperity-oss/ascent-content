@@ -1,14 +1,16 @@
-# Works for Ascent
+# Make your own works for Ascent
 
-Films you can touch, instruments, games, small worlds. Everything in here runs in
+Films you can touch, instruments, games, small worlds: this template holds everything you need to make them and to publish them in
 [Ascent](https://github.com/bitsperity-oss), the app where people share interactive works from their own Umbrel.
 
-Eleven examples are included. Here are two to try.
+Two finished examples show you and your agent what a work can be.
 
-- **It Was Never About Squares**: lift a rope, pour sand into a heart, fly close to the speed of light.
-- **What the Rain Plays**: the roof leaks in six places, and the storm becomes your band.
+- **What the Rain Plays**: the roof leaks in six places, and the storm becomes your band. Plain files, no build.
+- **It Was Never About Squares**: lift a rope, pour sand into a heart, fly close to the speed of light. In 3D, with a build.
 
-## Make your own
+More to look at: [everything bitsperity made for Ascent](https://github.com/bitsperity-oss/ascent-media).
+
+## How it goes
 
 You need an idea and a coding agent, such as Claude Code. You do not need to program.
 
@@ -23,8 +25,8 @@ You need an idea and a coding agent, such as Claude Code. You do not need to pro
 4. **Publish it.** Press *Publish this* in the draft, or add your agent in the settings of your Ascent and say *publish
    it*. You get a link to hand on.
 
-Your copy can hold as many works as you like. The works that are in it may stay; they are not published in your name. To remove
-one, delete its folders in `works/`, `src/` and `tours/`.
+Your copy can hold as many works as you like. The two examples may stay; they are not published in your name. To remove
+one, delete its folders in `works/` and `src/` and its file in `tours/`.
 
 ## Do it by hand
 
