@@ -3,19 +3,7 @@
 Films you can touch, instruments, games, small worlds. Everything in here runs in
 [Ascent](https://github.com/bitsperity-oss), the app where people share interactive works from their own Umbrel.
 
-## Pass It On · Die 39 Minuten
-
-Nora can see the bakery across the river. Walking there takes forty minutes. The eighteen films follow
-the drawing she sends across the valley, the people who pass it on, and the bridge they build together.
-They play in German and English. Controls, transcripts, sources and reduced motion are available throughout.
-
-With Node.js 22.16 or later, run `npm ci` once, then `npm run series`. Open the local address it prints.
-The screening loads the finished works from this checkout in Ascent’s sandbox. No account or app update
-is needed. For one film, try `npm run show works/hold`.
-
-[Die Reihe und ihre Quellen](vision/Stand.md) · [Production and checks](tools/PRINTS.md) · [Credits](ASSETS.md)
-
-## Two more works to try
+Eleven examples are included. Here are two to try.
 
 - **It Was Never About Squares**: lift a rope, pour sand into a heart, fly close to the speed of light.
 - **What the Rain Plays**: the roof leaks in six places, and the storm becomes your band.

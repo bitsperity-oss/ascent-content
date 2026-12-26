@@ -1,6 +1,2 @@
 node_modules/
-__pycache__/
 .look/
-
-# Local high-resolution film prints and subtitle tracks.
-/Filme/

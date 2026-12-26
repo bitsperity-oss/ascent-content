@@ -13,13 +13,7 @@
     "check": "ascent-work --strict works/*",
     "show": "ascent-work --show",
     "look": "node tools/look.js",
-    "preview": "node tools/preview.js",
-    "series": "node tools/series.js",
-    "test:series": "node tools/test-series.js",
-    "test:examples": "node tools/test-examples.js",
-    "test:sync": "node tools/test-sync.js",
-    "test:dialogue": "node tools/test-dialogue.js",
-    "test:matrix": "node tools/matrix.js"
+    "preview": "node tools/preview.js"
   },
   "devDependencies": {
     "@bitsperity/ascent-work": "git+https://github.com/bitsperity-oss/ascent-work.git",
