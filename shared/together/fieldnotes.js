@@ -182,7 +182,7 @@ export const fieldnotes = {
       tryIt: "The bread price stays fixed in sats. How does Tomás budget for his business if he still plans wages, rent and flour in euros?",
     },
     sources: [
-      ["Bitcoin Core · GetBlockSubsidy", "https://github.com/bitcoin/bitcoin/blob/v29.0/src/validation.cpp"],
+      ["Bitcoin Core · GetBlockSubsidy", "https://github.com/bitcoin/bitcoin/blob/v29.0/src/validation.cpp#L1940-L1953"],
       ["Vijay Boyapati · 2018", "https://vijayboyapati.medium.com/the-bullish-case-for-bitcoin-part-3-of-4-2e2c002593f1"],
       ["Pernice et al. · Velocity", "https://cryptoeconomicsystems.pubpub.org/pub/pernice-cryptocurrencies-velocity/release/6"],
       ["PLOS ONE · Market liquidity", "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0139356"],
@@ -215,7 +215,7 @@ export const fieldnotes = {
       ["Maastricht · Protokoll", "https://eur-lex.europa.eu/eli/treaty/teu/pro_5/art_1/sign/deu/pdf"],
       ["Eurostat · 16.03.2004", "https://ec.europa.eu/eurostat/documents/2995521/5145950/2-16032004-AP-EN.HTML.html/6a484ccf-011a-47dc-bc04-1e23b32d16bc?t=1414685302000"],
       ["C-27/04 · 13.07.2004", "https://eur-lex.europa.eu/legal-content/DE/ALL/?uri=CELEX%3A62004CJ0027"],
-      ["Bitcoin Core · validation", "https://github.com/bitcoin/bitcoin/blob/v29.0/src/validation.cpp#L2495-L2498"],
+      ["Bitcoin Core · bad-cb-amount", "https://github.com/bitcoin/bitcoin/blob/v29.0/src/validation.cpp#L2724-L2729"],
     ],
   },
   flash: {

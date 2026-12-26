@@ -468,7 +468,7 @@ Am 25. November 2003 fehlte im Rat die Mehrheit für weitere Schritte. Der [Geri
 
 ### Ein Satoshi zu viel
 
-Schnitt zu einer anderen Art von Regel. Ein fiktiver Bitcoin-Block beansprucht einen Satoshi mehr als Subvention und Gebühren erlauben. Drei unabhängig prüfende Rechner lehnen ihn nach [derselben öffentlich lesbaren Regel](https://github.com/bitcoin/bitcoin/blob/v29.0/src/validation.cpp#L2495-L2498) ab. Ein Staatsbudget und die Bitcoin-Ausgabe erfüllen verschiedene Aufgaben. Die gemeinsame Frage ist, **wer eine Regel prüfen und ihre Einhaltung selbst durchsetzen kann.**
+Schnitt zu einer anderen Art von Regel. Ein fiktiver Bitcoin-Block beansprucht einen Satoshi mehr als Subvention und Gebühren erlauben. Drei unabhängig prüfende Rechner lehnen ihn nach [derselben öffentlich lesbaren Regel](https://github.com/bitcoin/bitcoin/blob/v29.0/src/validation.cpp#L2724-L2729) ab. Ein Staatsbudget und die Bitcoin-Ausgabe erfüllen verschiedene Aufgaben. Die gemeinsame Frage ist, **wer eine Regel prüfen und ihre Einhaltung selbst durchsetzen kann.**
 
 ---
 
