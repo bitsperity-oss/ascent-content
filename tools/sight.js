@@ -90,8 +90,9 @@ async function strips(file, sha, folder, lines) {
   const hash = createHash("sha256");
   for await (const chunk of createReadStream(file)) hash.update(chunk);
   assert.equal(hash.digest("hex"), sha);
-  execFileSync("ffmpeg", ["-y", "-nostdin", "-v", "error", "-xerror", "-threads", "3", "-i", file, "-map", "0:v:0",
-    "-vsync", "0", "-filter_threads", "1", "-vf", filters, "-frames:v", String(lines.length),
+  const decoder = process.env.VIDEO_DECODER === "cuvid" ? ["-c:v", "h264_cuvid"] : [];
+  execFileSync("ffmpeg", ["-y", "-nostdin", "-v", "error", "-xerror", "-threads", "3", ...decoder, "-i", file, "-map", "0:v:0",
+    "-vsync", "0", "-filter_threads", "1", "-vf", "format=yuv420p," + filters, "-frames:v", String(lines.length),
     "-c:v", "libwebp", "-quality", "87", "-compression_level", "3", "-threads", "1", dir + "/%02d.webp"],
   { stdio: "inherit" });
   assert(have());
@@ -175,11 +176,15 @@ const programmes = prints.map(print => {
     csv.push([edition, name, language, group.i, group.movement, key, number(dialogue.at, 4), text,
       aim ?? "", ...samples, delta.strongest, number(delta.mean, 3), number(delta.maximum, 3),
       number(dialogue.quiet), number(dialogue.loud), shift, group.sources.map(pair => pair[1]).join(" "), visual, "Bildfolge und Ton geprüft"]);
-    const times = samples.map((n, k) => `<span>${clock(n)} &nbsp; ${["Stimme", tag, "Ausklang", "Danach"][k]}</span>`).join("");
+    // All four views share one strip. Keep the time under its own frame
+    // when the second pair moves to the next line on a small screen.
+    const stills = samples.map((n, k) => `<figure>
+      <img width="384" height="216" alt="Bild ${k + 1} von 4, Passage ${i+1}" src="${visual}" loading="lazy" decoding="async">
+      <figcaption><span>${clock(n)}</span> ${["Stimme", tag, "Ausklang", "Danach"][k]}</figcaption>
+    </figure>`).join("");
     return `${opening}<article id="${editionLink(print)}-${key}">
       <p>${link} <span lang="${language}">${escape(text)}</span></p>
-      <figure><img width="1536" height="216" alt="Vier Bilder der Passage ${i+1} in der Reihenfolge des Films" src="${visual}" loading="lazy" decoding="async">
-      <figcaption>${times}</figcaption></figure>${brief}
+      <div class="stills">${stills}</div>${brief}
     </article>`;
   });
   return `<div class="film">${head}${parts.join("")}</div>`;

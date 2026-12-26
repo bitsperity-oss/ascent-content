@@ -12,7 +12,8 @@ const [star, serif, sans] = await Promise.all(["star.webp", "fonts/fraunces.woff
   .map(async name => (await readFile(input + "public/" + name)).toString("base64")));
 const hash = createHash("sha256").update(painting).update(star).update(serif).update(sans)
   .update(await readFile(import.meta.filename)).digest("hex");
-const requested = process.argv.slice(2).filter(value => value !== "--proof");
+const posterOnly = process.argv.includes("--poster");
+const requested = process.argv.slice(2).filter(value => !["--proof", "--poster"].includes(value));
 const languages = requested.length ? requested : ["de", "en"];
 assert(languages.every(language => ["de", "en"].includes(language)));
 const frames = 224;
@@ -77,7 +78,7 @@ try {
       c.fillText(title, centre, y, 1670);
       c.restore();
     }
-    window.titleFrame = ([n, language]) => {
+    window.titleFrame = ([n, language, poster = false]) => {
       const t = n / 25, de = language === "de";
       still(t + 2.1);
       c.fillStyle = "#04060d";
@@ -112,9 +113,15 @@ try {
       words("bitsperity", 167 - 6 * type, "400 41px Fraunces", "#ffe4b2", 1.3, type);
       words(de ? "Die 39 Minuten" : "The 39 Minutes", 337 - 18 * print, "425 137px Fraunces", "#fff4df", -3.1, print);
       const note = ease((t - 1.15) / 1.1) * (1 - ease((t - 6.12) / .96));
-      words(de ? "18 KAPITEL" : "18 CHAPTERS", 847, "500 27px Plex", "#ffe5b6", 5.7, note);
-      words(de ? "In Kapitel 13 und 18 sind helle Blitze zu sehen." : "Chapters 13 and 18 contain bright flashes.",
-        914, "420 29px Plex", "#d4e5e2", .1, note);
+      // The programme has a live, accessible warning below the player.
+      // Keep the text in the film itself when it travels without that page.
+      if (poster) {
+        words(de ? "18 KAPITEL" : "18 CHAPTERS", 880, "500 36px Plex", "#ffe5b6", 6.5, note);
+      } else {
+        words(de ? "18 KAPITEL" : "18 CHAPTERS", 847, "500 27px Plex", "#ffe5b6", 5.7, note);
+        words(de ? "In Kapitel 13 und 18 sind helle Blitze zu sehen." : "Chapters 13 and 18 contain bright flashes.",
+          914, "420 29px Plex", "#d4e5e2", .1, note);
+      }
       const side = 1080 * .30 * (100 / 86) * (.04 + .99 * arrive);
       c.globalAlpha = ease((t - 6.32) / 1.25);
       c.drawImage(mark, centre - side / 2, summit - side / 2, side, side);
@@ -123,8 +130,14 @@ try {
     };
   }, { star, serif, sans });
   for (const language of languages) {
-    const folder = ".look/cinema/" + language + "/title/" + hash.slice(0,16);
+    const base = ".look/cinema/" + language;
+    const folder = posterOnly ? JSON.parse(await readFile(base + "/title.json", "utf8")).folder
+      : base + "/title/" + hash.slice(0,16);
+    assert(folder.startsWith(base + "/title/") && /^[a-f0-9]{16}$/.test(folder.slice(base.length + 7)));
     await mkdir(folder, { recursive: true });
+    const poster = await page.evaluate(options => window.titleFrame(options), [98, language, true]);
+    await writeFile(folder + "/poster.jpg", Buffer.from(poster, "base64"));
+    if (posterOnly) continue;
     const chosen = new Set([0, 22, 38, 65, 98, 125, 141, 158, 169, 180, 193, 205, frames - 1]);
     for (let n = 0; n < frames; n++) {
       if (inspect && !chosen.has(n)) continue;

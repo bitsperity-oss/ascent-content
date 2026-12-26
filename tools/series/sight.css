@@ -28,15 +28,24 @@ svg text { fill: var(--dim); font-size: 11px; }
 section { border-top: var(--line); padding: 2.8rem 0 1rem; }
 section b { font-size: .96em; font-weight: 500; }
 article { padding: 1.65rem 0; }
+article p { text-wrap: pretty; }
 .refs, figcaption, small, .small { color: var(--dim); font-size: clamp(.85rem,1.07vw,1rem); }
 .time { white-space: nowrap; margin-right: .65rem; }
-figure { margin: 0 0 .75rem; overflow-x: auto; padding: 0; }
-figure img { width: 100%; height: auto; display: block; }
-figcaption { display: grid; grid-template-columns: repeat(4,1fr); margin: .3em 0; }
-figcaption span { padding-right: .45em; }
+.stills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem .35rem; margin-bottom: .85rem; }
+figure { margin: 0; }
+figure img {
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+  object-fit: cover; object-position: 0 center;
+}
+figure:nth-child(2) img { object-position: calc(100% / 3) center; }
+figure:nth-child(3) img { object-position: calc(200% / 3) center; }
+figure:last-child img { object-position: 100% center; }
+figcaption { margin-top: .3em; overflow-wrap: anywhere; }
+figcaption span { white-space: nowrap; margin-right: .35em; }
 .film { margin-bottom: 4rem; }
 @media (max-width: 820px) {
-  figure img, figcaption { width: 1050px; }
+  .stills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  figcaption span { display: block; color: var(--gold); }
   .time { display: block; }
   svg { min-height: 0; }
   header > span, header .up { font-size: .88rem; }
@@ -47,6 +56,6 @@ figcaption span { padding-right: .45em; }
   header { break-before: page; }
   section { break-after: avoid; }
   article { break-inside: avoid; }
-  figure img, figcaption { width: 100%; }
+  .stills { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   header .up, footer { display: none; }
 }

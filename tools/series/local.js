@@ -22,7 +22,7 @@ function correspond(time, from, to) {
 
 function openMovie({ mount, film, language, passage, onload, onfinished, onerror, poster }) {
   const mine = ++generation;
-  let current, track;
+  let current, track, last;
   // Decide once per film. A mid-sentence rotation must never reload
   // the source, interrupt the voice, seek, or lose the caption track.
   const upright = matchMedia("(orientation: portrait)").matches;
@@ -53,8 +53,19 @@ function openMovie({ mount, film, language, passage, onload, onfinished, onerror
       onerror(error);
     });
   }
+  const captionsOn = () => Array.from(video.textTracks).some(t =>
+    (t.kind === "captions" || t.kind === "subtitles") && t.mode === "showing");
+  function remember() {
+    // Setting src immediately resets the clock and rate. A second language
+    // change before loadedmetadata must use the last playable edition.
+    if (!track) return;
+    last = { edition: current, time: video.currentTime, moving: !video.paused };
+    speed = video.playbackRate;
+    subtitles = captionsOn();
+    track.remove();
+    track = undefined;
+  }
   const captions = edition => {
-    track?.remove();
     // A data URL gives the captions a real source even when file: siblings
     // have different origins. Recreate it for each new media resource.
     track = document.createElement("track");
@@ -65,18 +76,24 @@ function openMovie({ mount, film, language, passage, onload, onfinished, onerror
     track.default = subtitles;
     video.append(track);
     track.track.mode = subtitles ? "showing" : "disabled";
+    // WebKit can reset both tracks when it selects between the MP4's
+    // subtitles and the VTT. Restore the viewer's choice once, after
+    // selection, without overriding later changes or a newer film.
+    if (subtitles && video.textTracks.length > 1) {
+      const added = track;
+      requestAnimationFrame(() => {
+        if (mine === generation && track === added && !captionsOn()) added.track.mode = "showing";
+      });
+    }
   };
   function load(wanted) {
     const edition = film.editions[wanted];
     if (!edition || edition === current) return;
-    if (track) subtitles = track.track.mode === "showing";
-    const when = current ? correspond(video.currentTime, current, edition) : Math.max(0, (edition.times[passage] || 0) - .22);
-    const moving = !current || !video.paused;
-    if (current) speed = video.playbackRate;
+    remember();
+    const when = last ? correspond(last.time, last.edition, edition) : Math.max(0, (edition.times[passage] || 0) - .22);
     current = edition;
     language = wanted;
     resume.textContent = language === "de" ? "Ab hier abspielen" : "Play from here";
-    track?.remove();
     video.onloadedmetadata = () => {
       if (mine !== generation || current !== edition) return;
       if (when) video.currentTime = when;
@@ -89,7 +106,7 @@ function openMovie({ mount, film, language, passage, onload, onfinished, onerror
     const vertical = upright && Boolean(edition.portrait);
     video.classList.toggle("upright", vertical);
     video.src = vertical ? edition.portrait : edition.file;
-    if (moving) play(edition);
+    if (!last || last.moving) play(edition);
   }
   load(language);
   return {
@@ -98,13 +115,11 @@ function openMovie({ mount, film, language, passage, onload, onfinished, onerror
     close() {
       if (mine !== generation) return;
       generation++;
-      if (track) subtitles = track.track.mode === "showing";
-      speed = video.playbackRate;
+      remember();
       video.pause();
       video.onloadedmetadata = video.onended = video.onerror = video.onplay = null;
       resume.remove();
       video.controls = true;
-      track?.remove();
       video.removeAttribute("src");
       video.load();
     },

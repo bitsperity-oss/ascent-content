@@ -19,7 +19,7 @@ import subprocess as sp
 import numpy as np
 from scipy.io import wavfile
 
-from proof import read, timing, subtitles
+from proof import decoder, read, timing, subtitles
 from mix import RATE, measure, projections, check_levels
 
 FPS = 25
@@ -35,7 +35,9 @@ def digest(file):
 
 
 def write(path, data):
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    part = path.with_suffix(".json.part")
+    part.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    part.replace(path)
 
 
 def frames(file, first, count):
@@ -61,10 +63,15 @@ def landing(previous, film):
     return 18 + slot, round(float(error[slot]), 3)
 
 
-def programme(directory, language, study):
+def series_names():
     script = "import {fieldnotes} from './shared/together/fieldnotes.js'; console.log(Object.keys(fieldnotes).join(' '))"
     names = sp.check_output(["node", "--input-type=module", "-e", script], text=True).split()
     assert len(set(names)) == len(names) == 18
+    return names
+
+
+def programme(directory, language, study):
+    names = series_names()
     select = study or names
     assert len(select) >= 2 and select == names[names.index(select[0]):names.index(select[0]) + len(select)]
     title = read(directory, "title.json")
@@ -86,6 +93,8 @@ def programme(directory, language, study):
         assert proof["language"] == language and proof["name"] == name and not proof["warnings"]
         assert cues["complete"] and cues["fps"] == FPS and cues["rate"] == RATE
         assert proof["frames"] == cues["frames"] and file.stem == f"{number:02}-{name}"
+        assert proof["exposure"]["frames"] == proof["frames"] and not proof["exposure"]["lost"], file
+        assert not proof["flashes"], file
         assert digest(file) == proof["sha256"]
         first, rms = landing(last, file)
         final = index + 1 == len(select)
@@ -199,35 +208,115 @@ def soundtrack(cuts, folder, count):
     assert path.stat().st_size == count * SAMPLES * 8
 
 
+# Reserve space on the drive for a few very short, detail-rich shots.
+# Average rates in kb/s. All parts have a common VBV and High profile.
+RATES = {
+    "title": 8600, "switch": 8400, "number": 8200, "say": 8000, "moonstone": 7900,
+    "silence": 8300, "sand": 9400, "trade": 8000, "hold": 7200, "seabed": 8700,
+    "rewrite": 7300, "drop": 7200, "breaks": 6400, "flash": 7500, "hers": 8500,
+    "pencil": 7500, "gravity": 9600, "dont-read": 8800, "morning": 8500,
+}
+
+# Voice cue, seconds before and after. Foam, light on the seabed, falling
+# snow and drifting pencil dust move throughout the field of view. Tie
+# the extra bits to the shot in either language, not an absolute time.
+TITLE_GRADE = "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p"
+DETAIL = {
+    "sand": [("yours", 2, 11)],
+    "seabed": [("idea", 2, 24)],
+    "drop": [("stepThree", 4, 4), ("honest", 5, 4)],
+    "breaks": [("crash", 2.4, 15)],
+    "pencil": [("boards", 12, 1)],
+}
+
+
+def spans(cut):
+    """Cover every source frame exactly once, including the last frame."""
+    name, first, stop = cut["name"], cut["first"], cut["stop"]
+    if name in DETAIL:
+        lines = read(Path(cut["reel"]), "cues.json")["lines"]
+        starts = {line["key"]: round(FPS * line["begin"]) for line in lines}
+        for cue, before, after in DETAIL[name]:
+            a = max(cut["first"], starts[cue] - round(FPS * before))
+            finish = starts[cue] + round(FPS * after)
+            if name == "breaks" and cue == "crash":
+                # Keep the grain through the last carousel lights. In
+                # German, the fade reaches black six frames later than
+                # the nominal end of the detail shot.
+                finish = max(finish, starts["how"])
+            b = min(stop, finish)
+            assert first <= a < b and b - a >= FPS, (name, cue)
+            if a > first:
+                yield first, a, RATES[name]
+            yield a, b, None
+            first = b
+    if first < stop:
+        yield first, stop, RATES[name]
+
+
+def encoder(rate, nvenc, name):
+    # Encode the short, higher-detail inserts as complete, closed GOPs.
+    # Longer passages share the remaining file budget.
+    if nvenc:
+        # At CQ 12 the grain on the carousel softened near the end of
+        # the shot. CQ 14 gave the highest minimum SSIM among the three
+        # tested settings across the 413 German pictures.
+        quality = "14" if name == "breaks" else "16"
+        return ["-c:v", "h264_nvenc", "-preset", "p6", "-tune", "hq", "-rc", "vbr",
+                "-profile:v", "high", "-multipass", "fullres", "-cq", "0" if rate else quality,
+                "-b:v", f"{rate}k" if rate else "0", "-rc-lookahead", "24", "-bf", "3", "-b_ref_mode", "middle"]
+    # Switching x264 between ABR and CRF changes the initial QP in its
+    # picture parameter set. Keep ABR throughout these copy-joined shots.
+    return ["-c:v", "libx264", "-threads:v", os.environ.get("ENCODE_THREADS", "5"),
+            "-preset", "medium", "-profile:v", "high", "-level:v", "4.1",
+            "-b:v", f"{rate or 24000}k"]
+
+
+def configuration(file):
+    # MP4 players can keep a single decoder configuration for all chapters.
+    info = sp.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_data_hash", "sha256",
+        "-show_entries", "stream=codec_name,profile,level,width,height,pix_fmt,color_space,extradata_hash",
+        "-of", "json", file,
+    ])
+    stream = json.loads(info)["streams"][0]
+    assert stream["codec_name"] == "h264" and stream["profile"] == "High"
+    assert stream["extradata_hash"].startswith("SHA256:")
+    return stream
+
+
 def pictures(cuts, folder):
-    # A compact copy for projection, including filesystems with a 4 GiB
-    # single-file limit. Same matrix, frame clock and closed GOPs in all
-    # chapters. A completed, identical encode can be reused after a stop.
     nvenc = os.environ.get("VIDEO_ENCODER") == "nvenc"
-    codec = (["-c:v", "h264_nvenc", "-preset", "p6", "-tune", "hq", "-rc", "vbr",
-              "-cq", "16", "-b:v", "0", "-rc-lookahead", "24", "-bf", "3", "-b_ref_mode", "middle"]
-             if nvenc else ["-c:v", "libx264", "-threads:v", os.environ.get("ENCODE_THREADS", "5"),
-                             "-preset", "medium", "-crf", "17"])
-    settings = [*codec, "-maxrate", "8600k", "-bufsize", "17200k", "-g", "75", "-pix_fmt", "yuv420p",
+    settings = ["-maxrate", "45000k", "-bufsize", "60000k", "-g", "75", "-pix_fmt", "yuv420p",
                 "-colorspace", "bt709", "-color_trc", "bt709", "-color_primaries", "bt709"]
     directory = folder.parent / "cuts"
     directory.mkdir(exist_ok=True)
     papers = []
+    config = None
     for cut in cuts:
         title = cut["name"] == "title"
-        grade = "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p"
-        crop = f"trim=start_frame={cut['first']}:end_frame={cut['stop']},setpts=PTS-STARTPTS"
-        args = [*(["-framerate", str(FPS)] if title else []), "-i", cut["file"], "-map", "0:v:0",
-                "-vf", grade if title else crop, "-frames:v", str(cut["frames"]), *settings]
-        key = hashlib.sha256(json.dumps([args, cut["sha256"]]).encode()).hexdigest()[:20]
-        film = directory / (cut["name"] + "-" + key + ".mp4")
-        if not film.exists():
-            print("Picture", film, flush=True)
-            temp = film.with_suffix(".part.mp4")
-            sp.run([*FF, *args, temp], check=True)
-            timing(temp, cut["frames"])
-            temp.replace(film)
-        papers.append(f"file {film.name}")
+        made = 0
+        for first, stop, rate in spans(cut):
+            assert first == cut["first"] + made and stop > first
+            size = stop - first
+            start = ["-framerate", str(FPS)] if title else ["-ss", f"{first / FPS:.2f}", *decoder()]
+            args = [*start, "-i", cut["file"], "-map", "0:v:0", *(["-vf", TITLE_GRADE] if title else []),
+                    "-frames:v", str(size), *encoder(rate, nvenc, cut["name"]), *settings]
+            key = hashlib.sha256(json.dumps([args, cut["sha256"]]).encode()).hexdigest()[:20]
+            film = directory / (cut["name"] + "-" + key + ".mp4")
+            if not film.exists():
+                print("Picture", film, first, stop, flush=True)
+                temp = film.with_suffix(".part.mp4")
+                sp.run([*FF, *args, temp], check=True)
+                timing(temp, size)
+                temp.replace(film)
+            actual = configuration(film)
+            if config is None:
+                config = actual
+            assert actual == config, (film, config, actual)
+            made += size
+            papers.append(f"file {film.name}")
+        assert made == cut["frames"], (cut["name"], made, cut["frames"])
     listfile = directory / (folder.name + ".txt")
     listfile.write_text("\n".join(papers) + "\n")
     return listfile
@@ -258,22 +347,28 @@ def assemble(language, movie, folder, count, pictures):
     temp.replace(movie)
 
 
-def compare(movie, folder, cut):
-    """Compare corresponding pictures every 800 ms in the final container."""
+def compare(movie, folder, cut, step=20):
+    """Compare the final file to the approved pictures in display order."""
     def source(name, begin):
-        return ["-ss", f"{begin / FPS:.2f}", "-t", f"{cut['frames'] / FPS:.2f}", "-threads", "2", "-i", name]
-    sample = r"select=not(mod(n\,20)),setpts=N/(25*TB)"
-    report = folder / (cut["name"] + ".ssim")
-    sp.run([*FF, *source(movie, cut["at"]), *source(cut["file"], cut["first"]), "-filter_complex_threads", "1",
-            "-filter_complex", f"[0:v:0]{sample}[a];[1:v:0]{sample}[b];[a][b]ssim=stats_file={report}:shortest=1",
+        return ["-ss", f"{begin / FPS:.2f}", "-t", f"{cut['frames'] / FPS:.2f}", "-threads", "2", *decoder(), "-i", name]
+    sample = (rf"select=not(mod(n\,{step}))," if step > 1 else "") + "format=yuv420p,setpts=N/(25*TB)"
+    if cut["name"] == "title":
+        reference = ["-framerate", str(FPS), "-i", cut["file"]]
+        grade = TITLE_GRADE + ","
+    else:
+        reference = source(cut["file"], cut["first"])
+        grade = ""
+    report = folder / (cut["name"] + (".full" if step == 1 else "") + ".ssim")
+    sp.run([*FF, *source(movie, cut["at"]), *reference, "-filter_complex_threads", "1",
+            "-filter_complex", f"[0:v:0]{sample}[a];[1:v:0]{grade}{sample}[b];[a][b]ssim=stats_file={report}:shortest=1",
             "-an", "-vsync", "0", "-f", "null", "-"], check=True)
     quality = np.array([float(v) for v in re.findall(r"All:([.0-9]+)", report.read_text())])
-    assert len(quality) == (cut["frames"] + 19) // 20, (cut["name"], len(quality))
+    assert len(quality) == (cut["frames"] + step - 1) // step, (cut["name"], len(quality))
     return dict(pictures=len(quality), mean=round(float(quality.mean()), 5), low=round(float(quality.min()), 5),
-                frame=20 * int(quality.argmin()) + cut["at"])
+                frame=step * int(quality.argmin()) + cut["at"])
 
 
-def verify(movie, folder, language, cuts, count, tracks):
+def verify(movie, folder, language, cuts, count, tracks, every=False):
     title, _, tag = NAMES[language]
     data = json.loads(sp.check_output(["ffprobe", "-v", "error", "-show_format", "-show_streams", "-show_chapters",
                                       "-of", "json", movie]))
@@ -304,11 +399,19 @@ def verify(movie, folder, language, cuts, count, tracks):
     assert abs(len(stereo) - count * SAMPLES) < SAMPLES
     rows = []
     warnings = []
+    step = 1 if every else 20
+    opening = compare(movie, folder, cuts[0], step)
+    if opening["mean"] < .965 or opening["low"] < .89:
+        warnings.append("title check picture")
+    print("title SSIM", opening["mean"], opening["low"], flush=True)
     for cut in cuts[1:]:
         name, start = cut["name"], cut["at"]
         cache = folder / f"{name}-{key[:16]}.json"
         if cache.exists():
             row = json.loads(cache.read_text())
+            if every and row["pictures"] != cut["frames"]:
+                row.update(compare(movie, folder, cut, step))
+                write(cache, row)
         else:
             play = read(Path(cut["reel"]), "cues.json")
             play.update(seconds=cut["frames"] / FPS, voiceGain=.98, errors=[])
@@ -316,7 +419,7 @@ def verify(movie, folder, language, cuts, count, tracks):
                 line["begin"] -= cut["first"] / FPS
             part = stereo[start*SAMPLES:(start+cut["frames"])*SAMPLES]
             lines = projections(language, name, play, RATE, part)
-            picture = compare(movie, folder, cut)
+            picture = compare(movie, folder, cut, step)
             boundary = frames(movie, start - 1, 2)
             rms = float(np.mean((boundary[0] - boundary[1]) ** 2) ** .5)
             row = dict(name=name, lines=lines, at=start, rms=round(rms, 3), **picture)
@@ -328,7 +431,10 @@ def verify(movie, folder, language, cuts, count, tracks):
             warnings.append(name + " check picture")
         print(name, "SSIM", row["mean"], row["low"], "join", row["rms"], len(row["lines"]), "lines", flush=True)
         rows.append(row)
+    compared = opening["pictures"] + sum(row["pictures"] for row in rows)
+    assert not every or compared == count
     summary = dict(file=str(movie), sha256=key, size=movie.stat().st_size, language=language, frames=count,
+                   compared=compared, opening=opening,
                    integrated=level, peak=peak, captions=cc, warnings=warnings, chapters=data["chapters"], shots=rows)
     write(folder / "verification.json", summary)
     print(movie, count, "frames", len(rows), "chapters", sum(len(row["lines"]) for row in rows), "lines", level, peak)
@@ -342,6 +448,7 @@ def main():
     parser.add_argument("--study", nargs="+", help="try a contiguous sequence of chapters in .look only")
     parser.add_argument("--check", action="store_true", help="read back the current copy without exporting again")
     parser.add_argument("--plan", action="store_true", help="check the picture edit and prepare the soundtrack")
+    parser.add_argument("--all-frames", action="store_true", help="compare every picture with its source")
     args = parser.parse_args()
     lang = args.language
     directory = Path(".look/cinema") / lang
@@ -361,7 +468,7 @@ def main():
         if args.plan:
             return
         assemble(lang, movie, folder, count, pictures(cuts, folder))
-    verify(movie, folder, lang, cuts, count, tracks)
+    verify(movie, folder, lang, cuts, count, tracks, args.all_frames)
 
 
 if __name__ == "__main__":

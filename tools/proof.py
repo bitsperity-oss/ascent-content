@@ -9,6 +9,7 @@ flash. Save a list of the abrupt changes for a human to look at.
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess as sp
@@ -22,13 +23,18 @@ def read(folder, file):
     return json.loads((folder / file).read_text())
 
 
+def decoder():
+    """Optional hardware readback of our 8-bit, progressive H.264 prints."""
+    return ["-c:v", "h264_cuvid"] if os.environ.get("VIDEO_DECODER") == "cuvid" else []
+
+
 def decode(file, frames):
     # Decode the entire stream even though the contact samples are small.
     # No interpolation or frame duplication. A missing frame is an error.
     w, h = (90, 160) if PORTRAIT else (160, 90)
     ff = ["ffmpeg", "-v", "error", "-nostdin", "-xerror", "-threads", "3",
-          "-i", file, "-map", "0:v:0", "-vsync", "0", "-filter_threads", "1",
-          "-vf", f"scale={w}:{h}:flags=area,format=gray", "-f", "rawvideo", "-"]
+          *decoder(), "-i", file, "-map", "0:v:0", "-vsync", "0", "-filter_threads", "1",
+          "-vf", f"format=yuv420p,scale={w}:{h}:flags=area,format=gray", "-f", "rawvideo", "-"]
     run = sp.run(ff, stdout=sp.PIPE, check=True)
     pixels = np.frombuffer(run.stdout, np.uint8)
     assert len(pixels) == w * h * frames, (file, len(pixels), frames)
@@ -97,6 +103,27 @@ def flicker(pictures):
     return outliers
 
 
+def exposure(pictures):
+    """Catch large clipped regions, even if they last for a whole shot.
+
+    A deferred point sprite once filled the image with a black arc on
+    white for over a second. Neither an isolated flash nor a dark frame,
+    it had an ordinary mean brightness. Look for BOTH extremes together.
+    Keep the brightest frame and the most extreme split for inspection.
+    """
+    dark = (pictures < 8).mean(axis=(1, 2))
+    white = (pictures > 247).mean(axis=(1, 2))
+    total = dark + white
+    both = np.minimum(dark, white)
+    suspect = np.flatnonzero((total > .80) & (both > .075))
+
+    def levels(n):
+        return [int(n), round(float(dark[n]), 4), round(float(white[n]), 4)]
+
+    return dict(frames=len(pictures), lost=list(map(int, suspect)),
+                brightest=levels(np.argmax(white)), split=levels(np.argmax(both)))
+
+
 def review(pictures, cues):
     light = pictures.mean(axis=(1, 2))
     peak = pictures.max(axis=(1, 2))
@@ -138,7 +165,8 @@ def review(pictures, cues):
                               mean=round(float(values.mean()), 3),
                               strongest=int(a + np.argmax(values)),
                               maximum=round(float(values.max()), 3)))
-    return dict(movement=intervals, glints=flicker(pictures), flashes=near, black=dark, still=static,
+    return dict(movement=intervals, glints=flicker(pictures), exposure=exposure(pictures),
+                flashes=near, black=dark, still=static,
                 changes=[[n, round(float(delta[n]), 2)] for n in sorted(changes)],
                 brightness=[round(float(light.min()), 3), round(float(light.max()), 3)])
 
@@ -191,14 +219,40 @@ def prove(language, name):
     if checked["glints"]:
         print("Check local light changes", len(checked["glints"]),
               sorted(checked["glints"], key=lambda item: -abs(item["amplitude"]))[:2])
-    (folder / "proof.json").write_text(json.dumps(report, indent=2) + "\n")
+    lost = report["exposure"]["lost"]
+    assert not lost, (file, "Review large black and white regions", lost[:10], lost[-1:])
+    save(folder, report)
     return report
+
+
+def save(folder, report):
+    draft = folder / "proof.json.part"
+    draft.write_text(json.dumps(report, indent=2) + "\n")
+    draft.replace(folder / "proof.json")
+
+
+def check_exposure(language, name):
+    """Apply the same check to a complete earlier print with a proven digest."""
+    assert re.fullmatch(r"[a-z-]+", name)
+    folder = Path(".look/roll") / shelf(language) / f"{name}-1080-25-soft"
+    proof = read(folder, "proof.json")
+    assert proof["language"] == language and proof["name"] == name
+    file = Path(proof["file"])
+    if "exposure" not in proof:
+        with file.open("rb") as stream:
+            assert hashlib.file_digest(stream, "sha256").hexdigest() == proof["sha256"]
+        proof["exposure"] = exposure(decode(file, proof["frames"]))
+        save(folder, proof)
+    result = proof["exposure"]
+    print(file, result["frames"], "frames", result["brightest"], result["split"], flush=True)
+    assert result["frames"] == proof["frames"] and not result["lost"], result["lost"][:10]
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("language", choices=["de", "en"])
     cli.add_argument("films", nargs="+")
+    cli.add_argument("--exposure", action="store_true", help="check for large simultaneous black and white regions")
     args = cli.parse_args()
     for item in args.films:
-        prove(args.language, item)
+        (check_exposure if args.exposure else prove)(args.language, item)

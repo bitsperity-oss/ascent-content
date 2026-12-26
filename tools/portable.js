@@ -5,7 +5,7 @@ import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { fieldnotes } from "../shared/together/fieldnotes.js";
 import { screening } from "./series/screening.js";
-import { makeCredits } from "./series/credits.js";
+import { makeCredits, makeNotices } from "./series/credits.js";
 
 const proof = process.argv.includes("--proof");
 const portrait = process.argv.includes("--portrait");
@@ -25,7 +25,13 @@ async function edition(name, language, number) {
   const base = number + "-" + name;
   const path = ".look/roll/" + language + "/" + name + "-1080-25-soft/";
   const file = dir + "/" + base + ".mp4";
-  if (proof && (!existsSync(path + "encoded.json") || !existsSync(folder + "/" + file))) return;
+  if (proof && (!existsSync(path + "proof.json") || !existsSync(folder + "/" + file))) return;
+  const wide = await json(path + "proof.json");
+  assert.equal(wide.file, folder + "/" + file);
+  assert.deepEqual(wide.warnings, []);
+  assert.deepEqual(wide.flashes, []);
+  assert.equal(wide.exposure.frames, wide.frames);
+  assert.deepEqual(wide.exposure.lost, []);
   const { duration, format, tracks, destination } = await json(path + "encoded.json");
   assert.equal(destination + ".mp4", folder + "/" + file);
   assert.equal((await stat(folder + "/" + file)).size, Number(format.size));
@@ -46,9 +52,10 @@ async function edition(name, language, number) {
     // One timing map for both screens. Only offer the phone version
     // after proving that its audio packets and captions are identical.
     const vertical = path.replace("/roll/", "/roll/portrait-");
-    if (proof && (!existsSync(vertical + "proof.json") || !existsSync(path + "proof.json"))) return;
+    if (proof && !existsSync(vertical + "proof.json")) return;
     const upright = await json(vertical + "proof.json");
-    const wide = await json(path + "proof.json");
+    assert.equal(upright.exposure.frames, upright.frames);
+    assert.deepEqual(upright.exposure.lost, []);
     assert.equal(upright.paired, wide.sha256, "The portrait print belongs to another edition of " + name);
     assert.equal(upright.frames, wide.frames);
     assert.equal(upright.seconds, duration);
@@ -89,6 +96,7 @@ const css = (await read("tools/series/style.css")).replaceAll("url(/", "url(Bild
 const js = (await Promise.all([
   "shared/together/dusk.js", "tools/series/catalogue.js", "tools/series/local.js",
 ].map(read))).join("\n");
+await makeNotices(folder);
 const cinema = !proof && process.argv.includes("--cinema") ? await screening(films) : undefined;
 const data = JSON.stringify({ films, available, total: all.length, cinema }).replaceAll("<", "\\u003c");
 const book = proof ? "" : '<footer><a id="book" href="Begleitbuch.html"></a><a id="credits" href="Abspann.html"></a><a id="cinema" hidden></a></footer>';

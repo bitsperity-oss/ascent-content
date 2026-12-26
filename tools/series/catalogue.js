@@ -29,9 +29,10 @@ export function startSeries({ films, openFilm, paint, total = films.length, port
   $("#language").hidden = available.length === 1;
   const length = film => film.editions?.[language]?.duration ?? film.minutes * 60;
   const href = film => (portable ? "Bilder/" : "/") + film.name + ".webp";
-  let current = -1, filter = 0, opened, pending, lastLink;
+  let current = -1, requested = 0, filter = 0, opened, pending, lastLink;
   const number = (index) => films[index]?.number ?? String(index + 1).padStart(2, "0");
-  const link = (index) => (portable ? "#" : "?") + (films[index] ? `film=${films[index].name}&language=${language}` : `language=${language}`);
+  const link = (index, passage = 0) => (portable ? "#" : "?") + (films[index] ? `film=${films[index].name}&language=${language}` : `language=${language}`)
+    + (passage ? `&passage=${passage}` : "");
   const label = (button, title) => {
     button.title = title;
     button.setAttribute("aria-label", title);
@@ -100,7 +101,7 @@ export function startSeries({ films, openFilm, paint, total = films.length, port
       if (cinema?.[language]) {
         const complete = $("#cinema");
         complete.hidden = false;
-        complete.href = cinema[language].file;
+        complete.href = cinema[language].programme;
         complete.textContent = language === "de" ? "Alle 18 Kapitel als ein Film" : "All 18 chapters in one film";
         complete.setAttribute("aria-describedby", "light");
       }
@@ -144,6 +145,7 @@ export function startSeries({ films, openFilm, paint, total = films.length, port
     opened = undefined;
     outside.close();
     current = index;
+    requested = passage;
     const film = films[index];
     $("#library").hidden = $("#lake").hidden = Boolean(film);
     $("#player").hidden = $("#controls").hidden = !film;
@@ -200,7 +202,7 @@ export function startSeries({ films, openFilm, paint, total = films.length, port
     const index = films.findIndex((film) => film.name === name);
     const passage = portable ? Number(address.get("passage")) : 0;
     const resume = Number.isSafeInteger(passage) && passage > 0 && films[index]?.editions?.[language]?.times[passage];
-    history.replaceState(history.state, "", link(index) + (resume ? "&passage=" + passage : ""));
+    history.replaceState(history.state, "", link(index, resume ? passage : 0));
     show(index, resume ? passage : 0);
   }
   $("#library").onclick = (event) => {
@@ -213,11 +215,11 @@ export function startSeries({ films, openFilm, paint, total = films.length, port
   $("#all").onclick = close;
   $("#previous").onclick = () => play(current - 1);
   $("#next").onclick = () => play(current + 1);
-  $("#retry").onclick = () => show(current);
+  $("#retry").onclick = () => show(current, requested);
   $("#language").onclick = () => {
     if (available.length === 1) return;
     language = language === "en" ? "de" : "en";
-    history.replaceState(history.state, "", link(current));
+    history.replaceState(history.state, "", link(current, requested));
     translate();
   };
   addEventListener("keydown", (event) => {

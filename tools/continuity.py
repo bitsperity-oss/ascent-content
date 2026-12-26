@@ -9,7 +9,6 @@ Frame numbers are inclusive and start at zero. Inspect the pictures as
 well as the scores before cutting. A changing number can be minute.
 """
 from argparse import ArgumentParser
-import filecmp
 import json
 import os
 from pathlib import Path
@@ -21,22 +20,29 @@ from framing import shelf
 
 def compare(before, after):
     """Same instant, two performances. Always inspect any non-identical join."""
-    if filecmp.cmp(before, after, shallow=False):
-        return 1.0
+    # Retakes can reuse a path, file size and timestamp. Compare the bytes afresh.
+    if before.read_bytes() == after.read_bytes():
+        return 1.0, None
+    # A single digit or the stroke of a pen may change even when nearly
+    # the whole frame matches. Locate strong differences at full resolution.
     check = subprocess.run([
         "ffmpeg", "-nostdin", "-hide_banner", "-threads", "2", "-i", before,
         "-threads", "2", "-i", after, "-filter_complex_threads", "1",
-        "-filter_complex", "ssim", "-f", "null", "-",
+        "-filter_complex", "[0:v]split[a][old];[1:v]split[b][new];[a][b]ssim;"
+        "[old]format=gray[p];[new]format=gray[q];[p][q]blend=all_mode=difference,bbox=min_val=40",
+        "-f", "null", "-",
     ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-    return float(re.search(r"\bAll:(\d+\.\d+)", check.stderr)[1])
+    score = float(re.search(r"\bAll:(\d+\.\d+)", check.stderr)[1])
+    region = re.search(r"\bcrop=\d+:\d+:\d+:\d+", check.stderr)
+    return score, region[0] if region else None
 
 
 def joins(folder):
     cuts = {}
     for file in sorted((folder / "joins").glob("*.jpg")):
-        score = compare(file, folder / file.name)
+        score, region = compare(file, folder / file.name)
         cuts[file.stem] = score
-        print(file.stem, f"{int(file.stem) / 25:.2f}", f"{score:.6f}")
+        print(file.stem, f"{int(file.stem) / 25:.2f}", f"{score:.6f}", region or "")
     return cuts
 
 
@@ -55,7 +61,12 @@ def change(folder, label, apply):
         assert (tape / file).stat().st_size > 0 and (folder / file).stat().st_size > 0
     def original(file):
         return backup / file if (backup / file).exists() else folder / file
-    edges = [compare(original(file), tape / file) for file in (files[0], files[-1])]
+    edges = []
+    for file in (files[0], files[-1]):
+        score, region = compare(original(file), tape / file)
+        if region:
+            print(file, region)
+        edges.append(score)
     print("first, last", edges)
     # Force review if different camera angles meet. At the end title,
     # no following frame is kept.

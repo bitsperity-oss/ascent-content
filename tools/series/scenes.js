@@ -9,8 +9,8 @@ export const scenes = {
     ],
     title: ["Zwei Kopien, ein Risiko", "Two copies, one risk"],
     detail: [
-      "Wie viel hilft eine zweite Kopie? Ein Gedankenexperiment. Jede von zwei Leitungen fällt im Laufe eines Jahres mit einer Wahrscheinlichkeit von 1 zu 10 aus. Sind die Ausfälle unabhängig, fallen beide mit einer Wahrscheinlichkeit von 1 zu 100 aus. Laufen beide über denselben Schalter und versagt nur dieser, bleibt es bei 1 zu 10.",
-      "How much does a second copy help? Imagine that each of two lines has a 1 in 10 chance of failing over the course of a year. If the failures are independent, the chance of losing both is 1 in 100. If the only thing that can fail is the switch they share, the risk stays at 1 in 10.",
+      "Nora will jetzt die Zeichnung öffnen. In unserem Modell ist jede Leitung mit 10 % Wahrscheinlichkeit gerade unterbrochen. Fällt die erste aus, wie oft fehlt dann auch die zweite? Bei unabhängigen Leitungen wieder in einem von zehn Fällen. Beide fehlen also mit 10 % × 10 % = 1 % Wahrscheinlichkeit. Ist ein gemeinsamer Schalter die einzige Fehlerquelle, bleibt es bei 10 %.",
+      "Nora wants to open the drawing now. In our model each line has a 10% chance of being down at that instant. If one fails, how often is the other down too? With independent lines, once in ten such cases. The chance of losing both is 10% × 10% = 1%. If the only thing that can fail is the switch they share, the risk stays at 10%.",
     ],
     note: [
       "Die Zahlen sind erfunden. Der Ausfall am 4. Oktober 2021 ist dokumentiert. Die entscheidende Frage für Nora ist, welche Stromversorgung, welches Konto und welchen Weg ins Netz beide Kopien gemeinsam haben.",
@@ -41,8 +41,8 @@ export const scenes = {
     ],
     title: ["Drei Fragen an eine Nachricht", "Three questions for a message"],
     detail: [
-      "Passen Schlüssel, Inhalt und Unterschrift zusammen? Wem ordne ich diesen Schlüssel zu? Stimmt die Aussage? Für die erste Frage genügt Idas Gerät. Für die zweite braucht sie etwa den Vergleich beim Frühstück. Für die dritte geht sie zum Fluss.",
-      "Do the key, message and signature match? Whom do I associate with this key? Is the claim true? Ida’s device can answer the first question. For the second, she can use a comparison made over breakfast. For the third, she visits the river.",
+      "Passen Schlüssel, Inhalt und Unterschrift zusammen? Ist es der Schlüssel, den Jonas benutzt? Stimmt die Aussage? Die erste Frage beantwortet Idas Gerät. Für die zweite kann Ida den öffentlichen Schlüssel persönlich mit Jonas vergleichen. Für die dritte geht sie zum Fluss.",
+      "Do the key, message and signature match? Is this the key Jonas uses? Is the claim true? Ida’s device can answer the first question. For the second, she can compare the public key with Jonas in person. For the third, she visits the river.",
     ],
     note: [
       "Bei Nostr gehören die vom Absender gesetzte Zeit, die Art des Beitrags und seine Verweise zum signierten Inhalt. Eine später verstellte Zeit fällt bei der Prüfung auf. Den tatsächlichen Zeitpunkt einer Beobachtung belegt die Angabe allein noch nicht.",
@@ -110,8 +110,8 @@ export const scenes = {
       "Tomás compares the jug with the use he gives up by parting with one loaf. With twenty loaves, that might be a spare. With just one, it could be dinner. Economists call the value of the additional unit to the person making the decision its marginal utility.",
     ],
     note: [
-      "Zwei Muscheln je Brot, sechs je Krug. 6 ÷ 2 = 3 Brote je Krug. Der Vergleich setzt voraus, dass man zu diesen Preisen auch handeln kann. Carl Menger beschreibt einen möglichen Weg zum Geld. Die Entstehungsgeschichte aller Geldformen lässt sich daraus nicht ableiten.",
-      "Two shells per loaf and six per jug give 6 ÷ 2 = 3 loaves per jug. The comparison assumes people can trade at those prices. Carl Menger describes one way money might emerge. The history of every form of money need not follow this path.",
+      "Warum teilen wir durch zwei? Brot gegen Krug und Krug gegen Brot sind dasselbe Paar. Zwei Muscheln je Brot, sechs je Krug. 6 ÷ 2 = 3 Brote je Krug. Carl Menger beschreibt einen möglichen Weg zum Geld. Ob eine bestimmte Gesellschaft diesen Weg nahm, ist eine historische Frage.",
+      "Why divide by two? A loaf for a jug and a jug for a loaf count as the same pair. At two shells per loaf and six per jug, 6 ÷ 2 gives three loaves per jug. Carl Menger describes one way money might emerge. Whether a particular society followed that path is a question for historians.",
     ],
   },
   hold: {
@@ -267,8 +267,8 @@ export const scenes = {
     ],
     title: ["Welche Entfernung zählt?", "Which distance matters?"],
     detail: [
-      "Verdoppelt man im Modell alle Abstände, bleibt die Rangfolge der nächsten Nachbarn gleich. In einen Kreis mit unverändertem Radius passen jetzt weniger von ihnen. Der Unterschied heißt topologische gegenüber metrischer Nachbarschaft. An der Zahl sieben lässt sich im Film sehen, welches Modell die Gruppe auch beim Auseinanderziehen zusammenhält.",
-      "Double all the distances in the model and the neighbours remain in the same order of proximity. Fewer now fit within a circle of fixed radius. This is the difference between topological and metric neighbourhoods. Following seven birds in the film shows how the links can hold as the group spreads out.",
+      "Wir verdoppeln alle Abstände im Schwarm. Im Kreis mit festem Radius bleiben von sieben Vögeln nur zwei. Eine solche Nachbarschaft heißt metrisch. Ordnen wir die Vögel nach ihrer Entfernung, bleibt die Reihenfolge gleich. Die sieben nächsten sind immer noch dieselben. Diese Nachbarschaft heißt topologisch.",
+      "We double every distance in the flock. Just two of the seven birds remain inside the circle of fixed radius. This is a metric neighbourhood. Now rank the birds by distance. They are still in the same order, so the seven nearest are still the same seven birds. This is a topological neighbourhood.",
     ],
     note: [
       "Die Beobachtung in Rom und die Bewegung der Buchstaben sind zwei verschiedene Dinge. Der Film wählt sieben Nachbarn und einfache Bewegungsregeln. Das Forschungsteam ermittelte einen Mittelwert aus dreidimensionalen Daten. Weder der einzelne Vogel noch jeder Schwarm muss sich an eine feste Sieben halten.",

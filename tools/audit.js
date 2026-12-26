@@ -6,6 +6,7 @@ import { existsSync, createReadStream } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { fieldnotes } from "../shared/together/fieldnotes.js";
 import { captureVersion } from "./capture-version.js";
+import { continuous } from "./series/screening.js";
 
 const proof = process.argv.includes("--proof");
 const portrait = process.argv.includes("--portrait");
@@ -32,6 +33,16 @@ async function csv(name, list) {
   await writeFile(`${data}/${name}.csv`, "\ufeff" + lines.map(line => line.map(field).join(";")).join("\r\n") + "\r\n");
 }
 
+// Keep the identity of the actual recording even after correcting a
+// reference in the reader. A replay verifies timing, never a new picture.
+async function confirmTiming(path, source, version, film, script) {
+  const replay = await json(path + "timing-proof.json");
+  assert.deepEqual(replay, {
+    source, version, cues: await digest(path + "cues.json"),
+    frames: film.frames, voices: Object.keys(script).length, captions: film.captions.count,
+  }, path + " · repeat the timing comparison with VERIFY_CUES=1");
+}
+
 const master = await json(".look/voice-check.json");
 const voices = new Map(master.map(row => [row.file, row]));
 assert.equal(voices.size, master.length);
@@ -54,13 +65,7 @@ for (const language of ["de", "en"]) {
     const performed = await read(roll + "version.txt");
     const current = await captureVersion(name);
     if (!proof && performed !== current) {
-      // Keep the original edition ID. A clock replay checks the spoken
-      // timeline and subtitles only. It cannot certify a visual revision.
-      const replay = await json(roll + "timing-proof.json");
-      assert.deepEqual(replay, {
-        source: performed, version: current, cues: await digest(roll + "cues.json"),
-        frames: video.frames, voices: Object.keys(script).length, captions: video.captions.count,
-      }, name + " · repeat the timing comparison with VERIFY_CUES=1");
+      await confirmTiming(roll, performed, current, video, script);
     }
     if (!proof) {
       const session = await json(`.look/mixes/${language}/${name}.json`);
@@ -86,6 +91,8 @@ for (const language of ["de", "en"]) {
     assert.equal(video.file, file);
     assert.deepEqual(video.warnings, []);
     assert.equal(video.frames, Math.round(video.seconds * 25));
+    assert.equal(video.exposure.frames, video.frames);
+    assert.deepEqual(video.exposure.lost, [], name + " · review clipped shadows and light");
     assert(Math.abs(b.seconds - video.seconds) < .043);
     assert(video.captions.maxCps <= 20 && video.captions.rows <= 2);
     assert.deepEqual(video.flashes, [], `${name} · review isolated flash`);
@@ -98,8 +105,16 @@ for (const language of ["de", "en"]) {
       assert.equal(tall.paired, video.sha256);
       assert.equal(tall.file, file.replace("Filme/", "Filme/Hochformat/"));
       assert.equal(tall.frames, video.frames);
+      assert.equal(tall.exposure.frames, tall.frames);
+      assert.deepEqual(tall.exposure.lost, [], name + " · review portrait shadows and light");
       assert.equal(tall.seconds, video.seconds);
-      assert.equal(await read(second + "version.txt"), current);
+      const upright = await read(second + "version.txt");
+      if (upright !== current) {
+        // Only a matched pair from the same earlier production can use
+        // this path. Verify the upright cues independently of the wide ones.
+        assert(!proof && upright === performed, "Rebuild the portrait of " + name);
+        await confirmTiming(second, upright, current, tall, script);
+      }
       assert.match(tall.audio, /^[0-9a-f]{64}$/);
       assert.deepEqual(tall.warnings, []);
       assert.deepEqual(tall.flashes, [], name + " · review portrait flash");
@@ -112,6 +127,8 @@ for (const language of ["de", "en"]) {
         assert.deepEqual(phone[key], b[key], name + " · mobile audio · " + key);
       }
       alternate["Hochformat Bytes"] = (await stat(tall.file)).size;
+      alternate["Fassung bei Aufnahme Hochformat"] = upright;
+      alternate["Zeitvergleich Hochformat"] = upright === current ? "Gleiche Fassung" : "Erneut durchlaufen";
       alternate["SHA256 Hochformat MP4"] = tall.sha256;
       alternate["SHA256 Ton in beiden Bildformaten (AAC)"] = tall.audio;
     }
@@ -160,6 +177,50 @@ for (const language of ["de", "en"]) {
 }
 assert(cuts.length && (proof || cuts.length === 2 * list.length));
 if (!proof) assert.equal(analysed.size, master.length);
+// Each continuous film is mixed from the uncompressed performances and
+// encoded again. Measure the delivery file, including its own encoder delay.
+const projections = {};
+const cinema = process.argv.includes("--cinema");
+if (cinema) {
+  assert(!proof, "A projection needs the complete series");
+  for (const language of ["de", "en"]) {
+    const { report, cuts: chapters } = await continuous(language, list);
+    projections[language] = report;
+    const rows = cuts.filter(row => row.Sprache === language);
+    for (const [i, shot] of report.shots.entries()) {
+      const row = rows[i], chapter = chapters[i];
+      const passages = takes.filter(t => t.Sprache === language && t.Werk === shot.name);
+      assert.equal(row.Werk, shot.name);
+      assert.equal(row["SHA256 MP4"], chapter.sha256);
+      assert.deepEqual(shot.lines.map(item => item.key), passages.map(t => t.Satz));
+      for (const [j, item] of shot.lines.entries()) {
+        // item.at starts at this chapter's first source frame. Chapter
+        // one's navigation marker also includes the preceding title.
+        const at = shot.at / 25 + item.at;
+        const line = passages[j];
+        const expected = line["Start MP4 (s)"] + (shot.at - chapter.first) / 25;
+        assert(Math.abs(at - expected) < .043 && Math.abs(item.late) <= .042);
+        assert(item.at >= 0 && item.at < chapter.frames / 25);
+        assert(item.low >= -2 && item.high <= 2 && item.quiet >= -1.3 && item.loud <= 1);
+        Object.assign(line, {
+          "Start Kino (s)": Number(at.toFixed(4)),
+          "Kino min 0,5 s (dB)": item.low, "Kino max 0,5 s (dB)": item.high,
+          "Kino min 1,5 s (dB)": item.quiet, "Kino max 1,5 s (dB)": item.loud,
+          "Kino Zeitversatz (ms)": Math.round(item.late * 1000),
+        });
+      }
+      Object.assign(row, {
+        "Kapitelmarke Kino (s)": report.chapters[i].start / 1000,
+        "Erstes Filmbild Kino (s)": shot.at / 25, "Bilder Kino ohne Vorspann": chapter.frames,
+        "Verglichene Kinobilder": shot.pictures, "Bildvergleich Kino (SSIM Mittel)": shot.mean,
+        "Bildvergleich Kino (SSIM Minimum)": shot.low, "Zeitpunkt des Minimums im Kino (s)": shot.frame / 25,
+        "Kino min 1,5 s (dB)": low(shot.lines, "quiet"), "Kino max 1,5 s (dB)": high(shot.lines, "loud"),
+        "Kinofassung gesamt (LUFS)": report.integrated, "Kinofassung gesamt (dBTP)": report.peak,
+        "SHA256 Kinofassung": report.sha256,
+      });
+    }
+  }
+}
 await csv("Tonspuren", takes);
 await csv("Filmpruefung", cuts);
 
@@ -177,13 +238,13 @@ const path = rows => rows.map((row, i) => [120 + i * 180, 39 + (-15 - row.LUFS) 
 const line = (rows, colour, offset) => `
   <path d="M${path(rows).map(([x, y]) => x + "," + y).join("L")}" stroke="${colour}" stroke-linejoin="round" fill="none" stroke-width="2.5"/>
   ${path(rows).map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5" fill="#0b2b30" stroke-width="2.5" stroke="${colour}"/>
-  <text x="${x}" y="${y + offset}" fill="${colour}" text-anchor="middle" font-weight="570">${number(rows[i].LUFS)}</text>`).join("")}`;
+  <text class="reading${offset > 0 ? " earlier" : ""}" x="${x}" y="${y + offset}" fill="${colour}" text-anchor="middle" font-weight="570">${number(rows[i].LUFS)}</text>`).join("")}`;
 const lines = `<svg viewBox="0 0 600 218" role="img" aria-label="Drei Sprachaufnahmen in Film 1, gemessen in LUFS. Der Wartungsbefehl lag bei ${number(old[1].LUFS)} und liegt heute bei ${number(fresh[1].LUFS)}.">
   <g stroke="#c5e1de" stroke-opacity=".22">${[0, 5, 10, 15, 20, 25].map(d => `<path d="M54,${39+d*5.2}h520"/>`).join("")}</g>
-  <g fill="#ccdcda" font-size="12" text-anchor="end">${[0, 5, 10, 15, 20, 25].map(d => `<text x="46" y="${43+d*5.2}">−${15+d}</text>`).join("")}</g>
+  <g class="scale" fill="#ccdcda" font-size="12" text-anchor="end">${[0, 5, 10, 15, 20, 25].map(d => `<text x="46" y="${43+d*5.2}">−${15+d}</text>`).join("")}</g>
   ${line(old, "#ffbd7c", 21)}
   ${line(fresh, "#97eed0", -13)}
-  <g fill="#fff3d9" font-size="15" text-anchor="middle">
+  <g class="moments" fill="#fff3d9" font-size="15" text-anchor="middle">
   <text x="120" y="205">Ausfall</text><text x="300" y="205">Wartungsbefehl</text><text x="480" y="205">Folgen</text>
   </g></svg>`;
 const cover = `<article class="first">
@@ -216,17 +277,45 @@ function page(lang, position) {
     <h1>${title}</h1>
     <p class="kicker">${films.length} Filme · ${clock(programme)} min · ${number(frames,0)} Bilder${portrait ? " je Format" : ""} · ${number(sum(films, "Untertitel"),0)} Untertitel</p>
     <table><thead><tr><th>Film</th><th>min</th><th>Ascent<br>LUFS</th><th>MP4<br>LUFS</th><th>Spitze<br>dBTP</th><th>Stimme<br>1,5 s · dB</th></tr></thead><tbody>
-    ${films.map(row => `<tr><th><span>${pad(row.Folge)}</span>${escape(row.Titel)}</th><td>${clock(row.Sekunden)}</td><td>${number(row["Ascent (LUFS)"])}</td><td>${number(row["MP4 (LUFS)"])}</td><td>${number(Math.max(row["Ascent (dBTP)"], row["MP4 (dBTP)"]))}</td><td>${drift(row)}</td></tr>`).join("")}
+    ${films.map(row => `<tr><th><span>${pad(row.Folge)}</span>${escape(row.Titel)}</th>
+      <td data-label="Länge · min">${clock(row.Sekunden)}</td>
+      <td data-label="Ascent · LUFS">${number(row["Ascent (LUFS)"])}</td>
+      <td data-label="MP4 · LUFS">${number(row["MP4 (LUFS)"])}</td>
+      <td data-label="Spitze · dBTP">${number(Math.max(row["Ascent (dBTP)"], row["MP4 (dBTP)"]))}</td>
+      <td data-label="Stimme · 1,5 s · dB">${drift(row)}</td></tr>`).join("")}
     </tbody></table>
     <div class="columns">
       <div><h2>Die Mischung</h2>
         <p>Je ein Messwert für die mittlere Lautheit der gesamten Stereofassung in Ascent und im MP4. Unser Ziel ist −16 LUFS ±1. Die Spitze ist der höchste True Peak beider Ausgaben. Die Grenze liegt bei −2 dBTP.</p>
         <p>Die Dauer bezieht sich auf das MP4. In Ascent können Ladezeiten und Bildrate die Laufzeit beeinflussen.</p></div>
       <div><h2>Die Stimme</h2>
-        <p>Die letzte Spalte zeigt den geschätzten Pegel der Stimme relativ zum Original. Über beide Ausgaben reicht er von ${number(a,2)} bis ${number(b,2)} dB. Wir prüfen aktive 1,5-Sekunden-Abschnitte alle 250 ms, bei sehr kurzen Passagen den Median der halben Sekunden.</p>
+        <p>„Stimme“ zeigt den geschätzten Pegel der Stimme relativ zum Original. Über beide Ausgaben reicht er von ${number(a,2)} bis ${number(b,2)} dB. Wir prüfen aktive 1,5-Sekunden-Abschnitte alle 250 ms, bei sehr kurzen Passagen den Median der halben Sekunden.</p>
         <p>Musik und Umwandlungen beeinflussen die Schätzung. Das Wiedergabegerät ist in der Messung außen vor.</p></div>
     </div>
     <footer><span>Daten · Filmpruefung.csv &nbsp; / &nbsp; Tonspuren.csv</span><span>${pad(position)}</span></footer>
+  </article>`;
+}
+function projectionPage() {
+  const overview = (report, name) => `<div><h2>${name} · ${clock(report.frames / 25)} min</h2>
+    <p>${number(report.integrated)} LUFS über den gesamten Film, ${number(report.peak)} dBTP an der lautesten Spitze.
+    Die Prüfung erfasst ${report.shots.flatMap(s => s.lines).length} Sprechpassagen und ${report.captions.count} Untertitel.</p></div>`;
+  const cells = (report, i, language) => {
+    const { lines } = report.shots[i];
+    return `<td data-label="${language} · ab">${clock(report.chapters[i].start / 1000)}</td><td data-label="Stimme · 1,5 s · dB">${number(low(lines,"quiet"),2)} bis ${number(high(lines,"loud"),2)}</td>`;
+  };
+  const { de, en } = projections;
+  const rows = cuts.filter(row => row.Sprache === "de");
+  return `<article>
+    <header><span>Die 39 Minuten</span><span>Tonprotokoll · Kino</span></header>
+    <h1>Die Kinofassungen</h1>
+    <p class="kicker">Kapitelanfang · Pegel der Stimme gegenüber der Einzelaufnahme</p>
+    <table><thead><tr><th>Kapitel</th><th>Deutsch<br>ab</th><th>Stimme<br>1,5 s · dB</th><th>Englisch<br>ab</th><th>Stimme<br>1,5 s · dB</th></tr></thead><tbody>
+    ${rows.map((row, i) => `<tr><th><span>${pad(i + 1)}</span>${escape(row.Titel)}</th>${cells(de,i,"Deutsch")}${cells(en,i,"Englisch")}</tr>`).join("")}
+    </tbody></table>
+    <div class="columns">${overview(de,"Deutsch")}${overview(en,"Englisch")}</div>
+    <p>An jedem Schnitt geht das Wasser vom Ende einer Szene in die nächste über. Die Überblendung liegt in der Sprechpause. Wir messen die Stimme erneut in beiden fertigen Kinodateien.</p>
+    <p>Die erste Kapitelmarke schließt den Vorspann ein. Die Zeiten sind auf volle Sekunden abgerundet. In den Tabellen stehen auch die genauen Einsätze und die Prüfsummen beider Filme.</p>
+    <footer><span>Daten · Filmpruefung.csv &nbsp; / &nbsp; Tonspuren.csv</span><span>04</span></footer>
   </article>`;
 }
 const css = await read("tools/series/report.css");
@@ -235,7 +324,7 @@ const html = `<!doctype html><html lang="de"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Die 39 Minuten · Tonprotokoll</title>
 <style>${css.replaceAll("Bilder/",location)}</style></head>
-<body>${cover}${page("de",2)}${page("en",3)}</body></html>`;
+<body>${cover}${page("de",2)}${page("en",3)}${cinema ? projectionPage() : ""}</body></html>`;
 await writeFile(folder + "/Tonprotokoll.html", html);
 console.log("checked", cuts.length, "editions", takes.length, "passages", sum(cuts,"Bilder"), "frames");
 
@@ -248,8 +337,22 @@ if (process.argv.includes("--pdf")) {
     const faults = [];
     page.on("pageerror", e => faults.push(e.message));
     page.on("console", event => { if (event.type() === "error") faults.push(event.text()); });
-    await page.emulateMedia({ media: "print" });
     await page.goto(pathToFileURL(folder + "/Tonprotokoll.html").href);
+    for (const width of [320, 390, 840, 841]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => document.fonts.ready);
+      const issues = await page.evaluate(() => [...document.querySelectorAll("article, h1, table, tbody th, td")]
+        .filter(el => el.scrollWidth > el.clientWidth + 1 || (el.tagName === "TD" && !el.dataset.label))
+        .map(el => el.outerHTML.slice(0, 80)));
+      assert.deepEqual(issues, [], "Tonprotokoll " + width + "px " + issues);
+      const readings = await page.locator("svg .reading").evaluateAll(nodes => nodes.map(n => {
+        const height = parseFloat(getComputedStyle(n).fontSize) * n.getScreenCTM().d;
+        return height >= 12;
+      }));
+      assert.deepEqual(readings, Array(6).fill(true), "Unreadable levels at " + width + "px");
+    }
+    await page.setViewportSize({ width: 794, height: 1123 });
+    await page.emulateMedia({ media: "print" });
     await page.evaluate(() => document.fonts.ready);
     const check = () => page.evaluate(() => [...document.querySelectorAll("article")].map(article => {
       const footer = article.querySelector("footer").getBoundingClientRect();

@@ -23,7 +23,8 @@ anhalten, den gesprochenen Text nachlesen, einzelne Stellen nachhören und eine 
 Die Einstellung für reduzierte Bewegung im Betriebssystem gilt auch für die Ascent-Filme. In den
 Filmen 13 und 18 wird der Lichtblitz dann zu einem langsameren Leuchten.
 
-Die lokale Videofassung hat eine eigene Startseite in `Filme/index.html`. Beim Kopieren den ganzen
+Die lokale Videofassung hat eine eigene Startseite in `Filme/index.html`. Die Datei
+`Filme/START.txt` erklärt den Einstieg auf Deutsch und Englisch. Beim Kopieren den ganzen
 Ordner zusammenlassen. Beim Start jedes Films wählt die Seite das passende Bildformat. Dreht
 man das Gerät während des Films, läuft die Aufnahme ununterbrochen weiter. Im Hochformat
 wählt Ascent die Kamera und setzt die Beschriftung für ein schmales Bild neu. Beide Aufnahmen
@@ -33,7 +34,16 @@ Im Ordner `Filme/Kino` liegt die Geschichte je Sprache in einer durchgehenden Fa
 An diesen Stellen verbinden sich die Ufergeräusche. Die Stimmen bleiben in ihrer
 ursprünglichen Lautstärke. Mit einem Videoplayer, der Kapitel unterstützt, kann man
 direkt zu jeder der 18 Geschichten springen. Die 39 Minuten im Titel sind Noras
-gewonnene Wegzeit. Die Vorführung dauert etwa eine Stunde.
+gewonnene Wegzeit. Die deutsche Kinofassung dauert 54 Minuten und 28 Sekunden, die englische
+57 Minuten und 52 Sekunden.
+
+Für eine Vorführung unterwegs reichen zwei Dateien aus `Filme/Kino`. Kopiere
+`Die-39-Minuten.mp4` und `Die-39-Minuten.html` in denselben Ordner. Öffne dort die
+HTML-Datei. Sie enthält ein Programmblatt mit Kapiteln, Untertiteln, Quellen und Abspann.
+Der Film läuft bis zum Ende durch. Die englischen Dateien heißen `The-39-Minutes.mp4`
+und `The-39-Minutes.html`. Für eine gemeinsame Vorführung liegen `Programm-DE.pdf` und
+`Programme-EN.pdf` bereit. Auf einem Blatt stehen alle 18 Fragen und die Anfangszeiten
+in der jeweiligen Kinofassung.
 
 In den Filmen 13 und 18 sind helle Blitze zu sehen. Die HTML-Fassung des Begleitbuchs führt direkt an die besprochenen
 Stellen. Im Bilderwörterbuch führen 24 Begriffe zurück zu den entsprechenden Kapiteln.
@@ -215,6 +225,44 @@ Das sind die Werte der Stimme vor der Stereomischung. Für die fertigen Filme ve
 zusätzlich jeweils eine halbe und anderthalb Sekunden Sprache mit der Originalaufnahme.
 So fällt auf, wenn die Stimme für mehrere Sekunden leiser wird, selbst wenn der Mittelwert
 des ganzen Films stimmt.
+
+### Messergebnisse dieser Ausgabe
+
+Für jede Passage suchen wir im fertigen Film dieselbe Aufnahme und messen, wie stark sie
+in der Mischung zu hören ist. In der Tabelle stehen die kleinste und die größte
+Abweichung aller geprüften Sprachfenster. Null Dezibel bedeutet gleicher Pegel wie in
+der Aufnahme. Die Lautheit in LUFS bezieht sich auf den ganzen Film mitsamt Musik,
+Geräuschen und Pausen.
+
+| Ausgabe | Gesamte Mischung (LUFS) | Stimme über 0,5 s (dB) | Stimme über 1,5 s (dB) |
+| --- | ---: | ---: | ---: |
+| 36 Wiedergaben in Ascent | −17,0 bis −15,3 | −1,58 bis +0,96 | −0,62 bis +0,14 |
+| 72 MP4-Ausgaben der Kurzfilme | −16,8 bis −15,3 | −1,95 bis +1,24 | −0,51 bis +0,14 |
+| Kino auf Deutsch | −16,0 | −1,95 bis +0,70 | −0,51 bis +0,06 |
+| Kino auf Englisch | −15,6 | −1,40 bis +1,24 | −0,42 bis +0,14 |
+
+Ein anderer Klang, der genau auf eine Silbe fällt, kann die Schätzung kurz beeinflussen.
+Deshalb prüfen wir längere Fenster zusätzlich. Die Messung endet am digitalen Ausgang.
+Die Lautstärkeregelung eines Fernsehers oder Kopfhörers kann den Ton danach verändern.
+In der lokalen Ausgabe enthält `Filme/Tonprotokoll.pdf` die Ergebnisse pro Film.
+In `Filme/Daten/Tonspuren.csv` stehen die Einsätze und Werte jeder einzelnen Passage.
+
+Als Gegenprobe senken wir in einer Kopie die Stimme drei Sekunden lang um 6 dB ab.
+Ein anderes Geräusch füllt die fehlende Energie in jeder Viertelsekunde auf.
+Ein Pegelmesser für den gesamten Ton übersieht die Änderung. Der Vergleich mit
+der Einzelaufnahme findet sie. Der [Test](../tools/test-mix.py) erfasst auch
+eine Absenkung um 1,5 dB und lässt natürliche Pausen stehen.
+
+Auch zwischen den Sätzen kann der Ton abreißen. Für den [Stereovergleich](../tools/stereo.py)
+lesen wir den linken und den rechten Kanal der fertigen Filme einzeln aus. Alle 50 Millisekunden
+vergleichen wir eine Viertelsekunde mit der Mischung vor der Kompression. Das erfasst auch
+die Musik und die Übergänge am See. In `Filme/Daten/Stereo.csv` stehen die größten Abweichungen
+und die Zeitpunkte, an denen man nachhören kann.
+
+Die Prüfung der 74 Videodateien umfasst 816.341 überlappende Messfenster mit hörbarem
+Eingangssignal. Davon entfallen 269.593 auf die beiden Kinofassungen. In keinem dieser
+Fenster änderte die Kompression den Pegel um mehr als 0,12 dB. Bei jedem der 36 Paare
+aus Hoch- und Querformat stimmen die Audiopakete überein.
 
 [Die technischen Prüfungen](../tools/PRINTS.md) erfassen unter anderem Untertitel, Lautheit,
 Bildausschnitte und Zeitverlauf. Ob Einsteiger die Begriffe am nächsten Tag mit eigenen Worten

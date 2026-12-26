@@ -20,6 +20,31 @@ const address = copy ? pathToFileURL(copy).href : await new Promise((resolve, re
   });
   server.once("exit", () => reject(new Error("Cannot start the local series")));
 });
+// A file on removable storage can fail to open on the first attempt.
+// Feed one empty video to the real decoder. Leave all files on disk intact.
+async function retryPassage(browser, viewport, link, expected) {
+  const page = await browser.newPage({ viewport });
+  try {
+    await page.addInitScript(() => {
+      document.addEventListener("loadstart", function fail(event) {
+        if (!(event.target instanceof HTMLVideoElement)) return;
+        document.removeEventListener("loadstart", fail, true);
+        event.target.src = "data:video/mp4,";
+      }, true);
+    });
+    await page.goto(link);
+    await page.locator("#retry").waitFor();
+    assert(await page.locator("video").evaluate(v => !!v.error));
+    await page.locator("#retry").click();
+    await page.waitForFunction(() => {
+      const v = document.querySelector("video");
+      return !v.paused && v.readyState >= 2 && !v.seeking && document.getElementById("loading").hidden;
+    });
+    const time = await page.locator("video").evaluate(v => v.currentTime);
+    assert(time > expected - .3 && time < expected + 4, "retry lost the requested passage");
+  } finally { await page.close(); }
+}
+
 // Use ordinary autoplay rules. A click on a film is our only unlock.
 const args = ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"];
 if (process.platform === "linux") args.push("--use-angle=gl-egl");
@@ -66,11 +91,11 @@ try {
       }
       const bilingual = await page.isVisible("#language");
       const cinema = await page.isVisible("#cinema");
-      if (cinema) assert.equal(await page.getAttribute("#cinema", "href"), "Kino/Die-39-Minuten.mp4");
+      if (cinema) assert.equal(await page.getAttribute("#cinema", "href"), "Kino/Die-39-Minuten.html");
       if (bilingual) {
         await page.click("#language");
         assert.equal(await page.getAttribute("html", "lang"), "en");
-        if (cinema) assert.equal(await page.getAttribute("#cinema", "href"), "Kino/The-39-Minutes.mp4");
+        if (cinema) assert.equal(await page.getAttribute("#cinema", "href"), "Kino/The-39-Minutes.html");
         await page.click("#language");
       }
       await cards.first().scrollIntoViewIfNeeded();
@@ -145,12 +170,26 @@ try {
             video.playbackRate = .9;
           });
           await page.waitForFunction(() => !document.querySelector("video").seeking);
+          if (phone) await page.locator("video").evaluate(video => {
+            // Simulate a viewer choosing a built-in MP4 subtitle track
+            // in a browser that also exposes the VTT. At the next load
+            // the browser's own track selection clears both choices.
+            const embedded = video.addTextTrack("subtitles", "Deutsch", "de");
+            video.querySelector("track").track.mode = "disabled";
+            embedded.mode = "showing";
+            video.addEventListener("emptied", () => { embedded.mode = "disabled"; }, { once: true });
+            video.addEventListener("loadedmetadata", () => {
+              const next = video.querySelector("track");
+              if (next) next.track.mode = "disabled";
+            }, { once: true });
+          });
         }
         await page.click("#language");
         if (copy) {
           await page.waitForFunction(() => {
             const video = document.querySelector("video");
-            return video.readyState >= 2 && video.currentSrc.includes("English") && !video.seeking && video.currentTime > 0;
+            return video.readyState >= 2 && video.currentSrc.includes("English") && !video.seeking &&
+              video.currentTime > 0 && video.querySelector("track")?.track.mode === "showing";
           });
           assert(await page.locator("video").evaluate(video =>
             video.volume === .65 && video.playbackRate === .9 && video.paused && Math.abs(video.currentTime / video.duration - .43) < .15 &&
@@ -211,6 +250,34 @@ try {
             await page.locator("main.de nav a[hreflang=en]").click();
           }
         }
+        if (!proof) {
+          await page.goto(path("Daten/Bildprotokoll.html"));
+          const strip = page.locator("article .stills").first();
+          await strip.scrollIntoViewIfNeeded();
+          await strip.evaluate(node => Promise.all([...node.querySelectorAll("img")].map(image => image.decode())));
+          await page.evaluate(() => document.fonts.ready);
+          const layout = await strip.evaluate(node => {
+            const frames = [...node.querySelectorAll("img")];
+            return frames.map(image => {
+              const { x, top, width, height } = image.getBoundingClientRect();
+              const style = getComputedStyle(image);
+              return { x, top, width, height, natural: [image.naturalWidth, image.naturalHeight],
+                fit: style.objectFit, part: parseFloat(style.objectPosition) };
+            });
+          });
+          assert.equal(layout.length, 4);
+          const columns = phone ? 2 : 4;
+          for (const [k, item] of layout.entries()) {
+            assert.deepEqual(item.natural, [1536, 216]);
+            assert.equal(item.fit, "cover");
+            assert(Math.abs(item.part - k * 100 / 3) < .01);
+            assert(Math.abs(item.width * 9 / 16 - item.height) < 1);
+            assert(item.x >= 0 && item.x + item.width <= viewport.width + 1);
+            assert.equal(item.top, layout[k - k % columns].top);
+            if (k >= columns) assert(item.top > layout[k - columns].top);
+          }
+          await snap("05-stills");
+        }
         // Open a later sentence directly from the book. Play() may have
         // succeeded before loadedmetadata. Seeking has to survive that race.
         const book = proof ? "Leseprobe.html" : "Begleitbuch.html";
@@ -255,6 +322,30 @@ try {
         }, cue);
         await page.waitForTimeout(500);
         await snap("07-caption");
+        if (bilingual) {
+          // A second switch can happen before the new file has metadata.
+          // In that interval the browser reports time 0 and speed 1.
+          const settings = () => page.locator("video").evaluate(v =>
+            [v.currentTime, v.paused, v.volume, v.playbackRate, v.querySelector("track").track.mode, location.hash]);
+          await page.locator("video").evaluate(v => { v.volume = .62; v.playbackRate = .89; });
+          const before = await settings();
+          await page.evaluate(() => {
+            const button = document.getElementById("language");
+            button.click();
+            button.click();
+          });
+          await page.waitForFunction(() => {
+            const v = document.querySelector("video");
+            return v.readyState >= 2 && !v.seeking && v.querySelector("track")?.track.cues?.length;
+          });
+          assert.deepEqual(await settings(), before);
+        }
+        if (!phone) {
+          const expected = await page.evaluate(n =>
+            JSON.parse(document.getElementById("programme").textContent).films[0].editions.de.times[n], passage);
+          assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get("passage"), String(passage));
+          await retryPassage(browser, viewport, page.url(), expected);
+        }
       }
       assert.deepEqual(errors, []);
       console.log("✓", label, size, count, bilingual ? "de en" : "de");

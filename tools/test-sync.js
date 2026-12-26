@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { direction, stagePortrait } from "./portrait.js";
 
 Object.assign(globalThis, {
   innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1.5,
@@ -94,4 +95,124 @@ test("frame-stepped editions keep exactly their old 25 fps timebase", async () =
     expected += .04;
     assert.equal(film.time, expected);
   }
+});
+
+async function upright(t, name, cues, language = "de") {
+  const shot = await playback(48000);
+  globalThis.film = shot.film;
+  t.after(() => {
+    delete globalThis.film;
+    delete globalThis.portraitNotes;
+  });
+  const lines = Object.entries(cues).map(([key, n]) => Object.freeze({ key, begin: n / 25 }));
+  stagePortrait({ fps: 25, plan: direction(name, language), lines: Object.freeze(lines) });
+  return { ...shot, tick: () => shot.advance(40, 1920 / 48000) };
+}
+
+test("vertical grains settle on cue without changing the clock or the spoken track", async t => {
+  const { film, tick } = await upright(t, "number", { idea: 484, stepTwo: 925 });
+  film.card = { isFalling: true, time: 0 };
+  for (let i = 1; i <= 866; i++) {
+    const before = film.card.time;
+    tick();
+    const extra = (film.card.time - before) * 25;
+    assert(extra >= 0 && extra <= .06);
+    if (i <= 382 || i > 482) assert.equal(extra, 0);
+    assert.equal(Math.round(film.time * 25), i);
+  }
+  assert.equal(Math.round(film.card.time * 25), 4);
+  film.act = "pick";
+  let seen = false;
+  const still = film.wait(2.2).then(() => { seen = true; });
+  for (let i = 0; i < 58; i++) tick();
+  await Promise.resolve();
+  assert.equal(seen, false);
+  tick();
+  await still;
+  assert.equal(Math.round(film.time * 25), 925);
+  assert.deepEqual(globalThis.portraitNotes.map(item => item.correction), [-4, 4]);
+});
+
+test("only the German island hold changes, before the next spoken line", async t => {
+  assert.equal(direction("seabed", "en"), undefined);
+  const { film, tick } = await upright(t, "seabed", { stepThree: 1301 });
+  film.state = { act: "books" };
+  const ordinary = film.wait(2.4);
+  for (let i = 0; i < 1225; i++) tick();
+  await ordinary;
+  assert.equal(globalThis.portraitNotes.length, 0);
+  film.state.act = "news";
+  const still = film.wait(2.4);
+  for (let i = 0; i < 58; i++) tick();
+  await still;
+  assert.equal(Math.round(film.time * 25), 1283);
+  assert.equal(globalThis.portraitNotes[0].correction, -2);
+  assert.throws(() => film.wait(2.4), /Rehearse/);
+});
+
+test("the tide waits for the very last letter, then holds on the water until the cue", async t => {
+  const { film, tick } = await upright(t, "sand", { yours: 407 });
+  film.act = { name: "tide" };
+  film.written = { isGone: false };
+  const ordinary = film.wait(.9);
+  for (let i = 0; i < 379; i++) tick();
+  await ordinary;
+  assert.deepEqual(globalThis.portraitNotes, []);
+  film.written.isGone = true;
+  let moving = false;
+  const still = film.wait(.9).then(() => { moving = true; });
+  for (let i = 0; i < 16; i++) tick();
+  await Promise.resolve();
+  assert.equal(moving, false);
+  tick();
+  await still;
+  assert.equal(Math.round(film.time * 25), 396);
+  const recede = film.wait(.4);
+  for (let i = 0; i < 11; i++) tick();
+  await recede;
+  assert.equal(Math.round(film.time * 25), 407);
+  assert.deepEqual(globalThis.portraitNotes, [{ shot: "tide", start: 379, end: 396, correction: -6 }]);
+  assert.throws(() => film.wait(.9), /Rehearse/);
+});
+
+test("English: leave room for the hand to lift before bringing in the water", async t => {
+  const { film, tick } = await upright(t, "sand", { tide: 211, yours: 425 }, "en");
+  film.act = { name: "write" };
+  for (let i = 0; i < 180; i++) tick();
+  let handLifted = false;
+  const finish = film.until(() => Math.round(film.time * 25) >= 209, 8).then(() => { handLifted = true; });
+  for (let i = 0; i < 30; i++) tick();
+  await Promise.resolve();
+  assert.equal(handLifted, false);
+  tick();
+  await finish;
+  assert.equal(Math.round(film.time * 25), 211);
+  film.act.name = "tide";
+  film.written = { isGone: true };
+  for (let i = 0; i < 176; i++) tick();
+  const hold = film.wait(.9);
+  for (let i = 0; i < 27; i++) tick();
+  await hold;
+  assert.equal(Math.round(film.time * 25), 414);
+  assert.deepEqual(globalThis.portraitNotes.map(item => item.correction), [2, 4]);
+});
+
+test("the tall page finishes turning, then settles into focus on the question", async t => {
+  const { film, tick } = await upright(t, "dont-read", { ask: 2594 });
+  film.state = { act: "page", isTurned: false };
+  const page = film.during(.9, () => {});
+  for (let i = 0; i < 2574; i++) tick();
+  await page;
+  assert.deepEqual(globalThis.portraitNotes, []);
+  film.state.isTurned = true;
+  const ease = [];
+  const settle = film.during(.9, k => ease.push(k));
+  for (let i = 0; i < 20; i++) tick();
+  await settle;
+  assert.equal(Math.round(film.time * 25), 2594);
+  assert.equal(ease.length, 20);
+  assert.equal(ease.at(-1), 1);
+  assert(ease.every((n, i) => i === 0 || n > ease[i - 1]));
+  assert.deepEqual(globalThis.portraitNotes, [{ shot: "page", start: 2574, end: 2594, correction: -3 }]);
+  assert.throws(() => film.during(.9, () => {}), /Rehearse/);
 });

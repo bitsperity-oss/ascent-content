@@ -3,6 +3,7 @@
 // Frames can be resumed after interruption. Never join two different builds.
 import { NARRATION } from "../shared/together/balance.js";
 import { framing, portrait, shelf } from "./framing.js";
+import { direction, stagePortrait } from "./portrait.js";
 import { setup } from "./camera.js";
 import { captureVersion } from "./capture-version.js";
 import { printCaptions } from "./captions.js";
@@ -21,9 +22,11 @@ const fps = 25, rate = 48000; // 15 audio render quanta per frame
 // Inspect a short scene before investing in a complete performance.
 // Keep these visual studies separate from both inserts and prints.
 const sample = process.env.SAMPLE;
+const rehearse = process.env.REHEARSE === "1";
+if (rehearse) assert(portrait && process.env.PAIR === "1" && !sample && !process.env.INSERT);
 assert(!(sample && process.env.INSERT), "Choose SAMPLE or INSERT");
 const version = await captureVersion(name);
-const folder = sample ? ".look/studies/" + version.slice(0, 12) : ".look/roll";
+const folder = rehearse ? ".look/rehearsals" : sample ? ".look/studies/" + version.slice(0, 12) : ".look/roll";
 const path = folder + "/" + shelf(language) + "/" + name + "-" + height + "-" + fps + "-" + subs + (clocked ? "" : "-page");
 await mkdir(path, { recursive: true });
 // Film inserts are self-contained takes. An interrupted insert restarts
@@ -42,7 +45,9 @@ const track = verify || process.env.TRACK_ONLY === "1";
 // breath, musical transient and rest. An independently timed edition uses
 // the ordinary two passes. Compare motion cues as well as running time.
 const pair = portrait && process.env.PAIR === "1" && !track && !insert;
-const reference = folder + "/" + language + "/" + path.split("/").at(-1);
+const reference = ".look/roll/" + language + "/" + path.split("/").at(-1);
+if (rehearse) assert(pair);
+const plan = portrait && (pair || insert) && !sample ? direction(name, language) : undefined;
 const trackPath = pair ? reference + "/cues.json" : path + "/track.json";
 if (pair) {
   assert(clocked && subs === "soft" && +height === 1080);
@@ -76,6 +81,15 @@ if (verify) {
     if (error.code !== "ENOENT") throw error;
     await writeFile(marker, version, { flag: "wx" });
   }
+}
+if (plan && !rehearse) {
+  const script = createHash("sha256").update(stagePortrait.toString()).update(JSON.stringify(plan)).digest("hex");
+  const file = path + "/direction.txt";
+  if (!existsSync(file)) {
+    assert(!existsSync(path + "/000000.jpg"), "Start a new roll for the directed performance");
+    await writeFile(file, script, { flag: "wx" });
+  }
+  assert.equal(await readFile(file, "utf8"), script, "Phone staging changed during a take");
 }
 const expected = JSON.parse(await readFile("src/" + name + "/spoken.json", "utf8"))[language];
 const seconds = Math.min(620, Math.ceil(100 + Object.values(expected).reduce((s, row) => s + row.seconds * 1.24, 0)));
@@ -144,6 +158,10 @@ try {
   assert.equal(lock.w, stage.width);
   assert.equal(lock.h, stage.height);
   assert(Math.abs(lock.ratio - scale) < 0.00001);
+  if (plan) {
+    const { lines } = JSON.parse(await readFile(reference + "/cues.json", "utf8"));
+    await work.evaluate(stagePortrait, { fps, lines, plan });
+  }
   let checkedSize = false;
   const output = async () => {
     const screenshot = { format: "jpeg", quality: 97, optimizeForSpeed: true };
@@ -158,7 +176,7 @@ try {
   let made = 0, tick = 0, expose = 0;
   const frame = n => String(n).padStart(6, "0") + ".jpg";
   let saved = 0;
-  if (track) existing.clear();
+  if (track || rehearse) existing.clear();
   if (slice) {
     saved = slice.first;
     for (let i = 0; i < saved; i++) {
@@ -194,7 +212,7 @@ try {
     console.log("continuing at", saved);
   }
   while (time.number < count) {
-    if (track) {
+    if (track || rehearse) {
       time = await work.evaluate(n => shutter.replay(n, 1000000), Math.min(+count, time.number + 250));
       console.log("sound", time.number, time.current);
       if (time.complete) break;
@@ -212,7 +230,9 @@ try {
         // continuing a print, including the trip into Nora’s room.
         // Morning takes a one-second exposure of the sun before the cut.
         // Some actors look at the camera from the previous draw.
-        const warmFrom = ["trade", "sand"].includes(name) ? 0 : saved - (name === "morning" ? 40 : 15);
+        // The palm module projects the other hands in draw(). Rebuild
+        // their transforms before an insert or the next frame as well.
+        const warmFrom = ["trade", "sand", "moonstone"].includes(name) ? 0 : saved - (name === "morning" ? 40 : 15);
         time = await work.evaluate(([n, warm]) => shutter.replay(n, warm), [next, warmFrom]);
         console.log("resumed", time.number, time.current);
         continue;
@@ -278,6 +298,13 @@ try {
       const recording = JSON.parse(await readFile(trackPath, "utf8"));
       const { bytes, ...timing } = recording;
       if (pair) {
+        if (plan) {
+          const notes = await work.evaluate(() => globalThis.portraitNotes);
+          console.log("Staging", notes);
+          assert(notes.some(item => item.shot === plan.hold));
+          await writeFile(path + "/staging.json", JSON.stringify(notes, null, 2));
+        }
+        if (rehearse) await writeFile(path + "/observed.json", JSON.stringify(info, null, 2));
         const { changes, ...picture } = info;
         const { changes: wideChanges, ...wide } = timing;
         assert.deepEqual(picture, wide, "Different mobile timeline. Render a separate soundtrack.");
