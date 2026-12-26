@@ -1126,7 +1126,9 @@ const ACTS = {
     seal.rotation.set(-0.3, 0, 0.4);
     go.beside(fade(go, 0, 0.35));
     const mine = [tag(at(desk, () => V(envelopes[0].position.x, 0.1, envelopes[0].position.z - 0.95 * hers.scale.x), 0, T() ? -14 : -18), say("hers"), { kind: "loud" })];
-    mine.push(tag(() => ({ x: film.W / 2, y: film.H * 0.109 }), say("earlier")));
+    // On the phone Ida’s envelope comes to rest above the grid. Leave
+    // that space to its moving label and date the scene below the slips.
+    mine.push(tag(() => ({ x: film.W / 2, y: film.H * (T() ? 0.737 : 0.109) }), say("earlier")));
     const CH = ["night", "night", "open", "open", "warm", "warm", "lift", "lift", "hope", "hope", "home", "home"];
     const stamped = (async () => {
       await go.wait(0.35);
@@ -1208,7 +1210,8 @@ const ACTS = {
       for (let n = 0; n < COUNT; n++) {
         const i = (state.picked + n * 5) % COUNT;
         const p = slipPlace(i);
-        all.push(tag(at(desk, V(p.x + 0.23, 0.05, p.z + 0.33)), say("isIt"), { kind: "small" }));
+        const question = () => T() ? "?" : words.of("isIt");
+        all.push(tag(at(desk, V(p.x + 0.23, 0.05, p.z + 0.33)), question, { kind: "small" }));
         tone.over(n);
         go.beside(go.during(1.2, (k) => (desk.slips[i].own.lit.value = Math.sin(Math.min(1, k * 1.15) ** 0.45 * Math.PI) * 0.9)));
         await go.wait(0.11);

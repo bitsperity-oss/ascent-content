@@ -172,15 +172,42 @@ export default async function ({ page, work, snap, size }) {
   for (const [name, test] of [
     ["winter", "winter > 0.93"], ["saving", "save > 0.95"], ["payment", "pay > 0.99"],
     ["in-euros", "convert > 0.9"], ["in-sats", "unit > 0.92"], ["roles", "overlap > 0.95"],
-    ["two-people", "passes === 10"], ["bids", "bids > 0.96"], ["sale", "depth > 0.95"],
+    ["return", "passes > 1.05"], ["two-people", "people > 0.96"], ["bids", "bids > 0.96"], ["sale", "depth > 0.95"],
     ["annual", "years > 0.99"], ["long-view", "compare > 0.95"], ["reversal", "rise > 0.96"],
     ["each-day", "days > 0.98"], ["bright-days", "later > 0.98"], ["sorting", "order > 0.46"],
     ["centre", "centre > 0.96"], ["median", "second > 0.97"],
   ]) {
     await when("film.shop?." + test);
     await run(0.24);
+    if (name === "return") {
+      // The short return trip used to brush through both names. Inspect
+      // the actual ellipse and the font the viewer's canvas is using.
+      const room = await work.evaluate(async () => {
+        const c = document.querySelector('[data-print="seasons"]').getContext("2d");
+        const { ellipse, fillText } = c;
+        let bottom = 0;
+        const top = [];
+        c.ellipse = function (x, y, rx, ry, ...rest) {
+          if (rx > 200 && rx > ry) bottom = Math.max(bottom, y + ry);
+          ellipse.call(this, x, y, rx, ry, ...rest);
+        };
+        c.fillText = function (word, x, y, ...rest) {
+          if (word === "Nora" || word === "Tomás") top.push(y - this.measureText(word).actualBoundingBoxAscent);
+          fillText.call(this, word, x, y, ...rest);
+        };
+        try {
+          await film.run(.001);
+        } finally {
+          delete c.ellipse;
+          delete c.fillText;
+        }
+        return bottom && top.length === 2 ? Math.min(...top) - bottom : 0;
+      });
+      if (!(room >= 10)) throw new Error("The return orbit reaches the names, space " + room);
+    }
     await look("28-" + name);
   }
+  if (!(await ask("film.shop.passes === 10 && film.shop.people > 0.99"))) throw new Error("Ten payments must end with the same two people");
   if (!(await ask("film.shop.lastPrices.join() === '98,81' && film.shop.annual.length === 14 && film.shop.annual[12] > film.shop.annual[11] && film.shop.annual[13] < film.shop.annual[1]"))) throw new Error("The last trade or the volatility sample is wrong");
   if (!(await ask("film.shop.jumps.join() === '126,43' && film.shop.medians.join() === '1.59,1.42'"))) throw new Error("The daily moves changed");
   await when("film.act === 'take' && film.line");

@@ -30,7 +30,16 @@
 /* The steps stand on snow and on wood. */
 #together-steps { padding: 7px 18px 7px 10px; background: rgb(10 8 14 / .76); border-radius: 24px; }
 #together-steps li { opacity: .7; }
-@media (max-aspect-ratio: 95/100) { #together-steps { left: 12px; border-radius: 16px; } .tag span { font-size: 16px; } }
+@media (max-aspect-ratio: 95/100) {
+  #together-steps { left: 12px; border-radius: 16px; }
+  .tag span { font-size: 16px; }
+  .tag.small span {
+    padding: .14em .37em .18em;
+    min-width: .8em;
+    border-radius: 2em;
+    box-shadow: 0 1px 3px #4e291bbb, inset 0 1px 1px #fff3cc;
+  }
+}
 @media (max-height: 480px) {
   .tag span { font-size: 14px; }
   .tag.small span { font-size: 12px; }

@@ -195,7 +195,10 @@ const shots = {
   },
   world(t, out) {
     const k = smoother(state.climb);
-    const near = [HOME.x + tall(0.5, 0.1), 2.0, HOME.z + tall(5.6, 7.4)];
+    // Drift with the first book, then let the whole archipelago come into view.
+    const slide = isCalm ? 0 : 1 - smoother(t / 3.8);
+    const near = [HOME.x + tall(0.5, 0.1) - 0.66 * slide, 2.0 - 0.14 * slide,
+      HOME.z + tall(5.6, 7.4) - 0.28 * slide];
     out.at.set(mix(near[0], 0, k), mix(near[1], tall(84, 98), k ** 1.5), mix(near[2], tall(98, 100), k ** 1.3));
     out.to.set(mix(HOME.x, 0, k), mix(tall(-0.15, -0.5), 0, k), mix(HOME.z, tall(-2, 8), k));
     out.fov = tall(50, 66);
@@ -206,8 +209,12 @@ const shots = {
 
 /** Words that belong to a thing in the picture: `put` says where the thing is, `key` which words. */
 const labels = [];
+// Under a narrow lens the two pairs of feet are closer than their names.
+// Reserve the sand under the front row for two short lines of dialogue.
+const beside = { idaIs: -1, ownBook: 1, idaPays: -1, check: 1, ownSays: 1 };
 function label(key, put, className = "") {
   const box = Object.assign(document.createElement("p"), { className: `label ${className}`, textContent: of(key) });
+  if (beside[key]) box.classList.add("dialogue");
   document.body.append(box);
   const one = { key, box, put };
   labels.push(one);
@@ -223,8 +230,22 @@ function quiet(...some) {
   }
 }
 function layLabels() {
-  for (const { box, put } of labels) {
-    const { x, y } = put();
+  for (const { key, box, put } of labels) {
+    let { x, y } = put();
+    if (film.isTall && beside[key]) {
+      const room = film.W * .5 - 8 - box.offsetWidth * .5;
+      x = beside[key] < 0 ? Math.min(x, room) : Math.max(x, film.W - room);
+      y = Math.min(film.H * .72, y + box.offsetHeight * .5 + 2);
+    }
+    if (film.isTall && (key === "liar" || key === "refused" || key === "amaraIs")) {
+      // The speakers at the back stand behind another row of books.
+      // Set their words to either side, leaving the entries in view.
+      const left = key !== "amaraIs";
+      const shelf = overBook(left ? CAST.ida : CAST.first)();
+      const room = film.W / 3 - box.offsetWidth / 2;
+      x = left ? Math.min(x, room) : Math.max(x, film.W - room);
+      y = Math.min(y, shelf.y - box.offsetHeight / 2);
+    }
     const half = box.offsetWidth / 2 + 12;
     box.style.transform = `translate(${clamp(x, half, Math.max(half, film.W - half))}px, ${Math.max(y, box.offsetHeight / 2 + 8)}px) translate(-50%, -50%)`;
   }
@@ -552,7 +573,7 @@ async function news() {
   // Ida pays with the stone and gets food for it
   const note = ledger.give(CAST.ida, CAST.amara);
   quiet(state.idaIs);
-  const pays = label("idaPays", isLow() ? byPerson(CAST.ida) : overBook(CAST.ida));
+  const pays = label("idaPays", film.isTall || isLow() ? byPerson(CAST.ida) : overBook(CAST.ida));
   const gets = label("amaraIs", byPerson(CAST.amara));
   places[CAST.ida].arms = places[CAST.amara].arms = 1;
   shore.pay(places[CAST.amara], places[CAST.ida]);

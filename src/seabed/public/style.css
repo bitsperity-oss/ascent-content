@@ -37,3 +37,10 @@
 #together-steps { padding: 7px 18px; border-radius: 24px; background: rgb(2 32 48 / .62); color: #fffaf0; }
 #together-steps li { opacity: .72; }
 @media (max-aspect-ratio: 95/100) { #together-steps { left: 12px; padding: 10px 16px 10px 12px; border-radius: 16px; } }
+
+@media (max-aspect-ratio: 95/100) {
+  .dialogue { max-width: calc(50vw - 20px); }
+  .label.bad { max-width: calc(33.33vw - 12px); padding-inline: 8px; }
+  .dialogue.shown { transition: opacity .32s .28s, background .4s; }
+  .dialogue:not(.shown) { transition: opacity .23s; }
+}

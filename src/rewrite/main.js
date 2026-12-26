@@ -10,6 +10,7 @@ import { branches, intervals, stakes } from "./canopy.js";
 import { consequences, foundFor, hashOf, isValid, last, PIZZA, TRUE } from "./chain/blocks.js";
 import { createLocks, WHEELS } from "./chain/locks.js";
 import { air, bar, crumbs, dome, HIGH, letters, otherTowers, ownTower, SHOWN, WIDE } from "./chain/tower.js";
+import { towerShutter } from "./chain/shutter.js";
 import { voice } from "./chain/voice.js";
 import { createYard } from "./chain/yard.js";
 import { spoken } from "./lines.js";
@@ -27,9 +28,11 @@ const chance = (n) => {
 const canvas = document.querySelector("canvas");
 const mist = document.querySelector("#mist");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setClearColor(0xdcd8d1);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xdcd8d1, 0, 60);
 const camera = new THREE.PerspectiveCamera(34, 1, 0.3, 2000);
+const streak = towerShutter(renderer, camera, HIGH);
 const glyphs = await letters();
 const own = ownTower(glyphs);
 const isSmall = Math.min(innerWidth, innerHeight) < 600;
@@ -42,7 +45,7 @@ const yard = createYard();
 yard.group.scale.setScalar(0.62);
 yard.show();
 gold.add(yard.glow);
-scene.add(dome(), own.mesh, others.group, gold, ...strangers, locks.group, dust.points, yard.group, ...yard.lights);
+scene.add(dome(camera), own.mesh, others.group, gold, ...strangers, locks.group, dust.points, yard.group, ...yard.lights);
 
 const view = { far: 10 };
 /** Where one looks and from where. open: from 0, among the blocks, to 1, over all towers. */
@@ -66,6 +69,8 @@ const S = {
   shake: 0,
   jolt: 0,
   wind: 0,
+  speed: 0,
+  distance: 0,
   glow: new Map(), // light of single joints
   safer: 0,
   lock: { shut: 0, spin: 0, isThere: false }, // of the page with the payment. Before step two nobody knows of locks, and there are none
@@ -157,7 +162,11 @@ function moveTower(time) {
     const n = level * 3.7;
     let y = level * HIGH;
     if (level >= S.ownTop + 1) y = isZero && S.hover > 0 ? y + S.hover : -900;
-    else if (level > S.ownTop) y += (1 - (S.ownTop - level + 1) ** 2) * 13;
+    else if (level > S.ownTop) {
+      const t = S.ownTop - level + 1;
+      const descent = S.latest.get(level)?.descent;
+      y += descent ? (1 - t) * (1 + 0.46 * t) * descent : (1 - t * t) * 13;
+    }
     const jolt = isZero ? S.forging * 0.012 * Math.sin(time * 61) * (isCalm ? 0 : 1) : 0;
     Object.assign(block, { x: (chance(n) - 0.5) * 0.62 * loose + jolt, y, z: (chance(n + 1) - 0.5) * 0.62 * loose, yaw: (chance(n + 2) - 0.5) * 0.36 * loose, roll: (chance(n + 3) - 0.5) * 0.022 * loose });
     moveLock(row, level, age, isWrong, y < -800);
@@ -214,7 +223,11 @@ const film = createFilm({
     look(time);
     layTags();
   },
-  draw: () => film.isBlind || renderer.render(scene, camera),
+  draw() {
+    if (film.isBlind) return;
+    renderer.render(scene, camera);
+    if (S.speed > 0) streak(S.speed, S.distance);
+  },
 });
 const words = createWords(film, sound, spoken, () => queueMicrotask(name));
 const teller = createTeller(film, sound, words, times);
@@ -236,6 +249,7 @@ function look(time) {
   const yaw = eye.yaw + Math.sin(time * 0.21) * 0.022 * breath;
   const pitch = eye.pitch + Math.sin(time * 0.17) * 0.012 * breath;
   const far = view.far * (film.isTall && eye.far > 1 ? 1 + (eye.far - 1) * 0.55 : eye.far);
+  S.distance = Math.max(1, far - WIDE * 0.6);
   const tremble = S.shake * 0.06 * (isCalm ? 0 : 1);
   camera.position.set(eye.x + Math.sin(yaw) * Math.cos(pitch) * far + Math.sin(time * 71) * tremble, eye.y + Math.sin(pitch) * far + Math.sin(time * 83) * tremble, Math.cos(yaw) * Math.cos(pitch) * far);
   camera.lookAt(eye.x, eye.y, 0);
@@ -243,8 +257,6 @@ function look(time) {
   Object.assign(others.shared.top, { value: S.othersTop * HIGH + HIGH / 2 });
   others.shared.fall.value = S.fell;
   others.shared.answer.value = S.answer;
-  // Nothing stands between the eye and the own tower while one flies along it.
-  others.shared.room.value = Math.max(eye.open, smooth((eye.y - 6) / 30));
 }
 
 // ---------------------------------------------------------------- the ways of the camera
@@ -280,8 +292,11 @@ async function fly(to, seconds) {
     for (const key of Object.keys(to)) eye[key] = mix(from[key], to[key], e);
     eye.open = clamp(eye.y / (TOP * HIGH)) ** 8;
     if (isUp) eye.pitch = mix(from.pitch, to.pitch, e) - 0.18 * Math.sin(e * Math.PI);
+    // Analytic speed of the quintic ease, independent of display refresh.
+    S.speed = Math.abs(to.y - from.y) * 30 * k * k * (1 - k) ** 2 / seconds;
     S.wind = Math.sin(k * Math.PI);
   });
+  S.speed = 0;
   S.wind = 0;
 }
 const tall = (a, b) => (film.isTall ? a : b);
@@ -367,11 +382,24 @@ function cue(line, what, begun = film.time) {
 
 // ---------------------------------------------------------------- the pages
 
-/** The next page falls on the own tower and is sealed there. */
+// Enter the picture just above the top edge of this shot. Starting
+// thirteen units up gave a close-up only two visible frames of flight.
+// Solve clip.y = 1.025 * clip.w at the four corners, allowing room for
+// the padlock below the stone. The block enters under gravity, already
+// moving. Its arrival and the click of the lock stay on the same beat.
+function approach(level) {
+  const view = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+  const plane = i => view[i + 1] - 1.025 * view[i + 3];
+  const width = 0.5 * WIDE + 0.25;
+  const edge = (width * (Math.abs(plane(0)) + Math.abs(plane(8))) - plane(12)) / plane(4);
+  return Math.max(HIGH, edge + 1.2 - level * HIGH);
+}
+
+/** The next page falls on the tower and is sealed there. */
 async function land(seconds = 0.4, { loud = 0.6, tries = 0.4 } = {}) {
   const from = S.ownTop;
   const level = from + 1;
-  const lock = { shut: 0, spin: 1.6 };
+  const lock = { shut: 0, spin: 1.6, descent: approach(level) };
   S.latest.set(level, lock);
   await film.during(seconds, (k) => (S.ownTop = from + k));
   S.ownTop = from + 1;

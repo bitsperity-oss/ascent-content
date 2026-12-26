@@ -1,4 +1,6 @@
 // Watch a historical fingerprint check and two valid competing branches.
+import { colours } from "./colours.js";
+
 export default async function ({ page, work, snap, size }) {
   await work.waitForFunction(() => globalThis.film, null, { timeout: 70000 });
   const ask = (code) => work.evaluate(code);
@@ -41,7 +43,11 @@ export default async function ({ page, work, snap, size }) {
   await when(`${tagged("block")} && film.S.pull < 1.2`);
   await run(0.1, "09-a-block");
   await when(tagged("seal"));
-  await run(1.5, "10-sealed");
+  await when("film.S.latest.has(1)");
+  const flight = await ask("film.S.latest.get(1).descent");
+  if (!(flight >= 1.5 && flight < 13)) throw new Error("First block too high to follow in this close-up " + flight);
+  await run(0.24, "10-first-fall");
+  await run(0.24, "10-sealed");
   await when(tagged("old"));
   await run(0.26, "11-first-digit");
   await when(tagged("changed"));
@@ -80,6 +86,7 @@ export default async function ({ page, work, snap, size }) {
   await run(0.62, "21-again");
   await when("film.act === 'deeper' && film.S.ownTop >= 2 && film.S.ownTop < 9");
   await run(0.1, "22-deeper");
+  if ((await colours(page)).blackSky > .1) throw new Error("Missing sky over the confirmed payment");
   await when("film.S.ownTop >= 5");
   await run(0.4, "23-safer");
   await when("film.act === 'honest' && film.line === film.words.printed('honest')");

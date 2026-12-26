@@ -86,6 +86,7 @@ function circulation({ c, w, h, tall, t }, s, de) {
   const u = isCalm ? count : passes;
   const r = min(413, w * 0.307), rh = min(h * 0.16, r * 0.69);
   const mid = w / 2, base = h * 0.462;
+  const nameY = base + rh + (tall ? 61 : 39);
   const title = de ? "Immer dieselben Sats" : "The very same sats";
   letter(c, title, mid, h * 0.155, tall ? 59 : 56, foam, w * 0.92);
   letter(c, de ? "an einem Tag" : "in one day", mid, h * 0.155 + (tall ? 75 : 58), tall ? 44 : 33, dim, w * 0.85, sans);
@@ -110,7 +111,10 @@ function circulation({ c, w, h, tall, t }, s, de) {
       c.stroke();
     }
     glow(c, x, y, 133 + flash * 47, color + "50");
-    letter(c, i ? "Tomás" : "Nora", x, y + 118, tall ? 50 : 43, color, w * 0.27);
+    // The coin returns along the lower arc. Keep both names clear of it,
+    // also on a phone where the orbit is taller and the type larger.
+    line(c, [x, y + 95, x, nameY - (tall ? 38 : 32)], color + "6d", 1.5);
+    letter(c, i ? "Tomás" : "Nora", x, nameY, tall ? 50 : 43, color, w * 0.27);
   }
   for (let j = 0; j < 19 && u > 0 && u < 10; j++) {
     const [x, y] = at(u - (19 - j) * 0.014);
@@ -122,7 +126,7 @@ function circulation({ c, w, h, tall, t }, s, de) {
   letter(c, String(count), mid, base - 16, 106, sun);
   letter(c, de ? count === 1 ? "Zahlung" : "Zahlungen" : count === 1 ? "payment" : "payments", mid, base + 52, tall ? 35 : 32, foam, r * 1.25, sans);
   c.globalAlpha *= people;
-  letter(c, de ? "2 Menschen" : "2 people", mid, h * 0.738, tall ? 65 : 48, foam, w * 0.88);
+  letter(c, de ? "2 Menschen" : "2 people", mid, max(h * 0.738, nameY + 78), tall ? min(65, h * .061) : 48, foam, w * 0.88);
 }
 
 function stairs({ c, w, h, tall }, s, de) {

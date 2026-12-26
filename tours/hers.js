@@ -114,10 +114,19 @@ export default async function ({ page, work, snap, size }) {
   await when("film.state.checked === 12");
   if (!(await ask("film.isReal()")) || (await now()).checked !== 12) throw new Error("Not every slip carries the real stamp");
   await run(0.6, "24-which");
+  const distinct = await work.evaluate(() => {
+    const labels = [...document.querySelectorAll(".tag.shown span")];
+    const a = labels.find(el => el.textContent === film.words.of("hers"))?.getBoundingClientRect();
+    const b = labels.find(el => el.textContent === film.words.of("earlier"))?.getBoundingClientRect();
+    if (!a || !b) return false;
+    return a.top > b.bottom || b.top > a.bottom || a.left > b.right || b.left > a.right;
+  });
+  if (!distinct) throw new Error("Ida’s envelope and the date of the swap must be legible separately");
   await when("film.state.picked >= 0", 9);
   await run(1.2, "25-hers");
   await when("film.state.isIn", 12);
   await run(0.6, "26-nobody-can-tell");
+  if (!(await ask(`document.querySelectorAll(".tag.small.shown").length === 12`))) throw new Error("All twelve slips are possible");
   await when(says("name"));
   await run(3.9, "27-cashu");
   await when(says("drawer"));

@@ -79,6 +79,12 @@ export default async function ({ page, work, snap, size }) {
   await run(0.7, "20-signed-too");
   await when("document.querySelector('#good .broken')");
   await run(0.4, "21-nobody-changes-it");
+  const room = await work.evaluate(() => {
+    const rect = key => document.querySelector("#good .broken " + key).getBoundingClientRect();
+    const warning = rect("em");
+    return Math.min(warning.left - rect(".about").right, warning.left - rect(".word").right, rect("q").top - warning.bottom);
+  });
+  if (!(room >= 4)) throw new Error("Warning overlaps the review, space " + room);
   if (!(await ask("film.isForgeryFound"))) throw new Error("A changed rating was not found out");
   await when("film.S.copies > 0.99");
   await run(0.5, "22-many-places");

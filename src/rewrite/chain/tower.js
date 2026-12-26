@@ -42,15 +42,28 @@ uniform vec3 fogColor, sun; uniform float thick, sea, time;
 float rand(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(rand(i), rand(i + vec2(1, 0)), f.x), mix(rand(i + vec2(0, 1)), rand(i + 1.), f.x), f.y); }
 vec3 sky(vec3 d) {
-  vec3 c = mix(fogColor, vec3(.62,.645,.67), smoothstep(.02, .75, d.y));
-  float to = max(dot(d, sun), 0.); return c + vec3(.12,.10,.07) * pow(to, 6.);
+  vec3 c = mix(fogColor, vec3(.45,.594,.71), smoothstep(.02, .62, d.y));
+  float to = max(dot(d, normalize(vec3(-.32, .16, -.93))), 0.);
+  return c + vec3(.148,.082,.026) * pow(to, 6.);
+}
+// On a high pass the towers stand in a bank of clouds. Sample the
+// layer in world space so the shadows stay with the folds as we turn.
+vec3 cloudSea(vec3 ray) {
+  vec2 p = (cameraPosition.xz + ray.xz * max(.1, cameraPosition.y - sea) / max(.06, -ray.y)) * .036;
+  p += vec2(.021, -.009) * time;
+  float ridges = noise(p) * .54 + noise(p * 2.4) * .29 + noise(p * 5.2) * .13 + noise(p * 13.1) * .04;
+  float shade = noise(p + vec2(.13, .26)) - noise(p);
+  vec3 silver = mix(vec3(.58,.657,.737), vec3(.989,.937,.812), smoothstep(.24, .81, ridges + .31 * shade));
+  return mix(sky(ray), silver, .85 * smoothstep(.028,.25,-ray.y));
 }
 vec3 veil(vec3 c, vec3 p, vec3 eye) {
-  vec3 d = p - eye; float far = length(d); d /= far;
+  vec3 d = p - eye; float far = max(length(d), .001); d /= far;
   float f = 1. - exp(-far * thick);
   float waves = noise(p.xz * .06 + time * .03) * 3. + noise(p.xz * .19 - time * .05) * 1.4;
-  float low = smoothstep(sea + 5. + waves, sea - 7. + waves, p.y);
-  return mix(c, mix(sky(d), fogColor, .7), clamp(max(f, low), 0., 1.));
+  float low = 1. - smoothstep(sea - 7. + waves, sea + 5. + waves, p.y);
+  vec3 mist = mix(sky(d), fogColor, .48);
+  if (low > 0.) mist = mix(mist, cloudSea(d), low);
+  return mix(c, mist, clamp(max(f, low), 0., 1.));
 }
 `;
 const STONE = `
@@ -59,7 +72,7 @@ vec3 stone(vec3 n, vec3 v, vec3 p, float seed) {
   vec3 c = vec3(.040,.038,.040) + grain * .020 + fine * .008;
   float to = max(dot(n, sun), 0.), up = n.y * .5 + .5;
   c *= .55 + 2.6 * to + .9 * up;
-  float shine = pow(1. - max(dot(n, v), 0.), 4.);
+  float shine = pow(1. - clamp(dot(n, v), 0., 1.), 4.);
   c += sky(reflect(-v, n)) * (.028 + .42 * shine) * (.55 + .45 * up);
   c += vec3(1.,.97,.92) * pow(max(dot(normalize(sun + v), n), 0.), 60.) * .22;
   return c;
@@ -98,10 +111,10 @@ void main() { mat3 m = turn(pose.xy); on = position; own = normal; n = m * norma
     fragmentShader: `${AIR}${STONE}
 varying vec3 at, on, n, own; varying vec4 state; uniform sampler2D glyphs, text; uniform float hole, open, hot;
 float sign_(float which, vec2 p) { if (which > 60. || p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1.) return 0.;
-  vec2 cell = vec2(mod(which, 8.), floor(which / 8.)); vec2 rim = smoothstep(vec2(.0), vec2(.05), p) * smoothstep(vec2(1.), vec2(.95), p); return rim.x * rim.y * textureGrad(glyphs, (cell + clamp(p, .04, .96)) / vec2(8., 4.), dFdx(on.xy + on.zy) * vec2(.55, -.25), dFdy(on.xy + on.zy) * vec2(.55, -.25)).r; }
-float at_(float column, float row) { return floor(texelFetch(text, ivec2(int(column), int(row)), 0).r * 255. + .5); }
+  vec2 cell = vec2(mod(which, 8.), floor(which / 8.)); vec2 rim = smoothstep(vec2(.0), vec2(.05), p) * (1. - smoothstep(vec2(.95), vec2(1.), p)); return rim.x * rim.y * textureGrad(glyphs, (cell + clamp(p, .04, .96)) / vec2(8., 4.), dFdx(on.xy + on.zy) * vec2(.55, -.25), dFdy(on.xy + on.zy) * vec2(.55, -.25)).r; }
+float at_(float column, float row) { return floor(texelFetch(text, ivec2(int(column), int(floor(row + .5))), 0).r * 255. + .5); }
 void main() {
-  vec3 v = normalize(cameraPosition - at), m = normalize(n); float row = state.x, heat = state.y, spin = state.z;
+  vec3 v = normalize(cameraPosition - at), m = normalize(n); float row = floor(state.x + .5), heat = state.y, spin = state.z;
   vec3 c = stone(m, v, on + row * 3.7, row);
   float edge = (${HIGH.toFixed(2)} - .09) * .5 - abs(on.y);
   c *= own.y > .7 ? 1.5 : .55 + .45 * smoothstep(0., .22, edge);
@@ -126,7 +139,7 @@ void main() {
   float rim = own.y > .7 ? 1.94 - max(abs(on.x), abs(on.z)) : edge;
   c += EMBER * heat * (exp(-rim * 15.) * .95 + exp(-rim * 4.) * .16) * (.88 + .12 * sin(time * 1.7 + row));
   if (abs(hole - row) < .5 && own.x > .7) {
-    vec2 q = abs(vec2(on.z, on.y)) - vec2(.80, .36); float inside = smoothstep(.02, -.02, max(q.x, q.y)), near_ = exp(-max(max(q.x, q.y), 0.) * 5.);
+    vec2 q = abs(vec2(on.z, on.y)) - vec2(.80, .36); float inside = 1. - smoothstep(-.02, .02, max(q.x, q.y)), near_ = exp(-max(max(q.x, q.y), 0.) * 5.);
     float glow = mix(1., .0, open);
     c += EMBER * near_ * hot * .5; c = mix(c, mix(vec3(.012), EMBER * .8, glow), inside);
   }
@@ -157,23 +170,25 @@ export function otherTowers(count, spread) {
   for (let i = 0; spots.length < count; i++) {
     const a = i * 2.399963;
     const r = 15 + Math.sqrt(i) * spread;
-    const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
-    spots.push([x + Math.sin(i * 12.9) * spread * 0.22, z + Math.sin(i * 78.2) * spread * 0.22, Math.sin(i * 5.1) * 0.9, r]);
+    const x = Math.cos(a) * r + Math.sin(i * 12.9) * spread * 0.22;
+    const z = Math.sin(a) * r + Math.sin(i * 78.2) * spread * 0.22;
+    // Leave the flight path free at all altitudes. Lowering a neighbour
+    // by a few storeys just brought it back into view during the dive.
+    const bearing = Math.atan2(x, z);
+    if (r < 84 && bearing > -0.23 && bearing < 1.91) continue;
+    spots.push([x, z, Math.sin(i * 5.1) * 0.9, r]);
   }
-  const shared = { ...air, top: { value: 0 }, fall: { value: 9 }, pulse: { value: 0 }, answer: { value: 0 }, room: { value: 0 } };
+  const shared = { ...air, top: { value: 0 }, fall: { value: 9 }, pulse: { value: 0 }, answer: { value: 0 } };
   const make = (geometry, isNew) => {
     const made = instanced(geometry, count, { spot: 4 });
     spots.forEach((spot, i) => made.attributes.spot.setXYZW(i, ...spot));
     const mesh = new THREE.Mesh(made, new THREE.ShaderMaterial({
       uniforms: shared,
-      vertexShader: `attribute vec4 spot; varying vec3 at, n; varying float drop, off; uniform float top, fall, room; ${TURN}
+      vertexShader: `attribute vec4 spot; varying vec3 at, n; varying float drop, off; uniform float top, fall; ${TURN}
 void main() { mat3 m = turn(vec2(spot.z, 0.)); n = m * normal; vec3 p = position; off = spot.w;
   // The news needs a moment to reach the far ones.
   float t = fall - spot.w * .0042; drop = t;
   ${isNew ? `float h = t < 0. ? 60. : 26. * max(0., 1. - t / .62) * (1. - t / .62) * 1.; h += t > .62 ? .16 * exp(-(t - .62) * 9.) * abs(sin((t - .62) * 22.)) : 0.; p.y += top + h - ${HIGH.toFixed(2)} * .5;` : `p.y = p.y > 0. ? top - ${HIGH.toFixed(2)} - .045 : -45.;`}
-  // Whoever stands between the eye and the own tower makes room.
-  vec2 to = -cameraPosition.xz, from = spot.xy - cameraPosition.xz; float wide = length(to), along = dot(from, to / wide), aside = abs(from.x * to.y - from.y * to.x) / wide;
-  p.y -= room * 60. * smoothstep(12., 8., aside) * smoothstep(wide - 3., wide - 9., along) * smoothstep(-14., -8., along);
   at = m * p + vec3(spot.x, 0., spot.y); gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.); }`,
       fragmentShader: `${AIR}${STONE}
 varying vec3 at, n; varying float drop, off; uniform float top, pulse, answer;
@@ -189,9 +204,9 @@ void main() {
   // A thud runs down the joints.
   float beat = exp(-abs(down - max(drop - .62, 0.) * 46.) * .10) * step(.62, drop) * exp(-max(drop - .62, 0.) * .9);
   float heat = .62 + beat * 1.6 + answer * exp(-abs(off - (answer < 1. ? answer : 1.) * 400.) * .01);
-  float near_ = smoothstep(260., 40., far);
+  float near_ = 1. - smoothstep(40., 260., far);
   c *= mix(1., .6 + .4 * smoothstep(0., .25, edge), side);
-  c = mix(c, EMBER, side * min(1., heat * (smoothstep(.045 + width, .045 - width * .5, edge) * mix(.42, 1., near_))));
+  c = mix(c, EMBER, side * min(1., heat * ((1. - smoothstep(.045 - width * .5, .045 + width, edge)) * mix(.42, 1., near_))));
   c += EMBER * side * heat * exp(-edge * 7.) * .26;
   gl_FragColor = vec4(veil(c, at, cameraPosition) + (rand(gl_FragCoord.xy + fract(time)) - .5) * .012, 1.);
 }`,
@@ -219,7 +234,7 @@ void main() {
   vec3 v = normalize(cameraPosition - at), m = normalize(n); float to = max(dot(m, sun), 0.);
   float ripple = noise(on.xy * vec2(1.6, 4.) + time * .35) * .5 + noise(on.xz * 3. - time * .5) * .5;
   vec3 c = EMBER * (.80 + .35 * ripple + .25 * to) + vec3(.10,.22,.04) * (.35 + .65 * to);
-  c += vec3(1.,.72,.38) * pow(1. - max(dot(m, v), 0.), 2.4) * .45 + vec3(1.) * pow(max(dot(normalize(sun + v), m), 0.), 40.) * .5;
+  c += vec3(1.,.72,.38) * pow(1. - clamp(dot(m, v), 0., 1.), 2.4) * .45 + vec3(1.) * pow(max(dot(normalize(sun + v), m), 0.), 40.) * .5;
   c = mix(stone(m, v, on, 3.) + EMBER * .16, c, heat);
   if (own.z > .7 && isPlain < .5) {
     float text[6] = float[6](1., 0., mark, 0., 0., 0.);
@@ -237,13 +252,19 @@ void main() {
 }
 
 /** Air all around. */
-export function dome() {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 24), new THREE.ShaderMaterial({
-    uniforms: air,
-    side: THREE.BackSide,
+export function dome(camera) {
+  // Always cover the full viewport, including the offset phone lens.
+  // Interpolate rays in world space. Only the eye turns the sky.
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { ...air, lens: { value: camera.projectionMatrixInverse } },
     depthWrite: false,
-    vertexShader: `varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); }`,
-    fragmentShader: `${AIR} varying vec3 d; void main() { vec3 e = normalize(d); vec3 c = sky(e);
+    depthTest: false,
+    vertexShader: `uniform mat4 lens; varying vec3 d;
+    void main() {
+      gl_Position = vec4(position.xy, 0., 1.);
+      d = (lens * gl_Position).xyz * mat3(viewMatrix);
+    }`,
+    fragmentShader: `${AIR} varying vec3 d; void main() { vec3 e = normalize(d); vec3 c = cloudSea(e);
   c = mix(c, vec3(1.,.985,.95), smoothstep(.9975, .9982, dot(e, normalize(vec3(-.32, .16, -.93)))) * .85);
   c += vec3(.10,.085,.06) * pow(max(dot(e, normalize(vec3(-.32, .16, -.93))), 0.), 30.);
   gl_FragColor = vec4(c + (rand(gl_FragCoord.xy + fract(time)) - .5) * .012, 1.); }`,
@@ -265,7 +286,7 @@ export function crumbs(count = 260) {
     uniforms: { ...air, size },
     transparent: true,
     depthWrite: false,
-    vertexShader: `attribute vec2 kind; varying vec2 k; varying vec3 at; uniform float size; void main() { k = kind; at = position; vec4 p = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = kind.x <= 0. ? 0. : size * mix(.035, .042, kind.y) / -p.z; }`,
+    vertexShader: `attribute vec2 kind; varying vec2 k; varying vec3 at; uniform float size; void main() { k = kind; at = position; vec4 p = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; if (kind.x <= 0. || p.z >= -.3) { gl_Position = vec4(0.,0.,2.,1.); gl_PointSize = 1.; return; } gl_PointSize = min(192., size * mix(.035, .042, kind.y) / -p.z); }`,
     fragmentShader: `${AIR}${STONE} varying vec2 k; varying vec3 at; void main() { vec2 p = gl_PointCoord * 2. - 1.; float r = max(abs(p.x), abs(p.y)); if (k.y > .5 ? length(p) > 1. : r > .8) discard;
   gl_FragColor = vec4(veil(k.y > .5 ? mix(EMBER, vec3(1.1,.85,.45), k.x) : vec3(.07), at, cameraPosition), min(1., k.x * 2.5)); }`,
   }));

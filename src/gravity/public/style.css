@@ -117,7 +117,7 @@
   #good .key svg { width: 128px; }
   #good .thread { height: 26px; }
   #good .plate { padding: 12px 16px 11px; font-size: 16px; gap: 3px; }
-  #good em { max-width: 60%; font-size: 15px; top: 12px; right: 14px; }
+  #good em { max-width: 44%; text-wrap: balance; font-size: 15px; line-height: 1.13; top: 12px; right: 14px; }
   #good .word { font-size: 23px; }
 }
 @media (max-height: 519px) {

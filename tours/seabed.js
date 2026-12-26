@@ -1,4 +1,6 @@
 // Check all independent books and the spending example as a spectator.
+import { colours } from "./colours.js";
+
 export default async function ({ page, work, snap, size }) {
   await work.waitForFunction(() => globalThis.film?.state, null, { timeout: 80000 });
   const ask = (code) => work.evaluate(code);
@@ -8,6 +10,24 @@ export default async function ({ page, work, snap, size }) {
     await work.evaluate((seconds) => film.run(seconds), seconds);
     await page.waitForTimeout(460);
     if (what) await work.waitForFunction(() => film.labels.every(({ isGone, box }) => isGone || getComputedStyle(box).opacity > 0.95), null, { polling: 60, timeout: 15000 });
+    if (what && size === "phone" && /^(11|12|13|15|16|17)-/.test(what)) {
+      const collisions = await work.evaluate(() => {
+        const labels = film.labels.filter(one => !one.isGone);
+        const issues = [];
+        for (const [i, a] of labels.entries()) {
+          const r = a.box.getBoundingClientRect();
+          if (r.x < 8 || r.right > film.W - 8) issues.push("outside " + a.key);
+          for (const b of labels.slice(i + 1)) {
+            const s = b.box.getBoundingClientRect();
+            const x = Math.max(s.x - r.right, r.x - s.right);
+            const y = Math.max(s.y - r.bottom, r.y - s.bottom);
+            if (Math.max(x, y) < 8) issues.push(a.key + " / " + b.key);
+          }
+        }
+        return issues;
+      });
+      if (collisions.length) throw Error(what + " has crowded labels " + collisions);
+    }
     if (what) await snap(what);
   };
   const when = async (test, most = 60) => {
@@ -71,8 +91,17 @@ export default async function ({ page, work, snap, size }) {
     await run(0.3, "17-refused");
   }
   if (isOn("world")) {
-    await when(says("oneBook"));
+    // Even in an isolated tour, give the step indicator a paint before it leaves.
+    if (!isOn("lie")) await when(act("lie"), 90);
+    await when(says("oneBook"), 90);
     await run(1.2, "18-one-book");
+    if (await ask("document.querySelector('#together-steps').classList.contains('shown')")) {
+      throw new Error("The island steps are obscuring the world");
+    }
+    // A point whose start time is far in the future once covered the
+    // island in black and white. Test the composite the viewer sees.
+    const { colour } = await colours(page);
+    if (colour < 0.25) throw new Error("Island or book obscured, colour fraction " + colour);
     await when(says("copies"));
     await run(1.2, "19-copies");
     await when("film.state.reached === film.NODES", 20);
