@@ -41,6 +41,14 @@ npm run show works/rain     # then open the address it prints; it asks you what 
 A work is a folder in `works/` with an `index.html` and a `work.json`. Use any tool you like to make it. All commands
 and folders are explained in [AGENTS.md](AGENTS.md), how to build and publish in [.claude/skills](.claude/skills).
 
+### Updating an older copy
+
+If your checker still comes from a Git URL, copy the engine package in `vendor/` from the
+[current template](https://github.com/bitsperity-oss/ascent-template). In `package.json`, replace the old
+checker dependency and the `check` and `show` scripts with the template's entries. Bring over the changes
+to `tools/look.js` as well. Run `npm install` once, then `npm run check`. Commit the package and
+the updated files, including `package-lock.json`. Your own works stay where they are.
+
 ## Work API
 
 The [guide to the work API](.claude/skills/making/SKILL.md#what-it-can-say-to-ascent) shows how to follow

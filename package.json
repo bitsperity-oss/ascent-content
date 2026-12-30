@@ -16,7 +16,7 @@
     "preview": "node tools/preview.js"
   },
   "devDependencies": {
-    "@bitsperity/ascent-engine": "file:vendor/bitsperity-ascent-engine-0.1.1.tgz",
+    "@bitsperity/ascent-engine": "file:vendor/bitsperity-ascent-engine-0.1.2.tgz",
     "playwright": "1.65.1"
   }
 }
