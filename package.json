@@ -1,5 +1,5 @@
 {
-  "name": "ascent-works",
+  "name": "ascent-template",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,13 +10,13 @@
   ],
   "scripts": {
     "build": "node tools/build.js",
-    "check": "ascent-work --strict works/*",
-    "show": "ascent-work --show",
+    "check": "ascent-engine --strict works/*",
+    "show": "ascent-engine --show",
     "look": "node tools/look.js",
     "preview": "node tools/preview.js"
   },
   "devDependencies": {
-    "@bitsperity/ascent-work": "git+https://github.com/bitsperity-oss/ascent-work.git",
+    "@bitsperity/ascent-engine": "file:vendor/bitsperity-ascent-engine-0.1.1.tgz",
     "playwright": "1.65.1"
   }
 }

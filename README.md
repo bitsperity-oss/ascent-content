@@ -30,17 +30,26 @@ one, delete its folders in `works/` and `src/` and its file in `tours/`.
 
 ## Do it by hand
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 22.16 or newer. The checker and player come with the template
+as a versioned [Ascent Engine package](vendor/). Keep it in your copy.
 
 ```sh
-npm install
+npm ci
 npm run show works/rain     # then open the address it prints; it asks you what Ascent would ask people
 ```
 
 A work is a folder in `works/` with an `index.html` and a `work.json`. Use any tool you like to make it. All commands
 and folders are explained in [AGENTS.md](AGENTS.md), how to build and publish in [.claude/skills](.claude/skills).
 
+## Work API
+
+The [guide to the work API](.claude/skills/making/SKILL.md#what-it-can-say-to-ascent) shows how to follow
+language changes, leave a bookmark and open a shared spot. The installed package includes the TypeScript
+definitions in `@bitsperity/ascent-engine/maker`.
+
 ## License
+
+Ascent Engine is licensed under Apache-2.0. Its license is included in the package.
 
 Code is under the [MIT license](LICENSE), words, pictures and music under [CC BY 4.0](LICENSE-CONTENTS). Fonts and
 other things made by somebody else are listed in [ASSETS.md](ASSETS.md). Your own works can have any license: name it in

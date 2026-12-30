@@ -3,7 +3,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 
@@ -54,7 +54,7 @@ function dragger(page, isTouch) {
 
 mkdirSync(`.look/${name}`, { recursive: true });
 
-const window = spawn(process.execPath, ["node_modules/@bitsperity/ascent-work/dist/cli.js", folder, "--show", "--port", "0"]);
+const window = spawn(process.execPath, [fileURLToPath(import.meta.resolve("@bitsperity/ascent-engine/cli")), folder, "--show", "--port", "0"]);
 const problems = [];
 let browser;
 try {
